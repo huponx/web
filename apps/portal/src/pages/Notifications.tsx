@@ -1,6 +1,9 @@
 import { useAuth } from "@huponx/auth-client";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DoneAlert, ErrorAlert, Loading, PageTitle, SelectField, SwitchRow, TextField, currentEndpoint, pushSupported, subscribeThisDevice, unsubscribeThisDevice, useAction, useLoad } from "@huponx/ui-kit";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DoneAlert, ErrorAlert, Loading, PageTitle, SelectField, SwitchRow, TextField, currentEndpoint, pushSupported, subscribeThisDevice, unsubscribeThisDevice, useAction, useLoad, useConfirm, SplitButton } from "@huponx/ui-kit";
+import { BellRing, CircleCheck, Send } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 /** What the gateway answers (protojson): `disabledChannels` and the booleans are empty or false when unset. */
@@ -27,11 +30,58 @@ interface Binding {
 const PREFS = "/api/notifications/preferences";
 const BINDING = "/api/notifications/telegram-binding";
 const CHANNELS = ["email", "telegram", "in_app", "push"] as const;
+/** Capabilities of the gateway (routes.yaml) a category is reserved to: the others have no such notification to turn off. */
+const CATEGORY_NEEDS: Record<string, string> = { admin: "registrations.approve" };
 const PUSH = "/api/notifications/push-subscription";
 
 function timeZones(current: string): string[] {
   const list = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
   return list.includes(current) ? list : [current, ...list];
+}
+
+/**
+ * A channel that needs a step of its own (a Telegram chat, a browser): the icon, the name with its state, what it does, and
+ * the one action on the right (below on a phone). `children` is what the action brings (the code to send, an error).
+ */
+function ChannelCard({ icon: Icon, title, description, on, status, meta, stateId, action, children }: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  on: boolean;
+  status: string;
+  meta?: string;
+  stateId: string;
+  action: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className={`grid size-10 shrink-0 place-items-center rounded-lg ${on ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`} aria-hidden="true">
+              <Icon className="size-5" />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <CardTitle>{title}</CardTitle>
+                <span className="flex items-center gap-2" data-testid={stateId}>
+                  <Badge variant={on ? "success" : "secondary"}>
+                    {on ? <CircleCheck aria-hidden="true" /> : null}
+                    {status}
+                  </Badge>
+                  {meta ? <span className="text-xs text-muted-foreground">{meta}</span> : null}
+                </span>
+              </div>
+              <CardDescription>{description}</CardDescription>
+            </div>
+          </div>
+          <div className="shrink-0 sm:ml-auto [&>button]:w-full sm:[&>button]:w-auto">{action}</div>
+        </div>
+        {children}
+      </CardContent>
+    </Card>
+  );
 }
 
 function TelegramCard({ linked, reload }: { linked: boolean; reload: () => void }) {
@@ -65,41 +115,39 @@ function TelegramCard({ linked, reload }: { linked: boolean; reload: () => void 
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("notificationSettings.telegram.title")}</CardTitle>
-        <CardDescription>{t("notificationSettings.telegram.description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex items-center gap-2" data-testid="telegram-state">
-          <Badge variant={linked ? "default" : "secondary"}>{linked ? t("notificationSettings.telegram.linked") : t("notificationSettings.telegram.notLinked")}</Badge>
+    <ChannelCard
+      icon={Send}
+      title={t("notificationSettings.telegram.title")}
+      description={t("notificationSettings.telegram.description")}
+      on={linked}
+      status={linked ? t("notificationSettings.telegram.linked") : t("notificationSettings.telegram.notLinked")}
+      stateId="telegram-state"
+      action={
+        linked ? (
+          <Button variant="outline" busy={a.busy} onClick={() => void unlink()}>
+            {t("notificationSettings.telegram.unlink")}
+          </Button>
+        ) : (
+          <Button busy={a.busy} onClick={() => void start()}>
+            {binding ? t("notificationSettings.telegram.newCode") : t("notificationSettings.telegram.link")}
+          </Button>
+        )
+      }
+    >
+      {!linked && binding ? (
+        <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-3 text-sm" data-testid="telegram-binding">
+          <p>{t("notificationSettings.telegram.openLink")}</p>
+          <a className="w-fit font-medium text-primary underline" href={binding.link} target="_blank" rel="noopener noreferrer">
+            {t("notificationSettings.telegram.open")}
+          </a>
+          <p className="text-muted-foreground">
+            {t("notificationSettings.telegram.orSend")} <code className="rounded bg-muted px-1">/start {binding.code}</code>
+          </p>
         </div>
-        {!linked && binding ? (
-          <div className="flex flex-col gap-2 text-sm" data-testid="telegram-binding">
-            <p>{t("notificationSettings.telegram.openLink")}</p>
-            <a className="text-primary underline" href={binding.link} target="_blank" rel="noopener noreferrer">
-              {t("notificationSettings.telegram.open")}
-            </a>
-            <p className="text-muted-foreground">
-              {t("notificationSettings.telegram.orSend")} <code className="rounded bg-muted px-1">/start {binding.code}</code>
-            </p>
-          </div>
-        ) : null}
-        <ErrorAlert error={a.error} />
-        <DoneAlert watch={a.doneId}>{a.done}</DoneAlert>
-        <div>
-          {linked ? (
-            <Button variant="outline" busy={a.busy} onClick={() => void unlink()}>
-              {t("notificationSettings.telegram.unlink")}
-            </Button>
-          ) : (
-            <Button busy={a.busy} onClick={() => void start()}>
-              {binding ? t("notificationSettings.telegram.newCode") : t("notificationSettings.telegram.link")}
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+      ) : null}
+      <ErrorAlert error={a.error} />
+      <DoneAlert watch={a.doneId}>{a.done}</DoneAlert>
+    </ChannelCard>
   );
 }
 
@@ -108,6 +156,7 @@ function PushCard({ publicKey, endpoints, reload }: { publicKey: string; endpoin
   const { t } = useTranslation();
   const { client } = useAuth();
   const a = useAction();
+  const { confirm, dialog } = useConfirm({ title: t("notificationSettings.push.disableAllTitle"), confirm: t("notificationSettings.push.disableAll"), cancel: t("common.cancel"), close: t("common.close") });
   const [mine, setMine] = useState<string>();
   const [permission, setPermission] = useState<string>(typeof Notification === "undefined" ? "default" : Notification.permission);
 
@@ -139,41 +188,63 @@ function PushCard({ publicKey, endpoints, reload }: { publicKey: string; endpoin
     }, t("notificationSettings.push.disabled"));
   }
 
+  // every device of the user, this one included (its own subscription may not be known to courier any more)
+  async function disableAll() {
+    if (!(await confirm({ message: t("notificationSettings.push.disableAllMessage", { count: endpoints.length }) }))) return;
+    await a.run(async () => {
+      const own = await unsubscribeThisDevice();
+      const all = new Set(endpoints);
+      if (own) all.add(own);
+      const results = await Promise.allSettled([...all].map((endpoint) => client.api("DELETE", `${PUSH}?${new URLSearchParams({ endpoint })}`)));
+      setMine(undefined);
+      reload();
+      const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+      if (failed) throw failed.reason; // the devices that were removed are gone from the list; the error says some were not
+    }, t("notificationSettings.push.disabledAll"));
+  }
+  const several = endpoints.length > 1 || (endpoints.length > 0 && !on);
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("notificationSettings.push.title")}</CardTitle>
-        <CardDescription>{t("notificationSettings.push.description")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex items-center gap-2" data-testid="push-state">
-          <Badge variant={on ? "default" : "secondary"}>{on ? t("notificationSettings.push.on") : t("notificationSettings.push.off")}</Badge>
-          <span className="text-sm text-muted-foreground">{t("notificationSettings.push.devices", { count: endpoints.length })}</span>
-        </div>
-        {permission === "denied" ? <p className="text-sm text-destructive">{t("notificationSettings.push.denied")}</p> : null}
-        <ErrorAlert error={a.error instanceof Error && a.error.message === "permission-denied" ? new Error(t("notificationSettings.push.denied")) : a.error} />
-        <DoneAlert watch={a.doneId}>{a.done}</DoneAlert>
-        <div>
-          {on ? (
-            <Button variant="outline" busy={a.busy} onClick={() => void disable()}>
-              {t("notificationSettings.push.disable")}
-            </Button>
-          ) : (
-            <Button busy={a.busy} onClick={() => void enable()}>
-              {t("notificationSettings.push.enable")}
-            </Button>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+    <ChannelCard
+      icon={BellRing}
+      title={t("notificationSettings.push.title")}
+      description={t("notificationSettings.push.description")}
+      on={on}
+      status={on ? t("notificationSettings.push.on") : t("notificationSettings.push.off")}
+      meta={t("notificationSettings.push.devices", { count: endpoints.length })}
+      stateId="push-state"
+      action={
+        <SplitButton
+          size="default"
+          variant={on ? "outline" : "default"}
+          menuLabel={t("notificationSettings.push.more")}
+          testId="push-actions"
+          busy={a.busy}
+          // on a phone the buttons fill the row, the main one taking what the chevron leaves
+          className="w-full sm:w-auto [&>button:first-child]:flex-1 sm:[&>button:first-child]:flex-none"
+          actions={[
+            on
+              ? { key: "disable", label: t("notificationSettings.push.disable"), onSelect: () => void disable() }
+              : { key: "enable", label: t("notificationSettings.push.enable"), onSelect: () => void enable() },
+            ...(several ? [{ key: "disable-all", label: t("notificationSettings.push.disableAll"), onSelect: () => void disableAll(), destructive: true }] : []),
+          ]}
+        />
+      }
+    >
+      {dialog}
+      {permission === "denied" ? <p className="text-sm text-destructive">{t("notificationSettings.push.denied")}</p> : null}
+      <ErrorAlert error={a.error instanceof Error && a.error.message === "permission-denied" ? new Error(t("notificationSettings.push.denied")) : a.error} />
+      <DoneAlert watch={a.doneId}>{a.done}</DoneAlert>
+    </ChannelCard>
   );
 }
 
-function Form({ prefs, reload }: { prefs: Preferences; reload: () => void }) {
+function Form({ prefs, reload, a }: { prefs: Preferences; reload: () => void; a: ReturnType<typeof useAction> }) {
   const { t } = useTranslation();
-  const { client } = useAuth();
-  const a = useAction();
+  const { client, can } = useAuth();
   const categories = prefs.categories ?? [];
+  // a category reserved to some users is not listed to the others (it is still sent back as it was when saving)
+  const listed = categories.filter((c) => !CATEGORY_NEEDS[c.category] || can(CATEGORY_NEEDS[c.category]!));
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
   // the channels turned off, per category
@@ -210,22 +281,25 @@ function Form({ prefs, reload }: { prefs: Preferences; reload: () => void }) {
           <CardDescription>{t("notificationSettings.channels.description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
-          {categories.map((c) => (
-            <fieldset key={c.category} className="flex flex-col gap-3" data-testid={`category-${c.category}`}>
-              <legend className="flex items-center gap-2 text-sm font-semibold">
+          {listed.map((c) => (
+            // a group of divs, not a <fieldset>: WebKit sizes a fieldset used as a flex container wrongly (the card got a tall empty bottom)
+            <div key={c.category} role="group" aria-labelledby={`category-title-${c.category}`} data-testid={`category-${c.category}`}>
+              <div id={`category-title-${c.category}`} className="flex items-center gap-2 text-sm font-semibold">
                 {t(`notificationSettings.categories.${c.category}`, { defaultValue: c.category })}
                 {c.mandatory ? <Badge variant="secondary">{t("notificationSettings.alwaysOn")}</Badge> : null}
-              </legend>
-              {CHANNELS.filter((ch) => c.channels?.includes(ch)).map((ch) => (
-                <SwitchRow
-                  key={ch}
-                  label={t(`notificationSettings.channel.${ch}`)}
-                  checked={c.mandatory ? true : !(off[c.category] ?? []).includes(ch)}
-                  disabled={c.mandatory}
-                  onChange={(on) => toggle(c.category, ch, on)}
-                />
-              ))}
-            </fieldset>
+              </div>
+              <div className="flex flex-col gap-3">
+                {CHANNELS.filter((ch) => c.channels?.includes(ch)).map((ch) => (
+                  <SwitchRow
+                    key={ch}
+                    label={t(`notificationSettings.channel.${ch}`)}
+                    checked={c.mandatory ? true : !(off[c.category] ?? []).includes(ch)}
+                    disabled={c.mandatory}
+                    onChange={(on) => toggle(c.category, ch, on)}
+                  />
+                ))}
+              </div>
+            </div>
           ))}
         </CardContent>
       </Card>
@@ -263,6 +337,8 @@ export function Notifications() {
   const { t } = useTranslation();
   const { client } = useAuth();
   const prefs = useLoad(() => client.api<Preferences>("GET", PREFS), [client]);
+  // the save notice lives here: the form below is remounted when the saved values arrive and would take it along
+  const save = useAction();
   const d = prefs.data;
   return (
     <>
@@ -272,7 +348,7 @@ export function Notifications() {
       ) : d ? (
         <div className="mt-4 flex flex-col gap-4">
           {/* the form keeps its own state: it is remounted when the saved values arrive */}
-          <Form key={JSON.stringify([d.categories, d.quietHours])} prefs={d} reload={prefs.reload} />
+          <Form key={JSON.stringify([d.categories, d.quietHours])} prefs={d} reload={prefs.reload} a={save} />
           {d.telegram?.available ? <TelegramCard linked={d.telegram.linked === true} reload={prefs.reload} /> : null}
           {d.push?.available && d.push.publicKey && pushSupported() ? <PushCard publicKey={d.push.publicKey} endpoints={d.push.endpoints ?? []} reload={prefs.reload} /> : null}
         </div>

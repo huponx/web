@@ -361,6 +361,12 @@
       "disable": "Tắt cho thiết bị này",
       "enabled": "Đã bật thông báo trên trình duyệt cho thiết bị này.",
       "disabled": "Đã tắt thông báo trên trình duyệt cho thiết bị này.",
+      "more": "Tùy chọn khác",
+      "disableAll": "Tắt cho tất cả thiết bị",
+      "disableAllTitle": "Tắt cho tất cả thiết bị?",
+      "disableAllMessage_one": "Thiết bị này sẽ không nhận thông báo trên trình duyệt nữa.",
+      "disableAllMessage_other": "Cả {{count}} thiết bị sẽ không nhận thông báo trên trình duyệt nữa. Mỗi thiết bị phải tự bật lại từ trình duyệt của nó.",
+      "disabledAll": "Đã tắt thông báo trên trình duyệt cho tất cả thiết bị.",
       "denied": "Trình duyệt đang chặn thông báo của trang này. Hãy cho phép trong cài đặt trang của trình duyệt."
     }
   }
