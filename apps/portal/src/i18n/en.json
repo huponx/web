@@ -361,6 +361,12 @@
       "disable": "Turn off for this device",
       "enabled": "Browser notifications are on for this device.",
       "disabled": "Browser notifications are off for this device.",
+      "more": "More options",
+      "disableAll": "Turn off for all devices",
+      "disableAllTitle": "Turn off for all devices?",
+      "disableAllMessage_one": "This device will stop receiving browser notifications.",
+      "disableAllMessage_other": "All {{count}} devices will stop receiving browser notifications. Each one has to turn them on again, from its own browser.",
+      "disabledAll": "Browser notifications are off for all devices.",
       "denied": "The browser blocks notifications for this site. Allow them in the site settings of the browser."
     }
   }

@@ -777,7 +777,7 @@ describe("notification settings", () => {
     quietHours: { enabled: false },
     telegram: { available: true, linked: false },
   };
-  const allowed = ["GET /api/notifications/preferences"];
+  const allowed = ["GET /api/notifications/preferences", "registrations.approve"];
 
   it("is in the menu only when the gateway lists the route", async () => {
     renderApp([]);
@@ -802,6 +802,42 @@ describe("notification settings", () => {
     const put = calls.find((c) => c.method === "PUT")!;
     expect(put.url).toBe("/api/notifications/preferences");
     expect(put.body).toEqual({ categories: [{ category: "admin", disabledChannels: expect.arrayContaining(["email", "in_app"]) }], quietHours: { enabled: false } });
+  });
+
+  it("lists the Administration settings only to the users who approve registrations", async () => {
+    const answer = (c: Call) => (c.url === "/api/notifications/preferences" && c.method === "GET" ? { json: prefs } : undefined);
+    renderApp([], "/notifications", answer, { allowed });
+    expect(await screen.findByTestId("category-admin")).toBeInTheDocument();
+  });
+
+  it("does not list the Administration settings to a user who cannot approve registrations", async () => {
+    renderApp([], "/notifications", (c) => (c.url === "/api/notifications/preferences" && c.method === "GET" ? { json: prefs } : undefined), { allowed: ["GET /api/notifications/preferences"] });
+    expect(await screen.findByTestId("category-security")).toBeInTheDocument();
+    expect(screen.queryByTestId("category-admin")).toBeNull();
+  });
+
+  it("keeps the saved notice on screen when the saved values reload the form", async () => {
+    // the form is remounted when the reloaded values differ: the notice must not go with it
+    let saved = false;
+    renderApp(
+      [],
+      "/notifications",
+      (c) => {
+        if (c.url !== "/api/notifications/preferences") return undefined;
+        if (c.method === "PUT") {
+          saved = true;
+          return { json: {} };
+        }
+        return { json: saved ? { ...prefs, categories: [{ ...prefs.categories[0]!, disabledChannels: ["email", "in_app"] }, prefs.categories[1]!] } : prefs };
+      },
+      { allowed },
+    );
+    const admin = await screen.findByTestId("category-admin");
+    await userEvent.click(within(admin).getAllByRole("switch")[1]!);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Notification settings saved.")).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByTestId("category-admin")).getAllByRole("switch")[1]).not.toBeChecked()); // reloaded
+    expect(screen.getByText("Notification settings saved.")).toBeInTheDocument();
   });
 
   it("sends the quiet hours with the time zone when they are turned on", async () => {
@@ -903,6 +939,40 @@ describe("browser notifications (Web Push)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Turn off for this device" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url === `/api/notifications/push-subscription?endpoint=${encodeURIComponent(ENDPOINT)}`)).toBe(true));
     expect(sub.unsubscribe).toHaveBeenCalled();
+  });
+
+  it("turns off every device after a confirmation", async () => {
+    const OTHER = "https://push.example.com/other";
+    const { sub } = stubBrowser(true);
+    const calls = renderApp([], "/notifications", answer({ available: true, publicKey: "-__-", endpoints: [ENDPOINT, OTHER] }), { allowed });
+    await waitFor(() => expect(screen.getByTestId("push-state")).toHaveTextContent("On for this device"));
+    expect(screen.queryByRole("button", { name: "Turn off for all devices" })).toBeNull(); // it is in the menu, not a button of its own
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Turn off for all devices" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/All 2 devices will stop receiving/)).toBeInTheDocument();
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false); // nothing before the answer
+    await userEvent.click(within(dialog).getByRole("button", { name: "Turn off for all devices" }));
+    await waitFor(() => expect(calls.filter((c) => c.method === "DELETE").map((c) => c.url).sort()).toEqual([`/api/notifications/push-subscription?endpoint=${encodeURIComponent(ENDPOINT)}`, `/api/notifications/push-subscription?endpoint=${encodeURIComponent(OTHER)}`].sort()));
+    expect(sub.unsubscribe).toHaveBeenCalled();
+    expect(await screen.findByText("Browser notifications are off for all devices.")).toBeInTheDocument();
+  });
+
+  it("does not offer to turn off every device when this is the only one", async () => {
+    stubBrowser(true);
+    renderApp([], "/notifications", answer({ available: true, publicKey: "-__-", endpoints: [ENDPOINT] }), { allowed });
+    await waitFor(() => expect(screen.getByTestId("push-state")).toHaveTextContent("On for this device"));
+    expect(screen.queryByRole("button", { name: "More options" })).toBeNull(); // no menu: there is only this device
+  });
+
+  it("does not delete anything when the confirmation is cancelled", async () => {
+    stubBrowser(true);
+    const calls = renderApp([], "/notifications", answer({ available: true, publicKey: "-__-", endpoints: [ENDPOINT, "https://push.example.com/other"] }), { allowed });
+    await waitFor(() => expect(screen.getByTestId("push-state")).toHaveTextContent("On for this device"));
+    await userEvent.click(screen.getByRole("button", { name: "More options" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Turn off for all devices" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
   });
 
   it("says so when the browser blocks notifications", async () => {
