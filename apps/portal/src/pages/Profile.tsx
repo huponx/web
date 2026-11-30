@@ -4,11 +4,14 @@ import { BadgeList, Button, Card, CardContent, CardDescription, CardHeader, Card
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import { useAuth } from "@huponx/auth-client";
 import { useIdentity } from "../api";
 import type { Account } from "../api";
+import { parseApps, visibleApps } from "../lib/apps";
 import { avatarLabels } from "../lib/avatarLabels";
 import { LANGUAGE_STORAGE_KEY, languages } from "../i18n";
-import { announceAvatarChanged } from "../lib/avatarEvents";
+import { announceAvatarChanged } from "@huponx/auth-client";
 
 const THEMES = ["light", "dark", "system"] as const;
 
@@ -70,6 +73,9 @@ export function Profile() {
   const { t } = useTranslation();
   const api = useIdentity();
   const me = useLoad(() => api.getMe(), [api]);
+  const { can } = useAuth();
+  // the order of the cards is only worth a setting when there is more than one
+  const cards = visibleApps(parseApps(window.__env__?.APPS), can).length;
   return (
     <>
       <PageTitle>{t("profile.title")}</PageTitle>
@@ -80,6 +86,19 @@ export function Profile() {
         </CardHeader>
         <CardContent>{me.error ? <ErrorAlert error={me.error} /> : me.data ? <ProfileForm user={me.data} reload={me.reload} /> : <Loading />}</CardContent>
       </Card>
+      {cards > 1 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("profile.homeTitle")}</CardTitle>
+            <CardDescription>{t("profile.homeDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex justify-end">
+            <Button asChild variant="outline">
+              <Link to="/?customize=1">{t("home.customize")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
     </>
   );
 }

@@ -57,7 +57,7 @@ describe("DatePicker (desktop)", () => {
   it("opens a popover, picks a day and closes", async () => {
     render(<Date_ initial="2026-11-13" />);
     const user = userEvent.setup();
-    expect(screen.getByTestId("picker-value").textContent).toBe("Nov 13, 2026");
+    expect(screen.getByTestId("picker-value").textContent).toBe("11/13/2026");
     await user.click(screen.getByRole("button", { name: "Due" }));
     const dialog = await screen.findByRole("dialog", { name: "Select date" });
     expect(within(dialog).getByText("November 2026")).toBeTruthy();

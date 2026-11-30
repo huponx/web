@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "./ui/alert";
+import { Collapse } from "./collapse";
 
 /** How long a notice stays by default. */
 export const NOTICE_MS = 4000;
@@ -13,7 +14,10 @@ type AutoAlertProps = Omit<ComponentProps<typeof Alert>, "children"> & {
   watch?: unknown;
 };
 
-/** An `Alert` that goes away by itself, for success messages. Renders nothing without children. */
+/**
+ * An `Alert` that goes away by itself, for success messages. Renders nothing without children. It fades out while its
+ * height collapses to zero (`Collapse`), so the content below slides up instead of jumping.
+ */
 export function AutoAlert({ children, duration = NOTICE_MS, watch, ...props }: AutoAlertProps) {
   const [hidden, setHidden] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -30,10 +34,13 @@ export function AutoAlert({ children, duration = NOTICE_MS, watch, ...props }: A
   useEffect(() => {
     if (shown) ref.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [shown, key]);
-  if (!shown) return null;
   return (
-    <Alert ref={ref} {...props}>
-      {children}
-    </Alert>
+    <Collapse>
+      {shown ? (
+        <Alert ref={ref} {...props}>
+          {children}
+        </Alert>
+      ) : null}
+    </Collapse>
   );
 }

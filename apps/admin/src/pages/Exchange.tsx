@@ -41,17 +41,20 @@ export function Exchange() {
   return (
     <>
       {dialog}
-      <PageTitle description={t("exchange.intro")}>{t("exchange.title")}</PageTitle>
-      <Can route={ROUTES.putExchange}>
-        <Actions>
-          <Button asChild>
-            <Link to="/exchange/new">
-              <Plus aria-hidden="true" />
-              {t("exchange.add")}
-            </Link>
-          </Button>
-        </Actions>
-      </Can>
+      <PageTitle description={t("exchange.intro")}
+        actions={
+          <Can route={ROUTES.putExchange}>
+            <Button asChild>
+              <Link to="/exchange/new">
+                <Plus aria-hidden="true" />
+                {t("exchange.add")}
+              </Link>
+            </Button>
+          </Can>
+        }
+      >
+        {t("exchange.title")}
+      </PageTitle>
       <Card>
         <CardContent className="flex flex-col gap-4">
           <form

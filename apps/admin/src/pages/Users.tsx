@@ -136,17 +136,22 @@ export function Users() {
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageTitle>{t("users.title")}</PageTitle>
-        <Can route={ROUTES.createUser}>
-          <Button asChild>
-            <Link to="/users/new">
-              <Plus aria-hidden="true" />
-              {t("users.add")}
-            </Link>
-          </Button>
-        </Can>
-      </div>
+      <PageTitle
+        actions={
+          <>
+            <Can route={ROUTES.createUser}>
+              <Button asChild>
+                <Link to="/users/new">
+                  <Plus aria-hidden="true" />
+                  {t("users.add")}
+                </Link>
+              </Button>
+            </Can>
+          </>
+        }
+      >
+        {t("users.title")}
+      </PageTitle>
       <Stats />
       <Card>
         <CardContent className="flex flex-col gap-4">

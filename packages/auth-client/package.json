@@ -10,15 +10,24 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "react": "^18.3.1"
+    "react": "^18.3.1",
+    "react-i18next": "^18.0.3",
+    "react-router-dom": "^6.28.0"
   },
   "devDependencies": {
     "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "i18next": "^27.2.3",
     "jsdom": "^25.0.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-i18next": "^18.0.3",
+    "react-router-dom": "^6.28.0",
     "vitest": "^3.0.5"
+  },
+  "dependencies": {
+    "@huponx/ui-kit": "workspace:^"
   }
 }

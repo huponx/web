@@ -1,0 +1,275 @@
+import { ActionLabel, Actions, Badge, cn, Button, Collapse, DatePicker, ErrorAlert, LoadMore, MoneyField, Loading, MonthStepper, PageTitle, Popover, PopoverContent, PopoverTrigger, ResponsiveDialog, ROW_ACTION, SelectField, SplitButton, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, useConfirm, StickyBar, useLoad, usePaged, useToast } from "@huponx/ui-kit";
+import { CheckCircle2, Pencil, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { CompleteDialog } from "../components/CompleteDialog";
+import { TransactionLine } from "../components/TransactionRow";
+import { useFinanceContext } from "../context";
+import { newKey } from "../finance";
+import type { Split, Transaction, TxStatus, TxType } from "../finance";
+
+function RefundDialog({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { api, reload, categoryName, money } = useFinanceContext();
+  const act = useAction();
+  const left = tx.amount - tx.refunded;
+  const [amount, setAmount] = useState<number | null>(left);
+  const [note, setNote] = useState("");
+  const [key] = useState(newKey);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!amount || amount <= 0 || amount > left) return;
+    // the categories of the purchase, scaled to the refund; the last one takes the rounding
+    const total = tx.splits.reduce((s, x) => s + x.amount, 0);
+    let rest = amount;
+    const splits: Split[] = tx.splits.map((s, i) => {
+      const part = i === tx.splits.length - 1 ? rest : Math.min(rest, Math.round((s.amount * amount) / total));
+      rest -= part;
+      return { categoryId: s.categoryId, amount: part };
+    }).filter((s) => s.amount > 0);
+    const r = await act.run(() => api.createRefund({ key, of: tx.id, amount, date: new Date().toISOString().slice(0, 10), note, splits }));
+    if (r) {
+      reload();
+      onClose();
+    }
+  }
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("transactions.refundTitle")} description={t("transactions.refundHint", { categories: tx.splits.map((s) => categoryName(s.categoryId)).join(", ") })}>
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        <ErrorAlert error={act.error} />
+        <MoneyField label={t("form.amount")} value={amount} onValueChange={setAmount} currency={tx.currency} shorthand locale={i18n.resolvedLanguage} hint={t("transactions.refundLeft", { amount: money(left, tx.currency) })} />
+        <TextField label={t("form.note")} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Actions>
+          <Button type="submit" busy={act.busy} disabled={!amount || amount > left}>
+            {t("transactions.refund")}
+          </Button>
+        </Actions>
+      </form>
+    </ResponsiveDialog>
+  );
+}
+
+function EditDialog({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { api, reload, categories, accounts, members, family } = useFinanceContext();
+  const act = useAction();
+  const [amount, setAmount] = useState<number | null>(tx.amount);
+  const [note, setNote] = useState(tx.note);
+  const [date, setDate] = useState(tx.occurredOn);
+  const [accountId, setAccountId] = useState(tx.accountId);
+  const [paidBy, setPaidBy] = useState(tx.paidBy);
+  const [rows, setRows] = useState(tx.splits.map((s) => ({ categoryId: s.categoryId, amount: s.amount as number | null })));
+  const cats = categories.filter((c) => c.kind === (tx.type === "income" ? "income" : "expense") && (!c.archived || rows.some((r) => r.categoryId === c.id)));
+  const assigned = rows.reduce((s, r) => s + (r.amount ?? 0), 0);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!amount || amount <= 0) return;
+    const splits = rows.length === 1 ? [{ categoryId: rows[0]!.categoryId, amount }] : rows.map((r) => ({ categoryId: r.categoryId, amount: r.amount ?? 0 }));
+    const r = await act.run(() => api.updateTransaction(tx, { accountId, amount, date, note, paidBy, splits }));
+    if (r) {
+      reload();
+      onClose();
+    }
+  }
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("transactions.edit")}>
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        <ErrorAlert error={act.error} />
+        <MoneyField label={t("form.amount")} value={amount} onValueChange={(v) => { setAmount(v); if (rows.length === 1) setRows([{ ...rows[0]!, amount: v }]); }} currency={tx.currency} shorthand locale={i18n.resolvedLanguage} />
+        {rows.map((r, i) => (
+          <div key={i} className={rows.length > 1 ? "grid grid-cols-[1fr_9rem] gap-2" : undefined}>
+            <SelectField label={t("form.category")} value={r.categoryId} onValueChange={(v) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, categoryId: v } : x)))} options={cats.map((c) => ({ value: c.id, label: c.name }))} />
+            {rows.length > 1 ? <MoneyField label={t("form.amount")} value={r.amount} onValueChange={(v) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, amount: v } : x)))} currency={tx.currency} /> : null}
+          </div>
+        ))}
+        {rows.length > 1 && assigned !== (amount ?? 0) ? <p role="alert" className="text-sm text-destructive">{t("form.splitRemaining")}</p> : null}
+        <SelectField label={t("form.account")} value={accountId} onValueChange={setAccountId} options={accounts.filter((a) => a.currency === tx.currency && (!a.archived || a.id === accountId)).map((a) => ({ value: a.id, label: a.name }))} />
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">{t("form.date")}</span>
+          <DatePicker value={date} onChange={(v) => setDate(v || tx.occurredOn)} locale={i18n.resolvedLanguage} clearable={false} aria-label={t("form.date")} />
+        </div>
+        <TextField label={t("form.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+        {family ? <SelectField label={t("form.paidBy")} value={paidBy} onValueChange={setPaidBy} options={members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))} /> : null}
+        <Actions>
+          <Button type="submit" busy={act.busy} disabled={rows.length > 1 && assigned !== (amount ?? 0)}>
+            {t("common.save")}
+          </Button>
+        </Actions>
+      </form>
+    </ResponsiveDialog>
+  );
+}
+
+/** Every income, expense and transfer of the accounts the caller can see, newest first. */
+export function Transactions() {
+  const { t, i18n } = useTranslation();
+  const ctx = useFinanceContext();
+  const { api, month, setMonth, accounts, categories, members, family, tick, reload, userId, manager, canWrite, money, currency } = ctx;
+  const [type, setType] = useState<TxType | "">("");
+  const [status, setStatus] = useState<TxStatus | "">("");
+  const [accountId, setAccountId] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [memberId, setMemberId] = useState("");
+  const [query, setQuery] = useState("");
+  const [refund, setRefund] = useState<Transaction>();
+  const [edit, setEdit] = useState<Transaction>();
+  const [completing, setCompleting] = useState<Transaction>();
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilters = [status, accountId, categoryId, memberId, query.trim()].filter(Boolean).length;
+  const toast = useToast();
+  const act = useAction();
+  const { confirm, dialog } = useConfirm({ title: t("common.confirmTitle"), confirm: t("common.confirm"), cancel: t("common.cancel"), close: t("common.close") });
+  // with no status chosen the planned ones come first, nearest due date first, and the list below is what was posted
+  const filter = { month, type, accountId, categoryId, memberId, query };
+  const plannedPaged = usePaged((tok) => (status === "" ? api.transactions({ ...filter, status: "planned" }, tok) : Promise.resolve({ items: [], next: "" })), [api, month, type, status, accountId, categoryId, memberId, query, tick]);
+  const paged = usePaged((tok) => api.transactions({ month, type, status: status || "posted", accountId, categoryId, memberId, query }, tok), [api, month, type, status, accountId, categoryId, memberId, query, tick]);
+  const dash = useLoad(() => api.dashboard(month), [api, month, tick]);
+  const summary = dash.data
+    ? {
+        balance: (dash.data.assets.find((m) => m.currency === currency)?.amount ?? 0) - (dash.data.liabilities.find((m) => m.currency === currency)?.amount ?? 0),
+        spent: dash.data.expense.find((m) => m.currency === currency)?.amount ?? 0,
+        left: dash.data.workspaceBudget.hasBudget ? dash.data.workspaceBudget.remaining : undefined,
+      }
+    : undefined;
+  async function remove(tx: Transaction) {
+    if (!(await confirm({ message: t("transactions.deleteConfirm") }))) return;
+    const r = await act.run(() => (tx.type === "transfer" ? api.deleteTransfer(tx.id) : api.deleteTransaction(tx.id)));
+    if (r) {
+      reload();
+      toast.show(t("transactions.deleted"), () => (tx.type === "transfer" ? api.undoTransfer(tx.id) : api.undoTransaction(tx.id)));
+    }
+  }
+  const all = { value: "all", label: t("common.all") };
+  const stepper = <MonthStepper value={month} onChange={setMonth} locale={i18n.resolvedLanguage} labels={{ previous: t("common.previousMonth"), next: t("common.nextMonth"), thisMonth: t("common.thisMonth") }} />;
+  // the list is newest first: one panel per day
+  const dayGroups = (items: Transaction[]) => items.reduce<{ date: string; items: Transaction[] }[]>((gs, tx) => {
+    const last = gs[gs.length - 1];
+    if (last && last.date === tx.occurredOn) last.items.push(tx);
+    else gs.push({ date: tx.occurredOn, items: [tx] });
+    return gs;
+  }, []);
+  const groups = [...dayGroups(plannedPaged.items ?? []).map((g) => ({ ...g, key: `p-${g.date}` })), ...dayGroups(paged.items ?? []).map((g) => ({ ...g, key: g.date }))];
+  const dayLabel = (date: string) => {
+    const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+    const day = new Date(y, m - 1, d);
+    const diff = Math.round((new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime() - day.getTime()) / 86_400_000);
+    if (diff === 0) return t("form.today");
+    if (diff === 1) return t("form.yesterday");
+    return new Intl.DateTimeFormat(i18n.resolvedLanguage, { weekday: "long", day: "numeric", month: "long" }).format(day);
+  };
+  return (
+    <>
+      {dialog}
+      {refund ? <RefundDialog tx={refund} onClose={() => setRefund(undefined)} /> : null}
+      {edit ? <EditDialog tx={edit} onClose={() => setEdit(undefined)} /> : null}
+      {completing ? <CompleteDialog tx={completing} onClose={() => setCompleting(undefined)} /> : null}
+      <PageTitle>{t("nav.transactions")}</PageTitle>
+      {summary ? (
+        <div className="ui-glass grid grid-cols-3 divide-x rounded-xl border bg-card py-2.5 shadow-(--shadow-card)" data-testid="summary-strip">
+          {[
+            { key: "balance", label: t("transactions.balance"), value: summary.balance },
+            { key: "spent", label: t("transactions.spent"), value: summary.spent },
+            ...(summary.left !== undefined ? [{ key: "left", label: t("transactions.left"), value: summary.left }] : []),
+          ].map((c) => (
+            <div key={c.key} className="flex min-w-0 flex-col gap-0.5 px-3 first:pl-4 last:pr-4">
+              <span className="truncate text-xs text-muted-foreground">{c.label}</span>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button type="button" className={cn("truncate text-left text-sm font-bold tabular-nums outline-none focus-visible:underline sm:text-base", c.key === "left" && c.value < 0 && "text-destructive")} title={money(c.value)}>
+                    {money(c.value)}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-auto px-3 py-1.5 text-sm font-semibold tabular-nums">
+                  {c.label}: {money(c.value)}
+                </PopoverContent>
+              </Popover>
+              {c.key === "left" && summary.left !== undefined && summary.spent + summary.left > 0 ? (
+                <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <div className={cn("h-full rounded-full", summary.left < 0 ? "bg-destructive" : "bg-primary")} style={{ width: `${Math.min(100, Math.round((summary.spent / (summary.spent + summary.left)) * 100))}%` }} />
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {/* the title and the summary scroll away; the month and the filters stay at the top (the offset cancels the padding of the page) */}
+      <StickyBar className="flex flex-wrap items-center gap-2">
+        {stepper}
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+          <ToggleGroup type="single" value={type || "all"} onValueChange={(v) => setType(v === "all" || !v ? "" : (v as TxType))} aria-label={t("transactions.type")} className="min-w-0 flex-1 sm:flex-none">
+            {[{ value: "all", label: t("common.all") }, { value: "income", label: t("form.income") }, { value: "expense", label: t("form.expense") }, { value: "transfer", label: t("form.transfer") }].map((o) => (
+              <ToggleGroupItem key={o.value} value={o.value} className="h-8 w-auto flex-1 px-2 text-sm sm:flex-none sm:px-3">
+                {o.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <Button type="button" variant="outline" size="sm" className="shrink-0" aria-expanded={showFilters} onClick={() => setShowFilters((o) => !o)} data-testid="toggle-filters">
+            <SlidersHorizontal aria-hidden="true" />
+            <span className="max-sm:sr-only">{t("transactions.filters")}</span>
+            {activeFilters > 0 ? <Badge>{activeFilters}</Badge> : null}
+          </Button>
+        </div>
+      </StickyBar>
+      <Collapse>
+        {showFilters ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <SelectField label={t("transactions.status")} value={status || "all"} onValueChange={(v) => setStatus(v === "all" ? "" : (v as TxStatus))} options={[all, { value: "planned", label: t("transactions.planned") }, { value: "posted", label: t("transactions.posted") }]} />
+            <SelectField label={t("form.account")} value={accountId || "all"} onValueChange={(v) => setAccountId(v === "all" ? "" : v)} options={[all, ...accounts.map((a) => ({ value: a.id, label: a.name }))]} />
+            <SelectField label={t("form.category")} value={categoryId || "all"} onValueChange={(v) => setCategoryId(v === "all" ? "" : v)} options={[all, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
+            {family ? <SelectField label={t("transactions.member")} value={memberId || "all"} onValueChange={(v) => setMemberId(v === "all" ? "" : v)} options={[all, ...members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))]} /> : null}
+            <TextField label={t("transactions.search")} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+        ) : null}
+      </Collapse>
+      <ErrorAlert error={act.error} />
+      {paged.loading ? <Loading /> : <ErrorAlert error={paged.error} />}
+      <div className="flex flex-col gap-4" data-testid="tx-list">
+        {paged.items && paged.items.length === 0 && (plannedPaged.items ?? []).length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{t("transactions.empty")}</p> : null}
+        {groups.map((group) => (
+          <section key={group.key} className="flex flex-col gap-1.5" aria-label={dayLabel(group.date)}>
+            <h2 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{dayLabel(group.date)}</h2>
+            <div className="ui-glass divide-y rounded-xl border bg-card px-4 shadow-(--shadow-card)">
+            {group.items.map((tx) => (
+              <TransactionLine
+                key={tx.id}
+                tx={tx}
+                hideDate
+                actions={
+                  canWrite && !tx.voided && (tx.createdBy === userId || manager) ? (
+                    tx.type === "income" || tx.type === "expense" ? (
+                      <SplitButton
+                        variant="outline"
+                        testId="tx-actions"
+                        compactOnMobile
+                        menuLabel={t("common.more")}
+                        actions={[
+                          ...(tx.status === "planned" ? [{ key: "complete", label: t("transactions.complete"), icon: CheckCircle2, onSelect: () => setCompleting(tx) }] : []),
+                          { key: "edit", label: t("transactions.edit"), icon: Pencil, onSelect: () => setEdit(tx) },
+                          ...(tx.type === "expense" && tx.refunded < tx.amount ? [{ key: "refund", label: t("transactions.refund"), icon: Undo2, onSelect: () => setRefund(tx) }] : []),
+                          { key: "delete", label: t("common.delete"), icon: Trash2, destructive: true, onSelect: () => void remove(tx) },
+                        ]}
+                      />
+                    ) : (
+                      <>
+                        {tx.status === "planned" ? (
+                          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompleting(tx)}>
+                            <ActionLabel icon={CheckCircle2}>{t("transactions.complete")}</ActionLabel>
+                          </Button>
+                        ) : null}
+                        <Button variant="ghost" size="sm" className={`${ROW_ACTION} ${tone.danger}`} onClick={() => void remove(tx)}>
+                          <ActionLabel icon={Trash2}>{t("common.delete")}</ActionLabel>
+                        </Button>
+                      </>
+                    )
+                  ) : null
+                }
+              />
+            ))}
+            </div>
+          </section>
+        ))}
+      </div>
+      <LoadMore paged={paged} />
+    </>
+  );
+}

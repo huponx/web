@@ -1,14 +1,5 @@
 import { ApiError } from "@huponx/auth-client";
-import {
-  Alert,
-  Button,
-  Card,
-  CardContent,
-  Loading,
-  Input,
-  Label,
-  Progress,
-} from "@huponx/ui-kit";
+import { Button, Card, CardContent, ErrorAlert, Input, Label, Loading, PageTitle, Progress } from "@huponx/ui-kit";
 import { CircleCheck, GraduationCap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +12,7 @@ import {
   useDictionary,
 } from "../api";
 import { useCategories, usePersistedCategory } from "../lib/categories";
-import { errorMessage, Localized } from "../lib/errors";
+import { Localized } from "../lib/errors";
 import { formatInterval } from "../lib/interval";
 import { GroupSwitcher } from "../GroupSwitcher";
 import { useRegistry } from "../lib/registry";
@@ -48,9 +39,9 @@ function cardKind(card: Pick<ReviewCard, "isNew" | "learning">): CardKind {
 
 /** One tone per kind, the same in the overview and in the session; the numbers come before the cards of a kind. */
 export const KIND_TEXT: Record<CardKind, string> = {
-  new: "text-primary",
-  learning: "text-warning",
-  review: "text-success",
+  new: "text-primary-ink",
+  learning: "text-warning-ink",
+  review: "text-success-ink",
 };
 export const KIND_LABEL: Record<CardKind, string> = {
   new: "review.new",
@@ -59,9 +50,9 @@ export const KIND_LABEL: Record<CardKind, string> = {
 };
 /** A pill of a kind (a soft background with the text tone of the kind), for lists outside the session. */
 export const KIND_BADGE: Record<CardKind, string> = {
-  new: "bg-primary/10 text-primary",
-  learning: "bg-warning/15 text-warning",
-  review: "bg-success/10 text-success",
+  new: "bg-primary/10 text-primary-ink",
+  learning: "bg-warning/15 text-warning-ink",
+  review: "bg-success/10 text-success-ink",
 };
 const KINDS: CardKind[] = ["new", "learning", "review"];
 
@@ -150,10 +141,10 @@ function CardView({
   // from hardest to easiest: red, amber, green, blue
   const tones: Record<(typeof names)[number], string> = {
     again:
-      "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 active:bg-destructive/25",
-    hard: "border-warning/40 bg-warning/10 text-warning hover:bg-warning/20 active:bg-warning/25",
-    good: "border-success/40 bg-success/10 text-success hover:bg-success/20 active:bg-success/25",
-    easy: "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 active:bg-primary/25",
+      "border-destructive/40 bg-destructive/10 text-destructive-ink hover:bg-destructive/20 active:bg-destructive/25",
+    hard: "border-warning/40 bg-warning/10 text-warning-ink hover:bg-warning/20 active:bg-warning/25",
+    good: "border-success/40 bg-success/10 text-success-ink hover:bg-success/20 active:bg-success/25",
+    easy: "border-primary/40 bg-primary/10 text-primary-ink hover:bg-primary/20 active:bg-primary/25",
   };
 
   return (
@@ -220,11 +211,7 @@ function CardView({
           </CardContent>
         </Card>
       </div>
-      {error ? (
-        <Alert className="shrink-0" variant="destructive">
-          {errorMessage(error, t)}
-        </Alert>
-      ) : null}
+      <ErrorAlert error={error} className="shrink-0" />
       <div className="shrink-0">
         {flipped ? (
           <div
@@ -371,7 +358,7 @@ export function Review() {
 
   if (session && session.cards[0]) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-4">
+      <div className="flex flex-col gap-6">
         <h1 className="sr-only">{t("review.title")}</h1>
         <CardView
           key={`${step}-${session.cards[0].word}`}
@@ -386,22 +373,19 @@ export function Review() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4">
-      <h1 className="text-2xl font-semibold">{t("review.title")}</h1>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <PageTitle>{t("review.title")}</PageTitle>
       <GroupSwitcher />
-      {loadError ? (
-        <Alert variant="destructive">
-          {errorMessage(loadError, t)}{" "}
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto p-0"
-            onClick={() => void load()}
-          >
-            {t("common.tryAgain")}
-          </Button>
-        </Alert>
-      ) : null}
+      <ErrorAlert error={loadError}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => void load()}
+        >
+          {t("common.tryAgain")}
+        </Button>
+      </ErrorAlert>
       {!queue && !loadError ? <Loading label={t("common.loading")} /> : null}
       {categories.length > 0 ? (
         <CategoryFilter
@@ -663,7 +647,7 @@ function StudyMore({
       {open ? (
         <div className="space-y-3 border-t pt-3">
           <h3 className="font-medium">{t("review.moreTitle")}</h3>
-          {error ? <Alert variant="destructive">{errorMessage(error, t)}</Alert> : null}
+          <ErrorAlert error={error} />
           {newHeld > 0
             ? field(
                 "more-new",

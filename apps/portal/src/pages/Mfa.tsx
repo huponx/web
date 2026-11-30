@@ -1,5 +1,5 @@
 import { ApiError } from "@huponx/auth-client";
-import { Alert, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorAlert, iconTone, Stepper, TextField, useAction } from "@huponx/ui-kit";
+import { Alert, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Collapse, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorAlert, iconTone, Stepper, TextField, useAction } from "@huponx/ui-kit";
 import { KeyRound, MoreHorizontal, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -158,15 +158,15 @@ export function Mfa() {
   } else if (status?.enabled && !codes) {
     body = (
       <div className="flex flex-col gap-3">
-        {status.forced ? <Alert>{t("security.mfa.forced")}</Alert> : null}
-        {codesLeft <= LOW_CODES ? (
+        <Collapse>{status.forced ? <Alert>{t("security.mfa.forced")}</Alert> : null}</Collapse>
+        <Collapse>{codesLeft <= LOW_CODES ? (
           <Alert variant="warning" className="flex items-center justify-between gap-3">
             <span>{t("security.mfa.lowCodes", { count: codesLeft })}</span>
             <Button type="button" size="sm" variant="outline" onClick={() => openAction("codes")}>
               {t("security.mfa.regenerateShort")}
             </Button>
           </Alert>
-        ) : null}
+        ) : null}</Collapse>
         <div className="flex items-center gap-3 rounded-md border p-3" data-testid="mfa-row">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <ShieldCheck className="size-4" aria-hidden="true" />

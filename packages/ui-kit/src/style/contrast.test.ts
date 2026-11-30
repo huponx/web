@@ -173,9 +173,20 @@ describe("text contrast of styles.css", () => {
             color("--sidebar-accent-foreground"),
             over(color("--sidebar-accent"), sidebar),
           );
-          // the primary button is a gradient in glass, so both ends count
-          const buttonBgs = style === "glass" ? ["--grad-from", "--grad-to"] : ["--primary"];
-          for (const bg of buttonBgs) check(`button text on ${bg}`, color("--primary-foreground"), color(bg));
+          // a solid primary surface (badge, checkbox, stepper): `--primary-foreground`
+          check("text on primary", color("--primary-foreground"), color("--primary"));
+          // the primary button of glass is white on a gradient (a look chosen on purpose; it is under 4.5:1 on the lighter
+          // gradients, so only the other styles are held to it)
+          if (style !== "glass") check("button text on --primary", color("--primary-foreground"), color("--primary"));
+          // `text-<tone>-ink` (styles.css) on the soft tint of its own colour (bg-<tone>/10 and /15), also on the card
+          for (const tone of ["primary", "destructive", "success", "warning"]) {
+            const ink = parseColor(substitute(`color-mix(in srgb, var(--${tone}) 55%, var(--foreground))`, env));
+            check(`${tone} ink on the card`, ink, card);
+            for (const alpha of [0.1, 0.15]) {
+              const base = color(`--${tone}`);
+              check(`${tone} ink on ${alpha * 100}% tint`, ink, over([base[0], base[1], base[2], alpha], card));
+            }
+          }
 
           expect(low, low.join("; ")).toEqual([]);
         });

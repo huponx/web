@@ -4,6 +4,11 @@ import { cn } from "../../lib/cn";
 
 export type ProgressTone = "primary" | "success" | "warning" | "destructive";
 
+/** The tone of a bar that fills up toward a limit (a budget): green, then amber from 80%, red from 100%. */
+export function progressTone(percent: number): ProgressTone {
+  return percent >= 100 ? "destructive" : percent >= 80 ? "warning" : "success";
+}
+
 export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** Current value, 0 to `max`. Without it the progress is indeterminate (work of unknown length). */
   value?: number;

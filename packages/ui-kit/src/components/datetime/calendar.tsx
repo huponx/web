@@ -114,7 +114,7 @@ export function Calendar({ value, onSelect, min, max, weekStartsOn = 1, locale, 
                 out && !isSel && "text-muted-foreground/60",
                 sameDay(d, now) && !isSel && "ring-1 ring-primary",
                 isSel &&
-                  "bg-primary font-semibold text-primary-foreground hover:bg-primary hover:text-primary-foreground glass:bg-(image:--btn-bg) glass:shadow-(--shadow-btn)",
+                  "bg-primary font-semibold text-primary-foreground hover:bg-primary hover:text-primary-foreground glass:bg-(image:--btn-bg) glass:text-white glass:hover:text-white glass:shadow-(--shadow-btn)",
               )}
             >
               {d.getDate()}

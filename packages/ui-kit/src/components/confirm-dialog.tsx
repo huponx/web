@@ -30,6 +30,10 @@ export interface ConfirmOptions {
  */
 export function useConfirm(labels: ConfirmLabels): { confirm: (o: ConfirmOptions) => Promise<boolean>; dialog: ReactNode } {
   const [options, setOptions] = useState<ConfirmOptions>();
+  // the text stays while the dialog fades out
+  const shown = useRef<ConfirmOptions>();
+  if (options) shown.current = options;
+  const text = options ?? shown.current;
   const resolver = useRef<(ok: boolean) => void>();
 
   const confirm = useCallback(
@@ -52,15 +56,15 @@ export function useConfirm(labels: ConfirmLabels): { confirm: (o: ConfirmOptions
     <Dialog open={!!options} onOpenChange={(open) => !open && answer(false)}>
       <DialogContent closeLabel={labels.close} role="alertdialog">
         <DialogHeader>
-          <DialogTitle>{options?.title ?? labels.title}</DialogTitle>
-          <DialogDescription>{options?.message}</DialogDescription>
+          <DialogTitle>{text?.title ?? labels.title}</DialogTitle>
+          <DialogDescription>{text?.message}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => answer(false)}>
             {labels.cancel}
           </Button>
-          <Button variant={options?.destructive === false ? "default" : "destructive"} data-testid="confirm-ok" onClick={() => answer(true)}>
-            {options?.confirmLabel ?? labels.confirm}
+          <Button variant={text?.destructive === false ? "default" : "destructive"} data-testid="confirm-ok" onClick={() => answer(true)}>
+            {text?.confirmLabel ?? labels.confirm}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -64,7 +64,7 @@ export function TemplateEditor() {
     <>
       {dialog}
       <PageTitle description={isDigest ? t("templateEditor.digestIntro", { window: type?.digestWindow ?? "" }) : t("templateEditor.intro")}>{type?.type ?? template}</PageTitle>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant="secondary">{locale}</Badge>
         <Badge variant="secondary">{t(`templates.channel.${channel}`)}</Badge>
         {doc.data?.customized ? <Badge>{t("templateEditor.customized", { version: doc.data.version })}</Badge> : <Badge variant="secondary">{t("templateEditor.builtIn")}</Badge>}

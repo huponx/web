@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { forwardRef } from "react";
 import type { ComponentProps, ElementRef, HTMLAttributes } from "react";
 import { cn } from "../../lib/cn";
+import { useExitGhost } from "../../lib/exit-ghost";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -26,10 +27,12 @@ export interface DialogContentProps extends ComponentProps<typeof DialogPrimitiv
 }
 
 export function DialogContent({ className, children, closeLabel = "Close", hideClose, ...props }: DialogContentProps) {
+  const ghost = useExitGhost<HTMLDivElement>();
   return (
     <DialogPrimitive.Portal>
-      <DialogOverlay />
+      <DialogOverlay ref={ghost} />
       <DialogPrimitive.Content
+        ref={ghost}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid max-h-[90vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border bg-popover p-6 shadow-lg outline-none duration-200 ease-out motion-reduce:animate-none sm:max-w-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           className,

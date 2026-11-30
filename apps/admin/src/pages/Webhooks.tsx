@@ -1,5 +1,5 @@
 import { Can } from "@huponx/auth-client";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, SelectField, SwitchRow, TextAreaField, TextField, useAction, useLoad } from "@huponx/ui-kit";
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, InlineMessage, SelectField, SwitchRow, TextAreaField, TextField, useAction, useLoad } from "@huponx/ui-kit";
 import { Pencil, Plus, Trash2, Zap } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -58,15 +58,18 @@ export function Webhooks() {
   return (
     <>
       {dialog}
-      <PageTitle description={t("webhooks.intro")}>{t("webhooks.title")}</PageTitle>
-      <Can route={ROUTES.putWebhook}>
-        <Actions>
-          <Button onClick={() => open()}>
-            <Plus aria-hidden="true" />
-            {t("webhooks.add")}
-          </Button>
-        </Actions>
-      </Can>
+      <PageTitle description={t("webhooks.intro")}
+        actions={
+          <Can route={ROUTES.putWebhook}>
+            <Button onClick={() => open()}>
+              <Plus aria-hidden="true" />
+              {t("webhooks.add")}
+            </Button>
+          </Can>
+        }
+      >
+        {t("webhooks.title")}
+      </PageTitle>
 
       {editing !== undefined ? (
         <Card className="mt-4" data-testid="webhook-form">
@@ -119,9 +122,9 @@ export function Webhooks() {
           <ErrorAlert error={list.error ?? del.error ?? test.error} />
           <DoneAlert watch={del.doneId}>{del.done}</DoneAlert>
           {tested ? (
-            <p role="status" className={tested.ok ? "text-sm text-emerald-700 dark:text-emerald-400" : "text-sm text-destructive"} data-testid="webhook-test-result">
+            <InlineMessage tone={tested.ok ? "success" : "error"} size="sm" data-testid="webhook-test-result">
               {tested.ok ? t("webhooks.testOk") : t("webhooks.testFailed")} {tested.text}
-            </p>
+            </InlineMessage>
           ) : null}
           {list.loading ? <Loading /> : null}
           {list.data ? (
