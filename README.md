@@ -10,6 +10,7 @@ packages/ui-kit        @huponx/ui-kit       shadcn/ui + Tailwind + Radix: compon
 apps/dict              dictionary: look words up, save words, export an Anki deck, copy input or result as an Anki card
                                             (routes `/api/dictionary/...`, permissions `dictionary:word:read` and `:write`);
                                             the dictionaries come from the registry of the service, see "Dictionaries" below
+apps/money             personal and family finance (workspace switcher, accounts, ledger, budgets, debts, reports; an account can be moved to another workspace of the user with its history and linked accounts, `MoveDialog` in `AccountDetail`; uses packages/workspace-client)
 apps/bill              same frame for the bill service (i18n en/vi, account menu with the way back to the portal; no business pages yet)
 apps/portal            the root domain (example.com): the apps the user may use (cards from `APPS`, filtered by permission),
                        profile (name, language, theme, picture), security (change password, link to MFA); see "Portal" below
@@ -54,7 +55,7 @@ no CORS) and answers their JSON calls under `/auth-api/*`.
   `IDENTITY_UI_DIR=<web>/apps/auth/dist`.
 - The e2e run (`make e2e`) builds the app and starts identity with `IDENTITY_UI_DIR` pointing at the build.
 
-**Theme per account.** The theme (light/dark/system) lives in `identity_users.theme` (migration V12), so every app shows the same one although each origin has its own `localStorage`. The sign in pages take it from the answer of `/auth-api/login` and `/auth-api/apps`; the admin app applies it when the profile is first read (`GetMe`) and saves a change of the switch with `UpdateMe`. A change reaches another app at its next load. Before sign in the pages use what this origin saved last. A new app with a theme switch does the same as `useMyProfile` in `apps/admin/src/AccountMenu.tsx`.
+**Theme per account.** The theme (light/dark/system) lives in `identity_users.theme` (migration V12), so every app shows the same one although each origin has its own `localStorage`. The sign in pages take it from the answer of `/auth-api/login` and `/auth-api/apps`; the admin app applies it when the profile is first read (`GetMe`) and saves a change of the switch with `UpdateMe`. A change reaches another app at its next load. Before sign in the pages use what this origin saved last. A new app with a theme switch uses `AccountMenu` of `@huponx/auth-client`, which does this (profile, theme and language of the account); it takes the languages of the app, the key where the browser remembers the choice, the portal address and, if the app has the page, the item for the settings or the profile.
 
 ## How the apps talk to the backend
 
@@ -72,6 +73,17 @@ so the apps are cross-origin with the gateway and use CORS with credentials. `cr
   ```
 
 The menu hides what the user cannot use (`<Can route="GET /api/roles">`), but that is only a courtesy: the gateway and the service check the permission again on every call (403). The apps know no permission name. They ask `can(key)` with a key of the gateway's `routes.yaml`: a route (`"GET /api/users"`, the operation the UI element triggers) or a named capability (`"bill.invoices"`, for what no route stands for). Gatekeeper computes `allowed` of `/auth/me` from the `authz.v1.rule` of every RPC and of every `capabilities:` entry, so who may do what is decided in one place (the protos). The apps keep their keys in `src/authz.ts`, and a test checks that each one exists in `gatekeeper/routes.yaml` (it runs where the workspace has gatekeeper beside web). An unknown key is false, so a typo hides the UI. The answer is read at sign in: after a role change call `reload()` of `useAuth()`.
+
+### Realtime streams
+
+`openStream(client, path, {onOpen, onEvent, onError})` of `@huponx/auth-client` opens a Server-Sent Events route of the
+gateway (`sse: true` in `routes.yaml`) with the session cookie, parses the JSON messages, skips `heartbeat` ones and returns
+the function that closes it; the browser reconnects by itself. The bell (`useNotifications`) and the money app
+(`useRealtime(workspaceId, onChange)` in `apps/money/src/realtime.ts`, used by `FinanceProvider`) both use it. A message of
+the money stream carries no data, only `entity`: the provider calls `reload()` (debounced 300 ms, so a burst and the echo of
+the device's own write are one reload), which refetches the open page and keeps the old data on screen meanwhile. After a
+reconnect (`ready` again) it reloads too, and while the stream is down it reloads when the tab becomes visible and when
+the network returns.
 
 ## Runtime configuration
 
@@ -91,14 +103,14 @@ Other keys, all optional:
 
 | Key | App | Meaning |
 | --- | --- | --- |
-| `PORTAL_URL` | admin, dict, bill | address of the portal (`https://example.com`; `http` only on localhost). The user menu then has "Back to the portal". Without it, or with an address that is malformed or not https, there is no item. Local default: `http://localhost:3004`. `AccountMenu` of the kit takes it as `portal` (`portalHref` checks the address), so a new app adds the item the same way |
+| `PORTAL_URL` | admin, dict, bill, money | address of the portal (`https://example.com`; `http` only on localhost). The user menu then has "Back to the portal". Without it, or with an address that is malformed or not https, there is no item. Local default: `http://localhost:3004`. `AccountMenu` of auth-client takes it as `portalUrl` (`portalHref` of the kit checks the address), so a new app adds the item the same way |
 | `APPS` | portal | the cards of the home page, see "Portal" |
 
 ## Develop
 
 ```sh
 make install
-make dev-admin        # http://localhost:3002 (dict :3000, bill :3001, portal :3004)
+make dev-admin        # http://localhost:3002 (dict :3000, bill :3001, money :3005, portal :3004)
 make ci               # lint, typecheck, test, build
 ```
 
@@ -144,7 +156,9 @@ their own account. Local: `make dev-portal` (http://localhost:3004).
 - All of them are public routes of the gateway (a signed in user, no permission). Registration is not here: a visitor has
   no session, so it lives in the sign in pages (`/register`, `POST /auth-api/register`, off unless
   `IDENTITY_REGISTRATION_ENABLED`).
-- Texts: `src/i18n/{en,vi}.json`; every server error is translated by `translateApiError` (`errors.reason.*`).
+- **Shared parts for figures and lists** (ui-kit, used by money): `CashFlowChart` and `LineChart` (SVG drawn by hand: the CSP allows no inline style, and a library would bring one; colours are classes, text is drawn at the pixel width of the box), `StatCard` + `StatGrid` (a figure under its name, two to a row on a phone), `RankedBars`, `StickyBar` (the month and the filters stay at the top; its offsets cancel the padding of the page), `ToastProvider` + `useToast` ("Saved" with an Undo; the app gives the words and `onUndone`), `progressTone(percent)` and `formatCompactMoney` (axes). Before a page writes its own, look here.
+- **Category icons** (money app): add an entry to `CATEGORY_ICONS` in `src/lib/categoryIcon.ts` (and `SYSTEM_ICON` for a default category) plus its label `categories.icons.<key>` in both i18n files; colours are `CATEGORY_COLOURS` (+ `categories.colours.<key>`).
+- Texts: `src/i18n/{en,vi}.json` (money app: `defaultCategories.<system_key>` translates the system categories, and a user can name any category per language; see finance/README.md); every server error is translated by `translateApiError` (`errors.reason.*`).
 
 ## Admin app
 
@@ -175,7 +189,7 @@ in `packages/ui-kit/src/styles.css` (`:root` and `.dark`).
 
 - **Notification admin** (admin app): *Message templates* (the event types of the catalog with a badge per language and channel, and for a grouped type its digest template and window, an editor with the text, a sandboxed preview rendered with sample values, the version history, "use this version" and revert to the built-in template), *Announcements* (title, message and optional link to everyone, a role or listed users, on the channels you keep checked (e-mail, the bell, browser notification), behind a confirmation, plus the history with the channels of each) and *Webhooks* (Slack or signed JSON endpoints: add, edit, test, delete; the secret of a signed one is shown once), *Delivery log* (filters by status, channel, address, user and notification, a column that says how many events went in one message (a digest), and Retry on a failed or dead delivery). Each page is in the menu for its own permission (`GET /api/courier/event-types`, `GET /api/courier/broadcasts`, `GET /api/courier/deliveries`); Save, Send and Retry need the write permission of the page.
 - **Notification settings** (portal, `/notifications`): the categories of the catalog x channels (e-mail, Telegram, the bell) as switches, with the mandatory ones locked on; quiet hours (from, to, time zone of the browser by default); browser notifications (Web Push) for this device (it asks for the permission, registers `public/sw.js`, subscribes with the public VAPID key and tells courier; shown only when courier has the keys and the browser supports it; the service worker belongs to the portal origin, so serve `/sw.js` without a long cache and under the CSP `script-src 'self'` it needs no change), and, when the courier has a bot, the Telegram link (a button that shows the `t.me` link and the `/start <code>` fallback, waits for the link by reloading every 3 s, and unlinks). It is in the menu only when `can("GET /api/notifications/preferences")`.
-- **Notifications** (the bell): `AppShell` takes `notifications` (left of the theme switch). `NotificationBell` (ui-kit) knows nothing of the gateway; each app (`portal`, `admin`, `bill`, `dict`) has a small `Notifications.tsx` that feeds it from `useNotifications(client)` (auth-client): the list and the actions go through `/api/notifications`, the unread count and new items arrive over SSE (`/api/notifications/stream`, `EventSource` with the session cookie; the browser reconnects), and while the stream is down the count is polled every 60 s. A read or archive in one tab or app reaches the others over the same stream. The bell is shown only when `can("GET /api/notifications")` (every signed-in user, once the gateway has the route), so nothing is opened for anyone else. The `auth` app has no shell after sign in, so it has no bell.
+- **Notifications** (the bell): `AppShell` takes `notifications` (left of the theme switch). `NotificationBell` (ui-kit) knows nothing of the gateway; `HeaderNotifications` (auth-client) feeds it from `useNotifications(client)`, the same in every app (`portal`, `admin`, `bill`, `dict`, `money`; the texts are the `bell.*` keys of the translations of the app): the list and the actions go through `/api/notifications`, the unread count and new items arrive over SSE (`/api/notifications/stream`, `EventSource` with the session cookie; the browser reconnects), and while the stream is down the count is polled every 60 s. A read or archive in one tab or app reaches the others over the same stream. The bell is shown only when `can("GET /api/notifications")` (every signed-in user, once the gateway has the route), so nothing is opened for anyone else. The `auth` app has no shell after sign in, so it has no bell.
 - **Shell** (`AppShell`): the sidebar has the logo on top, the menu items (icon, then text) and Settings pinned at
   the bottom; a round button on its right edge collapses it to icons (state in `localStorage` key
   `sidebar-collapsed`; a drawer below `md`). The header has the breadcrumb on the left and, on the right, the theme

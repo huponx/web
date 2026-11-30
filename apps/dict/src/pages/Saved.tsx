@@ -1,5 +1,5 @@
 import { useAuth } from "@huponx/auth-client";
-import { Alert, AutoAlert, Button, Card, CardContent, CardHeader, CardTitle, Checkbox, ClearButton, cn, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, iconTone, Input, Label, Loading, Progress, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, tone, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, useConfirm } from "@huponx/ui-kit";
+import { Alert, AutoAlert, Button, Card, CardContent, CardHeader, CardTitle, Checkbox, ClearButton, cn, Collapse, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ErrorAlert, iconTone, Input, Label, Loading, PageTitle, Progress, tone, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, useConfirm } from "@huponx/ui-kit";
 import {
   Check,
   CircleCheck,
@@ -53,7 +53,7 @@ import {
 import { formatInterval } from "../lib/interval";
 import { useCardImages } from "../lib/useCardImages";
 import { useCopied } from "../lib/useCopied";
-import { errorMessage, Localized } from "../lib/errors";
+import { Localized } from "../lib/errors";
 import { formatBytes } from "../lib/bytes";
 import { useRegistry } from "../lib/registry";
 import { useSettings } from "../lib/settings";
@@ -138,10 +138,23 @@ const PAGE_SIZE = 50;
  * The next review of a word as a small pill next to its name, in the tone of its kind on the Review page: new,
  * learning or to review. The text is the rounded span to the due time (10m, 3d, 2mo, 1y), "Now" when it is due.
  */
+/** The same mark as ExportedBadge with its words, for a place that has room (the header of a card). */
+function ExportedLabel() {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-1 text-success-ink">
+      <CircleCheck className="size-3.5 shrink-0" aria-hidden="true" />
+      {t("saved.exportedBadge")}
+    </span>
+  );
+}
+
 function ReviewBadge({
   word,
+  className = "ml-2",
 }: {
   word: Pick<SavedWord, "nextReviewAt" | "learning">;
+  className?: string;
 }) {
   const { t } = useTranslation();
   const kind: CardKind = !word.nextReviewAt
@@ -163,7 +176,7 @@ function ReviewBadge({
           <span
             role="img"
             aria-label={label}
-            className={`ml-2 inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-1.5 text-xs font-medium ${KIND_BADGE[kind]}`}
+            className={`${className} inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-1.5 text-xs font-medium ${KIND_BADGE[kind]}`}
           >
             {text}
           </span>
@@ -293,7 +306,11 @@ const SavedRow = memo(function SavedRow({
           </span>
         </div>
       </div>
-      <div className="absolute right-3 top-2 flex shrink-0 items-center opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100 sm:static">
+      {/* on a wide screen the slots of the two sounds and of the delete button are always reserved (3 x 2rem), so a word
+          without one sound does not move the date and the icons of its row out of line with the others */}
+      <div
+        className={`absolute right-3 top-2 flex shrink-0 items-center opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100 sm:static sm:justify-end ${write ? "sm:w-24" : "sm:w-16"}`}
+      >
         <Play url={w.audioUk} region={t("lookup.uk")} />
         <Play url={w.audioUs} region={t("lookup.us")} />
         {write ? (
@@ -1041,10 +1058,10 @@ export function SavedList({
         </CardHeader>
       ) : null}
       <CardContent className="space-y-4">
-        {error ? <Alert variant="destructive">{errorMessage(error, t)}</Alert> : null}
-        {storage && nearlyFull(storage.content) ? (
+        <ErrorAlert error={error} />
+        <Collapse>{storage && nearlyFull(storage.content) ? (
           <Alert variant="warning">{t("saved.storageFull")}</Alert>
-        ) : null}
+        ) : null}</Collapse>
         {jobs.job ? (
           <ExportJobPanel
             job={jobs.job}
@@ -1130,7 +1147,7 @@ export function SavedList({
                 onClick={() => void copyLink()}
               >
                 {copied === "link" ? (
-                  <Check aria-hidden="true" />
+                  <Check aria-hidden="true" className={iconTone.ok} />
                 ) : (
                   <Copy aria-hidden="true" />
                 )}
@@ -1312,58 +1329,49 @@ export function SavedList({
             />
           </div>
         ) : (
-          <Table
+          // the narrow panel next to the lookup: the word and its marks on one line that never wraps, the date under it
+          <ul
             aria-busy={fetching}
+            aria-label={t("saved.title")}
             className={fetching ? "opacity-60 transition-opacity" : undefined}
           >
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("saved.word")}</TableHead>
-                <TableHead>{t("saved.savedAt")}</TableHead>
-                {write ? (
-                  <TableHead className="w-12">
-                    <span className="sr-only">{t("saved.actions")}</span>
-                  </TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {words.map((w) => (
-                <TableRow key={w.word}>
-                  <TableCell className="font-medium">
+            {words.map((w) => (
+              <li
+                key={w.word}
+                className="flex items-center gap-2 border-b py-2.5 last:border-b-0"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <button
                       type="button"
-                      className="text-left hover:underline active:opacity-60"
+                      className="min-w-0 truncate text-left font-medium hover:underline active:opacity-60"
                       onClick={() => openCard(w)}
                     >
                       {w.word}
                     </button>
-                    <ReviewBadge word={w} />
-                    {/* the badge is always under the word, so rows line up whatever the width */}
-                    {w.exported ? <ExportedBadge className="ml-2" /> : null}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
+                    <ReviewBadge word={w} className="" />
+                    {w.exported ? <ExportedBadge className="" /> : null}
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {when(w.createdAt)}
-                  </TableCell>
-                  {write ? (
-                    <TableCell>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className={tone.danger}
-                        aria-label={t("saved.deleteWord", { word: w.word })}
-                        title={t("saved.deleteWord", { word: w.word })}
-                        onClick={() => void remove(w)}
-                      >
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                  </p>
+                </div>
+                {write ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className={tone.danger}
+                    aria-label={t("saved.deleteWord", { word: w.word })}
+                    title={t("saved.deleteWord", { word: w.word })}
+                    onClick={() => void remove(w)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
         )}
         {!compact && nextToken ? (
           <p className="pt-3 text-center">
@@ -1516,33 +1524,30 @@ export function SavedList({
       >
         <DialogContent
           closeLabel={t("common.close")}
-          className="grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0"
+          className="grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
         >
-          <DialogHeader className="border-b bg-primary/10 px-6 py-4 pr-12 glass:bg-primary/[0.07] glass:border-primary/20 glass:shadow-[0_1px_0_0_rgb(255_255_255/0.8)]">
-            <div className="flex items-center justify-between gap-2">
-              <DialogTitle>{card?.word}</DialogTitle>
-              {write && card && !editing ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setEditCategories(card.categoryIds ?? []);
-                    setEditing(true);
-                  }}
-                  {...preloadOn}
-                >
-                  <Pencil aria-hidden="true" />
-                  {t("lookup.edit")}
-                </Button>
-              ) : null}
+          <DialogHeader className="gap-1.5 border-b bg-primary/10 px-6 py-4 pr-12 glass:bg-primary/[0.07] glass:border-primary/20 glass:shadow-[0_1px_0_0_rgb(255_255_255/0.8)]">
+            {/* the word and where it stands in the review, wrapping together when the word is long */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <DialogTitle className="min-w-0 text-xl leading-tight break-words">
+                {card?.word}
+              </DialogTitle>
+              {card ? <ReviewBadge word={card} className="" /> : null}
             </div>
-            <DialogDescription>
-              {card ? when(card.createdAt) : null}
-              {card?.exported ? <ExportedBadge /> : null}
+            {/* one quiet line: when it was saved, and that a deck has it */}
+            <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              <span>{card ? when(card.createdAt) : null}</span>
+              {card?.exported ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <ExportedLabel />
+                </>
+              ) : null}
             </DialogDescription>
             {card?.categoryIds?.length && !editing ? (
-              <CategoryChips categories={categories} ids={card.categoryIds} />
+              <div className="pt-1">
+                <CategoryChips categories={categories} ids={card.categoryIds} />
+              </div>
             ) : null}
           </DialogHeader>
           {/* only the card scrolls: the word and the date stay where they are */}
@@ -1555,11 +1560,7 @@ export function SavedList({
           >
             {card && editing ? (
               <div className="flex min-h-0 flex-1 flex-col">
-                {editError ? (
-                  <Alert variant="destructive" className="mx-6 mt-4">
-                    {errorMessage(editError, t)}
-                  </Alert>
-                ) : null}
+                <ErrorAlert error={editError} className="mx-6 mt-4" />
                 {categories.length > 0 ? (
                   <div className="space-y-1.5 px-6 pt-4">
                     <Label>{t("categories.editLabel")}</Label>
@@ -1620,6 +1621,23 @@ export function SavedList({
               </div>
             ) : null}
           </div>
+          {/* the action of the card stays under it while the card scrolls (the editor has its own while editing) */}
+          {write && card && !editing ? (
+            <DialogFooter className="border-t px-6 py-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setEditCategories(card.categoryIds ?? []);
+                  setEditing(true);
+                }}
+                {...preloadOn}
+              >
+                <Pencil aria-hidden="true" />
+                {t("lookup.edit")}
+              </Button>
+            </DialogFooter>
+          ) : null}
         </DialogContent>
       </Dialog>
     </Card>
@@ -1630,10 +1648,10 @@ export function SavedList({
 export function Saved() {
   const { t } = useTranslation();
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
-      <h1 className="text-2xl font-semibold">{t("saved.title")}</h1>
+    <>
+      <PageTitle>{t("saved.title")}</PageTitle>
       <GroupSwitcher />
       <SavedList />
-    </div>
+    </>
   );
 }

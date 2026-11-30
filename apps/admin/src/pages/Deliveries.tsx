@@ -3,7 +3,7 @@ import { Badge, Button, Card, CardContent, SelectField, TextField, useAction, us
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionLabel, DataTable, DoneAlert, ErrorAlert, LoadMore, Loading, PageTitle, ROW_ACTION } from "../components/common";
+import { ActionLabel, Actions, DataTable, DoneAlert, ErrorAlert, Loading, LoadMore, PageTitle, ROW_ACTION } from "../components/common";
 import { ROUTES } from "../authz";
 import { useCourier, when } from "../courier";
 import type { DeliveryFilter, DeliveryRecord, DeliveryStatus } from "../courier";
@@ -74,11 +74,11 @@ export function Deliveries() {
               <TextField label={t("deliveries.filter.user")} value={draft.userId} onChange={(e) => setDraft((d) => ({ ...d, userId: e.target.value }))} onClear={() => setDraft((d) => ({ ...d, userId: "" }))} />
               <TextField label={t("deliveries.filter.notification")} value={draft.notificationId} onChange={(e) => setDraft((d) => ({ ...d, notificationId: e.target.value }))} onClear={() => setDraft((d) => ({ ...d, notificationId: "" }))} />
             </div>
-            <div>
+            <Actions>
               <Button type="submit" variant="outline">
                 {t("common.search")}
               </Button>
-            </div>
+            </Actions>
           </form>
           <ErrorAlert error={paged.error ?? retry.error} />
           <DoneAlert watch={retry.doneId}>{retry.done}</DoneAlert>

@@ -12,8 +12,9 @@ export const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         outline: "text-foreground",
         destructive: "border-transparent bg-destructive text-destructive-foreground",
-        success: "border-transparent bg-success/15 text-success",
-        warning: "border-transparent bg-warning/15 text-warning",
+        // -ink: the plain colour on its own 15% tint is below 4.5:1 (see styles.css)
+        success: "border-transparent bg-success/15 text-success-ink",
+        warning: "border-transparent bg-warning/15 text-warning-ink",
       },
     },
     defaultVariants: { variant: "secondary" },

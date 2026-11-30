@@ -60,6 +60,7 @@ export function Roles() {
   const api = useIdentity();
   const { can } = useAuth();
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState("roles");
   const paged = usePaged((token) => api.listRolesPage(query, token), [api, query]);
   const { items: data, error, loading, reload } = paged;
   const canCatalog = can(ROUTES.listPermissions);
@@ -77,22 +78,24 @@ export function Roles() {
   return (
     <>
       <PageTitle>{t("roles.title")}</PageTitle>
-      <Tabs defaultValue="roles">
-        <TabsList>
-          <TabsTrigger value="roles">{t("roles.tab.roles")}</TabsTrigger>
-          {canCatalog ? <TabsTrigger value="permissions">{t("roles.tab.permissions")}</TabsTrigger> : null}
-        </TabsList>
-        <TabsContent value="roles">
-          <Can route={ROUTES.putRole}>
-            <Actions>
+      <Tabs value={tab} onValueChange={setTab}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList>
+            <TabsTrigger value="roles">{t("roles.tab.roles")}</TabsTrigger>
+            {canCatalog ? <TabsTrigger value="permissions">{t("roles.tab.permissions")}</TabsTrigger> : null}
+          </TabsList>
+          {tab === "roles" ? (
+            <Can route={ROUTES.putRole}>
               <Button asChild>
                 <Link to="/roles/new">
                   <Plus aria-hidden="true" />
                   {t("roles.add")}
                 </Link>
               </Button>
-            </Actions>
-          </Can>
+            </Can>
+          ) : null}
+        </div>
+        <TabsContent value="roles">
           <Card>
             <CardContent className="flex flex-col gap-4">
               <SearchBar label={t("roles.search")} hint={t("roles.searchHint")} onSearch={setQuery} />

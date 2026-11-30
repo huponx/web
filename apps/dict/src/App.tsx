@@ -1,10 +1,6 @@
-import { Can, RequireAuth, useAuth } from "@huponx/auth-client";
-import {
-  AppShell,
-  Button,
-  systemStyleOf,
-  useSystemStyle,
-} from "@huponx/ui-kit";
+import { AccountMenu, Can, HeaderNotifications, RequireAuth, useAuth } from "@huponx/auth-client";
+import { errorMessage } from "./lib/errors";
+import { AppShell, Button, PageMessage, systemStyleOf, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type {
   Crumb,
   SystemStyleReply,
@@ -20,8 +16,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { AccountMenu } from "./AccountMenu";
-import { Notifications } from "./Notifications";
+import { LANGUAGE_STORAGE_KEY, languages } from "./i18n";
 import { DictLogo } from "./Logo";
 import { Lookup, LookupMemoProvider } from "./pages/Lookup";
 import { RegistryProvider } from "./lib/registry";
@@ -34,10 +29,6 @@ import { ROUTES } from "./authz";
 
 // NavLink of React Router fits the link of the shell
 const link = NavLink as unknown as ShellLink;
-
-function Message({ children }: { children: React.ReactNode }) {
-  return <p className="py-12 text-center text-muted-foreground">{children}</p>;
-}
 
 /** Applies the style the administrator picked for the whole system (the cached one is used until it arrives). */
 function SystemStyle() {
@@ -112,7 +103,7 @@ function Shell() {
     },
   };
 
-  const denied = <Message>{t("common.notAllowed")}</Message>;
+  const denied = <PageMessage>{t("common.notAllowed")}</PageMessage>;
   return (
     <SettingsProvider>
       <RegistryProvider>
@@ -127,7 +118,7 @@ function Shell() {
             breadcrumbs={breadcrumbs}
             link={link}
             labels={labels}
-            userMenu={<AccountMenu />} notifications={<Notifications />}
+            userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} settings={can(ROUTES.listSaved) ? { to: "/settings", labelKey: "nav.settings" } : undefined} />} notifications={<HeaderNotifications />}
           >
             <Routes>
               <Route
@@ -164,7 +155,7 @@ function Shell() {
               />
               <Route
                 path="*"
-                element={<Message>{t("common.notFound")}</Message>}
+                element={<PageMessage>{t("common.notFound")}</PageMessage>}
               />
             </Routes>
           </AppShell>
@@ -176,10 +167,12 @@ function Shell() {
 
 export function App() {
   const { t } = useTranslation();
+  // ErrorAlert shows the error the way the pages of the app do (`errorMessage`)
+  const messages = { apiError: (e: unknown) => errorMessage(e, t) };
   return (
     <RequireAuth
-      loading={<Message>{t("common.signingIn")}</Message>}
-      signingOut={<Message>{t("common.signingOut")}</Message>}
+      loading={<PageMessage>{t("common.signingIn")}</PageMessage>}
+      signingOut={<PageMessage>{t("common.signingOut")}</PageMessage>}
       error={({ message, retry }) => (
         <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
           <p>{message}</p>
@@ -187,8 +180,10 @@ export function App() {
         </div>
       )}
     >
-      <SystemStyle />
-      <Shell />
+      <UiMessagesProvider value={messages}>
+        <SystemStyle />
+        <Shell />
+      </UiMessagesProvider>
     </RequireAuth>
   );
 }

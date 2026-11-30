@@ -59,7 +59,7 @@ function ChannelCard({ icon: Icon, title, description, on, status, meta, stateId
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            <div className={`grid size-10 shrink-0 place-items-center rounded-lg ${on ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"}`} aria-hidden="true">
+            <div className={`grid size-10 shrink-0 place-items-center rounded-lg ${on ? "bg-success/15 text-success-ink" : "bg-muted text-muted-foreground"}`} aria-hidden="true">
               <Icon className="size-5" />
             </div>
             <div className="flex min-w-0 flex-col gap-1">

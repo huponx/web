@@ -1347,6 +1347,34 @@ describe("dictionary settings page", () => {
     ).toBeTruthy();
   }, 10000);
 
+  it("forces the cleanup past the retention only after a confirmation, once", async () => {
+    let run: Record<string, unknown> = {};
+    const calls = renderApp(
+      ["dictionary:settings:*"],
+      "/dictionary",
+      (c: Call) => {
+        if (!c.url.endsWith("/api/dictionary/cleanup")) return answer(c);
+        if (c.method === "POST") run = { status: "pending", requestedAt: "1000", force: true };
+        return { run };
+      },
+    );
+    const user = userEvent.setup();
+    const post = () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/api/dictionary/cleanup"));
+    await user.click(await screen.findByRole("switch", { name: "Force: do not wait for the retention" }));
+    await user.click(screen.getByRole("button", { name: "Force cleanup now" }));
+    // cancelled: nothing is asked for
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(post()).toHaveLength(0);
+    // confirmed: the request carries force, and the switch goes off again
+    await user.click(screen.getByRole("button", { name: "Force cleanup now" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Force cleanup now" }));
+    await waitFor(() => expect(post()).toHaveLength(1));
+    expect(JSON.parse(post()[0]!.body ?? "{}")).toEqual({ force: true });
+    expect(await screen.findByText("Waiting for the worker to pick it up…")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Force: do not wait for the retention" }).getAttribute("aria-checked")).toBe("false");
+  });
+
   it("shows the state of the cleanup but no button with only the read permission", async () => {
     renderApp(["dictionary:settings:read"], "/dictionary", (c: Call) =>
       c.url.endsWith("/api/dictionary/cleanup")

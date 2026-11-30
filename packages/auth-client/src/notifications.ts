@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuthClient } from "./client";
+import { openStream } from "./stream";
 
 export type Severity = "info" | "warning" | "critical";
 
@@ -122,31 +123,26 @@ export function useNotifications(client: AuthClient, opts: UseNotificationsOptio
 
   // realtime
   useEffect(() => {
-    if (!enabled || typeof EventSource === "undefined") return;
-    const es = new EventSource(`${client.apiBase}/api/notifications/stream`, { withCredentials: true });
-    es.onopen = () => setLive(true);
-    es.onerror = () => setLive(false); // the browser reconnects; the polling below covers the gap
-    es.onmessage = (e: MessageEvent<string>) => {
-      let ev: { unread?: number; item?: WireItem; heartbeat?: boolean };
-      try {
-        ev = JSON.parse(e.data) as typeof ev;
-      } catch {
-        return;
-      }
-      if (ev.heartbeat) return;
-      const count = ev.unread ?? 0;
-      if (ev.item) {
-        const item = toItem(ev.item);
-        setItems((prev) => (prev.some((p) => p.id === item.id) ? prev : [item, ...prev]));
-        setUnread(count);
-      } else if (count !== unreadRef.current) {
-        // read or archived in another tab (or the first message after a reconnect): the list is out of date
-        setUnread(count);
-        void load("");
-      }
-    };
+    if (!enabled) return;
+    // the browser reconnects after an error; the polling below covers the gap
+    const close = openStream<{ unread?: number; item?: WireItem }>(client, "/api/notifications/stream", {
+      onOpen: () => setLive(true),
+      onError: () => setLive(false),
+      onEvent: (ev) => {
+        const count = ev.unread ?? 0;
+        if (ev.item) {
+          const item = toItem(ev.item);
+          setItems((prev) => (prev.some((p) => p.id === item.id) ? prev : [item, ...prev]));
+          setUnread(count);
+        } else if (count !== unreadRef.current) {
+          // read or archived in another tab (or the first message after a reconnect): the list is out of date
+          setUnread(count);
+          void load("");
+        }
+      },
+    });
     return () => {
-      es.close();
+      close();
       setLive(false);
     };
   }, [client, enabled, load]);

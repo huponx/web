@@ -28,6 +28,7 @@ import {
   SelectField,
   TextField,
 } from "../components/common";
+import { useConfirm } from "../components/ConfirmDialog";
 import { ROUTES } from "../authz";
 
 const MAX_SAVED_LIMIT = 1_000_000;
@@ -365,8 +366,11 @@ function Cleanup() {
   const { t } = useTranslation();
   const api = useIdentity();
   const a = useAction();
+  const { confirm, dialog } = useConfirm();
   const [run, setRun] = useState<CleanupRun>();
   const [error, setError] = useState<unknown>();
+  // ignore the retention (the words that left the list go now, however recently): off until chosen, on for one request
+  const [force, setForce] = useState(false);
   const active = run?.status === "pending" || run?.status === "running";
 
   useEffect(() => {
@@ -386,8 +390,20 @@ function Cleanup() {
   }, [api, active]);
 
   async function ask() {
-    const r = await a.run(() => api.runDictionaryCleanup());
-    if (r) setRun(r);
+    if (
+      force &&
+      !(await confirm({
+        title: t("dictionary.cleanupForceRun"),
+        message: t("dictionary.cleanupForceConfirm"),
+        confirmLabel: t("dictionary.cleanupForceRun"),
+      }))
+    )
+      return;
+    const r = await a.run(() => api.runDictionaryCleanup(force));
+    if (r) {
+      setRun(r);
+      setForce(false);
+    }
   }
   return (
     <Can route={ROUTES.getDictCleanup}>
@@ -406,27 +422,35 @@ function Cleanup() {
               {run.status === "failed"
                 ? t("dictionary.cleanupFailed", { error: run.error })
                 : run.status === "done"
-                  ? t("dictionary.cleanupDone", { ...run })
+                  ? t(run.force ? "dictionary.cleanupForceDone" : "dictionary.cleanupDone", { ...run })
                   : t(`dictionary.cleanup_${run.status}`)}
             </p>
           )}
           <Can route={ROUTES.runDictCleanup}>
+            <SwitchRow
+              label={t("dictionary.cleanupForce")}
+              hint={t("dictionary.cleanupForceHint")}
+              checked={force}
+              onChange={setForce}
+              disabled={active || a.busy}
+            />
             <Actions>
               <Button
                 type="button"
-                variant="outline"
+                variant={force ? "destructive" : "outline"}
                 busy={a.busy}
                 disabled={active}
                 onClick={() => void ask()}
               >
-                <ActionLabel icon={Eraser} iconClassName={iconTone.refresh}>
-                  {t("dictionary.cleanupRun")}
+                <ActionLabel icon={Eraser} iconClassName={force ? undefined : iconTone.refresh}>
+                  {t(force ? "dictionary.cleanupForceRun" : "dictionary.cleanupRun")}
                 </ActionLabel>
               </Button>
             </Actions>
           </Can>
         </CardContent>
       </Card>
+      {dialog}
     </Can>
   );
 }

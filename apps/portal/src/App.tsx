@@ -1,12 +1,11 @@
-import { RequireAuth } from "@huponx/auth-client";
+import { AccountMenu, HeaderNotifications, RequireAuth } from "@huponx/auth-client";
 import { useAuth } from "@huponx/auth-client";
-import { AppShell, Button, Loading, UiMessagesProvider, systemStyleOf, translateApiError, useSystemStyle } from "@huponx/ui-kit";
+import { AppShell, Button, Loading, PageMessage, systemStyleOf, translateApiError, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, NavItem, ShellLabels, ShellLink, SystemStyleReply } from "@huponx/ui-kit";
 import { Bell, Home as HomeIcon, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { AccountMenu } from "./AccountMenu";
-import { Notifications } from "./Notifications";
+import { LANGUAGE_STORAGE_KEY, languages } from "./i18n";
 import { PortalLogo } from "./Logo";
 import { Home } from "./pages/Home";
 import { Notifications as NotificationSettings } from "./pages/Notifications";
@@ -15,10 +14,6 @@ import { Security } from "./pages/Security";
 
 // NavLink of React Router fits the link of the shell
 const link = NavLink as unknown as ShellLink;
-
-function Message({ children }: { children: string }) {
-  return <p className="py-12 text-center text-muted-foreground">{children}</p>;
-}
 
 /** Applies the style the administrator picked for the whole system (the cached one is used until it arrives). */
 function SystemStyle() {
@@ -51,13 +46,13 @@ function Shell() {
     theme: { group: t("shell.theme.group"), light: t("shell.theme.light"), dark: t("shell.theme.dark"), system: t("shell.theme.system") },
   };
   return (
-    <AppShell pageKey={pathname} logo={<PortalLogo />} brand={t("shell.brand")} items={items} breadcrumbs={breadcrumbs} link={link} labels={labels} userMenu={<AccountMenu />} notifications={<Notifications />}>
+    <AppShell pageKey={pathname} logo={<PortalLogo />} brand={t("shell.brand")} items={items} breadcrumbs={breadcrumbs} link={link} labels={labels} userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} settings={{ to: "/profile", labelKey: "nav.profile" }} />} notifications={<HeaderNotifications />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/security" element={<Security />} />
         {can("GET /api/notifications/preferences") ? <Route path="/notifications" element={<NotificationSettings />} /> : null}
-        <Route path="*" element={<Message>{t("common.notFound")}</Message>} />
+        <Route path="*" element={<PageMessage>{t("common.notFound")}</PageMessage>} />
       </Routes>
     </AppShell>
   );

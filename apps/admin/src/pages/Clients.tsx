@@ -31,17 +31,20 @@ export function Clients() {
 
   return (
     <>
-      <PageTitle>{t("clients.title")}</PageTitle>
-      <Can route={ROUTES.createClient}>
-        <Actions>
-          <Button asChild>
-            <Link to="/clients/new">
-              <Plus aria-hidden="true" />
-              {t("clients.add")}
-            </Link>
-          </Button>
-        </Actions>
-      </Can>
+      <PageTitle
+        actions={
+          <Can route={ROUTES.createClient}>
+            <Button asChild>
+              <Link to="/clients/new">
+                <Plus aria-hidden="true" />
+                {t("clients.add")}
+              </Link>
+            </Button>
+          </Can>
+        }
+      >
+        {t("clients.title")}
+      </PageTitle>
       <Card>
         <CardContent className="flex flex-col gap-4">
           <ErrorAlert error={error} />

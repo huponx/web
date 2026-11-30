@@ -13,16 +13,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { AutoAlert } from "./auto-alert";
 import { ClearButton } from "./clear-button";
+import { Collapse } from "./collapse";
+import { InlineMessage } from "./inline-message";
 import { useUiMessages } from "./messages";
 
-/** Title of a page (the breadcrumb says where it is, this says what it is). */
-export function PageTitle({ children, description }: { children: ReactNode; description?: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
+/**
+ * Title of a page (the breadcrumb says where it is, this says what it is). `actions` (a button, a month stepper) sit on
+ * the right of the title and wrap under it on a narrow screen. Every page of every app uses this one header.
+ */
+export function PageTitle({ children, description, actions }: { children: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  const head = (
+    <div className="flex min-w-0 flex-col gap-1">
       <h1 className="text-2xl font-semibold tracking-tight">{children}</h1>
       {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
     </div>
   );
+  return actions ? <div className="flex flex-wrap items-end justify-between gap-3">{head}{actions}</div> : head;
 }
 
 export function Loading({ label }: { label?: string }) {
@@ -41,10 +47,29 @@ export function errorText(e: unknown, fallback: string): string {
   return typeof e === "string" && e ? e : fallback;
 }
 
-export function ErrorAlert({ error }: { error: unknown }) {
+/**
+ * The error of an action as a notice that fades in and out. `children` (a "Try again" button, a link) go under the
+ * message. Nothing is shown while `error` is null or undefined.
+ */
+export function ErrorAlert({ error, className, children }: { error: unknown; className?: string; children?: ReactNode }) {
   const m = useUiMessages();
-  if (error === null || error === undefined) return null;
-  return <Alert variant="destructive">{m.apiError?.(error) ?? errorText(error, m.somethingWrong)}</Alert>;
+  if (error === null || error === undefined) return <Collapse>{null}</Collapse>;
+  const message = m.apiError?.(error) ?? errorText(error, m.somethingWrong);
+  return (
+    <Collapse>
+      <Alert variant="destructive" className={className}>
+        {children ? (
+          // space-y on the Alert itself would push its text below the icon (the icon is a child of the flex row)
+          <div className="space-y-2">
+            <p>{message}</p>
+            {children}
+          </div>
+        ) : (
+          message
+        )}
+      </Alert>
+    </Collapse>
+  );
 }
 
 /** The result of an action ("Role x created."); goes away by itself like in the dict app. */
@@ -83,11 +108,7 @@ function Shell({ id, label, hint, error, hideLabel, children }: FieldShellProps 
       </Label>
       {children}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-      {error ? (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <InlineMessage tone="error">{error}</InlineMessage> : null}
     </div>
   );
 }
@@ -132,6 +153,7 @@ export function TextField({
   label,
   hint,
   error,
+  hideLabel,
   onClear,
   clearable: allowClear = true,
   ...rest
@@ -152,7 +174,7 @@ export function TextField({
     input.focus();
   }
   return (
-    <Shell id={id} label={label} hint={hint} error={shown}>
+    <Shell id={id} label={label} hint={hint} error={shown} hideLabel={hideLabel}>
       <div className="relative" ref={box}>
         <Input
           {...rest}
@@ -191,17 +213,27 @@ export function SelectField({
   onValueChange,
   options,
   disabled,
-}: FieldShellProps & { value: string; onValueChange: (v: string) => void; options: { value: string; label: string }[]; disabled?: boolean }) {
+}: FieldShellProps & { value: string; onValueChange: (v: string) => void; options: { value: string; label: string; /** muted text at the right of the row and of the trigger (a balance) */ detail?: string }[]; disabled?: boolean }) {
   const id = useId();
+  const chosen = options.find((o) => o.value === value);
   return (
     <Shell id={id} label={label} hint={hint} error={error}>
       <Select value={value} onValueChange={onValueChange} disabled={disabled}>
         <SelectTrigger id={id}>
-          <SelectValue />
+          {chosen?.detail ? (
+            // a div, not the span of SelectValue: the trigger clamps its direct spans to one line (a box that shrinks to its
+            // content), which cut the label short while the row still had room
+            <div className="flex min-w-0 flex-1 items-center gap-2 text-left">
+              <span className="min-w-0 flex-1 truncate">{chosen.label}</span>
+              <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{chosen.detail}</span>
+            </div>
+          ) : (
+            <SelectValue className="min-w-0 flex-1 text-left" />
+          )}
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
+            <SelectItem key={o.value} value={o.value} detail={o.detail}>
               {o.label}
             </SelectItem>
           ))}
@@ -292,7 +324,7 @@ export function LoadMore({ paged }: { paged: { next: string; loadMore: () => Pro
     <>
       <ErrorAlert error={paged.moreError} />
       {paged.next ? (
-        <Actions>
+        <Actions className="justify-center">
           <Button variant="outline" busy={paged.moreBusy} onClick={() => void paged.loadMore()}>
             {m.loadMore}
           </Button>

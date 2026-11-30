@@ -114,6 +114,21 @@ describe("NotificationBell", () => {
     expect(f.loadMore).toHaveBeenCalled();
   });
 
+  it("opens with the focus on the popover, so no row shows its archive button yet", async () => {
+    setup();
+    await userEvent.click(screen.getByTestId("notifications"));
+    const rows = screen.getAllByTestId("notification");
+    expect(rows.some((r) => r.contains(document.activeElement))).toBe(false);
+    expect(screen.getByTestId("notifications-list").closest("[tabindex='-1']")).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it("names the archive button in a tooltip", async () => {
+    setup();
+    await userEvent.click(screen.getByTestId("notifications"));
+    await userEvent.hover(screen.getByRole("button", { name: "Archive: Title 1" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Archive");
+  });
+
   it("disables mark all read when nothing is unread, and shows the empty and failed states", async () => {
     setup({ items: [], unread: 0 });
     await userEvent.click(screen.getByTestId("notifications"));

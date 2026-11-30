@@ -33,7 +33,7 @@ function Column({ label, items, current, set }: { label: string; items: number[]
             onClick={() => set(n)}
             className={cn(
               "h-8 shrink-0 rounded-md text-sm tabular-nums outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 glass:rounded-full",
-              n === current && "bg-primary font-semibold text-primary-foreground hover:bg-primary hover:text-primary-foreground glass:bg-(image:--btn-bg) glass:shadow-(--shadow-btn)",
+              n === current && "bg-primary font-semibold text-primary-foreground hover:bg-primary hover:text-primary-foreground glass:bg-(image:--btn-bg) glass:text-white glass:hover:text-white glass:shadow-(--shadow-btn)",
             )}
           >
             {pad(n)}

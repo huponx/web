@@ -2260,7 +2260,10 @@ describe("cards written by hand", () => {
     await user.click(
       screen.getByRole("button", { name: "Create card manually" }),
     );
-    expect(screen.queryByText("No entry for: zzz")).toBeNull();
+    // the notice fades out before it is removed
+    await waitFor(() =>
+      expect(screen.queryByText("No entry for: zzz")).toBeNull(),
+    );
     await typeInto(user, "my own meaning");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     await user.click(await screen.findByRole("button", { name: "Save" }));

@@ -1,0 +1,552 @@
+import { useAuth } from "@huponx/auth-client";
+import type { AuthClient } from "@huponx/auth-client";
+import { useMemo } from "react";
+
+// The finance calls of the gateway (protojson: camelCase, int64 as a string, enums by name). Amounts are minor units of the
+// currency of their account; they are never added across currencies.
+
+export type AccountType = "cash" | "bank" | "ewallet" | "savings" | "other" | "credit_card";
+export type Visibility = "shared" | "private" | "restricted";
+export type TxType = "income" | "expense" | "transfer" | "refund";
+export type TxStatus = "posted" | "planned";
+export type CategoryKind = "income" | "expense";
+export type DebtKind = "lend" | "borrow";
+export type DebtStatus = "open" | "overdue" | "settled" | "voided";
+
+/** Which notifications the workspace sends (off = never sent). The user's own preferences per category are courier's. */
+export interface NotificationSettings {
+  budget: boolean;
+  debtDue: boolean;
+  accountAccess: boolean;
+  memberActivity: boolean;
+  plannedDue: boolean;
+  savings: boolean;
+}
+
+export interface Settings {
+  currency: string;
+  /** IANA name of the time zone of the workspace: it decides what today is. */
+  timezone: string;
+  notifications: NotificationSettings;
+}
+
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  liability: boolean;
+  currency: string;
+  /** Balance of an asset, amount owed of a card. */
+  balance: number;
+  opening: number;
+  creditLimit: number;
+  visibility: Visibility;
+  includeInOverview: boolean;
+  ownerUserId: string;
+  archived: boolean;
+  canWrite: boolean;
+  canManage: boolean;
+  version: string;
+  /** What the savings goals hold on the account (an asset only; the total, no goal names) and what is left of the balance: it can be negative (an underfunded goal). */
+  allocated: number;
+  available: number;
+}
+
+export interface Category {
+  id: string;
+  kind: CategoryKind;
+  /** The name to show: set by the context with `categoryName` (the language of the app); until then the stored one. */
+  name: string;
+  /** The name as stored: the default and the fallback. */
+  defaultName: string;
+  /** Stable key of a category every workspace starts with; empty for a user's own. */
+  systemKey: string;
+  /** Names per language written by users. */
+  names: Record<string, string>;
+  icon: string;
+  colour: string;
+  archived: boolean;
+  version: string;
+}
+
+export interface Split {
+  categoryId: string;
+  amount: number;
+  note?: string;
+}
+
+export interface Transaction {
+  id: string;
+  /** The interest / fee transaction of a debt payment: its payment (empty for any other) and the counterparty of the debt; its note is empty. */
+  debtPaymentId: string;
+  debtCounterparty: string;
+  type: TxType;
+  amount: number;
+  currency: string;
+  occurredOn: string;
+  note: string;
+  paidBy: string;
+  createdBy: string;
+  accountId: string;
+  fromAccountId: string;
+  toAccountId: string;
+  maskedFrom: boolean;
+  maskedTo: boolean;
+  fee: number;
+  feeAccountId: string;
+  refundOf: string;
+  refunded: number;
+  splits: Split[];
+  voided: boolean;
+  /** A planned transaction (dated in the future) has no ledger entries until it is completed. */
+  status: TxStatus;
+  version: string;
+}
+
+export interface BudgetLine {
+  categoryId: string;
+  hasBudget: boolean;
+  budget: number;
+  effectiveFrom: string;
+  spent: number;
+  remaining: number;
+}
+
+export interface Money {
+  currency: string;
+  amount: number;
+}
+
+export interface Debt {
+  id: string;
+  kind: DebtKind;
+  counterparty: string;
+  currency: string;
+  principal: number;
+  openedOn: string;
+  dueOn: string;
+  accountId: string;
+  note: string;
+  outstanding: number;
+  principalPaid: number;
+  interest: number;
+  fee: number;
+  status: DebtStatus;
+  version: string;
+}
+
+export interface DebtPayment {
+  id: string;
+  debtId: string;
+  paidOn: string;
+  accountId: string;
+  principal: number;
+  interest: number;
+  fee: number;
+  total: number;
+  note: string;
+  voided: boolean;
+}
+
+export interface Entry {
+  id: string;
+  entryType: string;
+  direction: "credit" | "debit";
+  amount: number;
+  currency: string;
+  occurredOn: string;
+  reason: string;
+  reversed: boolean;
+}
+
+export type SavingsPace = "no_deadline" | "on_track" | "behind" | "overdue" | "completed";
+export type SavingsStatus = "active" | "completed" | "archived";
+
+/** What a goal holds on one account. `masked`: the caller cannot see the account (show "private account", never a name or a balance). */
+export interface SavingsAllocation {
+  accountId: string;
+  masked: boolean;
+  amount: number;
+}
+
+/** A savings goal: a claim on money that sits in real accounts, not an account and not a transaction. */
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  note: string;
+  currency: string;
+  target: number;
+  startDate: string;
+  targetDate: string;
+  monthly: number;
+  reminderDay: number;
+  visibility: Visibility;
+  ownerUserId: string;
+  allocated: number;
+  percent: number;
+  /** What a linear plan would hold today; 0 without a deadline. */
+  expected: number;
+  pace: SavingsPace;
+  underfunded: boolean;
+  shortfall: number;
+  allocations: SavingsAllocation[];
+  canWrite: boolean;
+  canManage: boolean;
+  completedAt: string;
+  archived: boolean;
+  version: string;
+  status: SavingsStatus;
+  /** Only for the one who manages the goal. */
+  grants: { userId: string; level: "view" | "write" }[];
+}
+
+export interface SavingsEntry {
+  id: string;
+  goalId: string;
+  accountId: string;
+  accountMasked: boolean;
+  kind: "contribution" | "withdrawal";
+  amount: number;
+  currency: string;
+  occurredOn: string;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface SavingsMonth {
+  month: string;
+  contributed: number;
+  withdrawn: number;
+  net: number;
+  /** Income of the month in the workspace currency; the savings rate is net / income, computed here. */
+  income: number;
+}
+
+export interface SavingsReport {
+  currency: string;
+  allocated: Money[];
+  months: SavingsMonth[];
+  active: number;
+  onTrack: number;
+  behind: number;
+  overdue: number;
+  completed: number;
+  underfunded: number;
+  recent: SavingsEntry[];
+}
+
+export interface Ranked {
+  id: string;
+  amount: number;
+}
+
+type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const num = (v: unknown): number => (v === undefined || v === null || v === "" ? 0 : Number(v));
+const lower = (v: unknown, prefix: string): string => String(v ?? "").replace(prefix, "").toLowerCase();
+
+export const account = (a: Raw): Account => ({
+  id: a.id ?? "", name: a.name ?? "", type: lower(a.type, "ACCOUNT_TYPE_") as AccountType, liability: !!a.liability, currency: a.currency ?? "VND",
+  balance: num(a.balanceMinor), opening: num(a.openingBalanceMinor), creditLimit: num(a.creditLimitMinor),
+  visibility: lower(a.visibility, "ACCOUNT_VISIBILITY_") as Visibility, includeInOverview: !!a.includeInOverview, ownerUserId: a.ownerUserId ?? "",
+  archived: !!a.archived, canWrite: !!a.canWrite, canManage: !!a.canManage, version: String(a.version ?? "1"),
+  allocated: num(a.allocatedMinor), available: num(a.availableMinor),
+});
+export const category = (c: Raw): Category => ({
+  id: c.id ?? "", kind: lower(c.kind, "CATEGORY_KIND_") as CategoryKind, name: c.name ?? "", defaultName: c.name ?? "", systemKey: c.systemKey ?? "", names: c.names ?? {}, icon: c.icon ?? "", colour: c.colour ?? "", archived: !!c.archived, version: String(c.version ?? "1"),
+});
+const split = (s: Raw): Split => ({ categoryId: s.categoryId ?? "", amount: num(s.amountMinor), note: s.note });
+export const transaction = (t: Raw): Transaction => ({
+  id: t.id ?? "", debtPaymentId: t.debtPaymentId ?? "", debtCounterparty: t.debtCounterparty ?? "", type: lower(t.type, "TRANSACTION_TYPE_") as TxType, amount: num(t.amountMinor), currency: t.currency ?? "VND", occurredOn: t.occurredOn ?? "",
+  note: t.note ?? "", paidBy: t.paidBy ?? "", createdBy: t.createdBy ?? "", accountId: t.accountId ?? "", fromAccountId: t.fromAccountId ?? "", toAccountId: t.toAccountId ?? "",
+  maskedFrom: !!t.maskedFrom, maskedTo: !!t.maskedTo, fee: num(t.feeMinor), feeAccountId: t.feeAccountId ?? "", refundOf: t.refundOfTransactionId ?? "",
+  refunded: num(t.refundedMinor), splits: (t.splits ?? []).map(split), voided: !!t.voided, status: lower(t.status, "TRANSACTION_STATUS_") === "planned" ? "planned" : "posted", version: String(t.version ?? "1"),
+});
+const budgetLine = (l: Raw): BudgetLine => ({
+  categoryId: l?.categoryId ?? "", hasBudget: !!l?.hasBudget, budget: num(l?.budgetMinor), effectiveFrom: l?.effectiveFrom ?? "", spent: num(l?.spentMinor), remaining: num(l?.remainingMinor),
+});
+const money = (list: Raw[] | undefined): Money[] => (list ?? []).map((m) => ({ currency: m.currency ?? "", amount: num(m.amountMinor) }));
+const ranked = (list: Raw[] | undefined): Ranked[] => (list ?? []).map((r) => ({ id: r.id ?? "", amount: num(r.amountMinor) }));
+export const debt = (d: Raw): Debt => ({
+  id: d.id ?? "", kind: lower(d.kind, "DEBT_KIND_") as DebtKind, counterparty: d.counterparty ?? "", currency: d.currency ?? "VND", principal: num(d.principalMinor),
+  openedOn: d.openedOn ?? "", dueOn: d.dueOn ?? "", accountId: d.accountId ?? "", note: d.note ?? "", outstanding: num(d.outstandingMinor), principalPaid: num(d.principalPaidMinor),
+  interest: num(d.interestMinor), fee: num(d.feeMinor), status: lower(d.status, "DEBT_STATUS_") as DebtStatus, version: String(d.version ?? "1"),
+});
+const payment = (p: Raw): DebtPayment => ({
+  id: p.id ?? "", debtId: p.debtId ?? "", paidOn: p.paidOn ?? "", accountId: p.accountId ?? "", principal: num(p.principalMinor), interest: num(p.interestMinor), fee: num(p.feeMinor),
+  total: num(p.totalMinor), note: p.note ?? "", voided: !!p.voided,
+});
+const entry = (e: Raw): Entry => ({
+  id: e.id ?? "", entryType: lower(e.entryType, "ENTRY_TYPE_"), direction: String(e.direction).includes("CREDIT") ? "credit" : "debit", amount: num(e.amountMinor),
+  currency: e.currency ?? "", occurredOn: e.occurredOn ?? "", reason: e.reason ?? "", reversed: !!e.reversed,
+});
+
+export const savingsGoal = (g: Raw): SavingsGoal => ({
+  id: g.id ?? "", name: g.name ?? "", note: g.note ?? "", currency: g.currency ?? "VND", target: num(g.targetMinor), startDate: g.startDate ?? "", targetDate: g.targetDate ?? "",
+  monthly: num(g.monthlyMinor), reminderDay: num(g.reminderDay), visibility: lower(g.visibility, "ACCOUNT_VISIBILITY_") as Visibility, ownerUserId: g.ownerUserId ?? "",
+  allocated: num(g.allocatedMinor), percent: num(g.percent), expected: num(g.expectedMinor), pace: (lower(g.pace, "SAVINGS_PACE_") || "no_deadline") as SavingsPace,
+  underfunded: !!g.underfunded, shortfall: num(g.shortfallMinor),
+  allocations: ((g.allocations ?? []) as Raw[]).map((x) => ({ accountId: (x.accountId ?? "") as string, masked: !!x.masked, amount: num(x.amountMinor) })),
+  canWrite: !!g.canWrite, canManage: !!g.canManage, completedAt: g.completedAt ?? "", archived: !!g.archived, version: String(g.version ?? "1"),
+  status: (lower(g.status, "SAVINGS_STATUS_") || "active") as SavingsStatus,
+  grants: ((g.grants ?? []) as Raw[]).map((x) => ({ userId: x.userId as string, level: lower(x.level, "ACCESS_LEVEL_") as "view" | "write" })),
+});
+export const savingsEntry = (e: Raw): SavingsEntry => ({
+  id: e.id ?? "", goalId: e.goalId ?? "", accountId: e.accountId ?? "", accountMasked: !!e.accountMasked, kind: lower(e.kind, "SAVINGS_ENTRY_KIND_") === "withdrawal" ? "withdrawal" : "contribution",
+  amount: num(e.amountMinor), currency: e.currency ?? "", occurredOn: e.occurredOn ?? "", note: e.note ?? "", createdBy: e.createdBy ?? "", createdAt: e.createdAt ?? "",
+});
+
+const accessLevel = (v: "view" | "write") => `ACCESS_LEVEL_${v.toUpperCase()}`;
+
+export interface MovePreview {
+  /** The accounts that move together: the requested one first, then the ones pulled in by a transfer, a refund or a debt. */
+  group: { accountId: string; name: string; currency: string; reason: "requested" | "transfer" | "refund" | "debt"; viaAccountId: string }[];
+  blockers: { code: string; accountId: string; message: string }[];
+  counts: { transactions: number; ledgerEntries: number; debts: number; payments: number };
+  categories: { categoryId: string; name: string; kind: CategoryKind; action: "key" | "name" | "create"; targetCategoryId: string }[];
+  droppedGrants: { accountId: string; userId: string }[];
+  currencies: string[];
+  targetFamily: boolean;
+  targetManager: boolean;
+}
+
+const moveCounts = (c: Raw | undefined) => ({ transactions: num(c?.transactions), ledgerEntries: num(c?.ledgerEntries), debts: num(c?.debts), payments: num(c?.payments) });
+
+/** A new key for a create call: the form keeps it across retries and takes a new one after a success. */
+export const newKey = (): string => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now().toString(16)}-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, "0")}`);
+
+const q = (params: Record<string, string | number | boolean | undefined>): string => {
+  const p = new URLSearchParams();
+  // a query string has no bool: the gateway sends it as text, so a flag is the int32 1
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "" && v !== false) p.set(k, v === true ? "1" : String(v));
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+
+export interface TxFilter {
+  month?: string;
+  type?: TxType | "";
+  status?: TxStatus | "";
+  accountId?: string;
+  categoryId?: string;
+  memberId?: string;
+  query?: string;
+}
+
+/** The finance calls of one workspace. */
+export function financeApi(c: AuthClient, ws: string) {
+  const base = `/api/finance/workspaces/${encodeURIComponent(ws)}`;
+  const get = <T = Raw>(path: string) => c.api<T>("GET", base + path);
+  const send = <T = Raw>(method: string, path: string, body: unknown = {}) => c.api<T>(method, base + path, body);
+  const enc = encodeURIComponent;
+  return {
+    accounts: (includeArchived = false) =>
+      get(`/accounts${q({ includeArchived })}`).then((r) => ({ accounts: (r.accounts ?? []).map(account) as Account[], assets: money(r.assets), liabilities: money(r.liabilities) })),
+    account: (id: string) => get(`/accounts/${enc(id)}`).then((r) => account(r.account)),
+    accountSummary: (id: string, month: string) =>
+      get(`/accounts/${enc(id)}/summary${q({ month })}`).then((r) => ({
+        account: account(r.account), income: num(r.incomeMinor), expense: num(r.expenseMinor), net: num(r.netMinor), transfersIn: num(r.transfersInMinor),
+        transfersOut: num(r.transfersOutMinor), adjustments: num(r.adjustmentsMinor),
+      })),
+    entries: (id: string, token: string, includeVoided: boolean) =>
+      get(`/accounts/${enc(id)}/entries${q({ pageToken: token, includeVoided, pageSize: 30 })}`).then((r) => ({ items: (r.entries ?? []).map(entry) as Entry[], next: (r.nextPageToken ?? "") as string })),
+    createAccount: (a: { key: string; name: string; type: AccountType; currency?: string; opening: number; creditLimit?: number; visibility: Visibility; includeInOverview: boolean; grants?: { userId: string; level: "view" | "write" }[] }) =>
+      send("POST", "/accounts", {
+        idempotencyKey: a.key, name: a.name, type: `ACCOUNT_TYPE_${a.type.toUpperCase()}`, currency: a.currency || undefined, openingBalanceMinor: String(a.opening),
+        creditLimitMinor: a.creditLimit ? String(a.creditLimit) : undefined, visibility: `ACCOUNT_VISIBILITY_${a.visibility.toUpperCase()}`, includeInOverview: a.includeInOverview,
+        grants: a.visibility === "restricted" ? (a.grants ?? []).map((g) => ({ userId: g.userId, level: accessLevel(g.level) })) : undefined,
+      }).then((r) => account(r.account)),
+    updateAccount: (id: string, version: string, name: string, creditLimit: number) =>
+      send("PUT", `/accounts/${enc(id)}`, { expectedVersion: version, name, creditLimitMinor: String(creditLimit) }).then((r) => account(r.account)),
+    adjust: (id: string, key: string, real: number, reason: string) =>
+      send("POST", `/accounts/${enc(id)}/adjust`, { idempotencyKey: key, realBalanceMinor: String(real), reason }).then((r) => account(r.account)),
+    accountAccess: (id: string) =>
+      get(`/accounts/${enc(id)}/access`).then((r) => ({
+        visibility: lower(r.visibility, "ACCOUNT_VISIBILITY_") as Visibility, includeInOverview: !!r.includeInOverview,
+        grants: ((r.grants ?? []) as Raw[]).map((g) => ({ userId: g.userId as string, level: lower(g.level, "ACCESS_LEVEL_") as "view" | "write" })),
+      })),
+    setAccess: (id: string, version: string, visibility: Visibility, includeInOverview: boolean, grants: { userId: string; level: "view" | "write" }[]) =>
+      send("PUT", `/accounts/${enc(id)}/access`, {
+        expectedVersion: version, visibility: `ACCOUNT_VISIBILITY_${visibility.toUpperCase()}`, includeInOverview,
+        grants: grants.map((g) => ({ userId: g.userId, level: accessLevel(g.level) })),
+      }).then((r) => account(r.account)),
+    archiveAccount: (id: string) => send("POST", `/accounts/${enc(id)}/archive`),
+    restoreAccount: (id: string) => send("POST", `/accounts/${enc(id)}/restore`),
+    deleteAccount: (id: string) => send("DELETE", `/accounts/${enc(id)}`),
+    previewAccountMove: (target: string, accountIds: string[]): Promise<MovePreview> =>
+      send("POST", "/accounts/move/preview", { targetWorkspaceId: target, accountIds }).then((r) => ({
+        group: ((r.group ?? []) as Raw[]).map((g) => ({ accountId: g.accountId as string, name: (g.name ?? "") as string, currency: (g.currency ?? "") as string, reason: g.reason as MovePreview["group"][number]["reason"], viaAccountId: (g.viaAccountId ?? "") as string })),
+        blockers: ((r.blockers ?? []) as Raw[]).map((b) => ({ code: b.code as string, accountId: (b.accountId ?? "") as string, message: (b.message ?? "") as string })),
+        counts: moveCounts(r.counts),
+        categories: ((r.categories ?? []) as Raw[]).map((c) => ({ categoryId: c.categoryId as string, name: c.name as string, kind: lower(c.kind, "CATEGORY_KIND_") as CategoryKind, action: c.action as "key" | "name" | "create", targetCategoryId: (c.targetCategoryId ?? "") as string })),
+        droppedGrants: ((r.droppedGrants ?? []) as Raw[]).map((g) => ({ accountId: g.accountId as string, userId: g.userId as string })),
+        currencies: (r.currencies ?? []) as string[], targetFamily: !!r.targetFamily, targetManager: !!r.targetManager,
+      })),
+    moveAccounts: (m: { key: string; target: string; accountIds: string[]; visibility: Visibility; includeInOverview: boolean }) =>
+      send("POST", "/accounts/move", {
+        idempotencyKey: m.key, targetWorkspaceId: m.target, accountIds: m.accountIds, visibility: `ACCOUNT_VISIBILITY_${m.visibility.toUpperCase()}`, includeInOverview: m.includeInOverview,
+      }).then((r) => ({ accounts: (r.accounts ?? []).map(account) as Account[], counts: moveCounts(r.counts) })),
+
+    categories: (includeArchived = false) => get(`/categories${q({ includeArchived })}`).then((r) => (r.categories ?? []).map(category) as Category[]),
+    createCategory: (kind: CategoryKind, name: string, names: Record<string, string> = {}, icon = "", colour = "") => send("POST", "/categories", { kind: `CATEGORY_KIND_${kind.toUpperCase()}`, name, names, icon, colour }).then((r) => category(r.category)),
+    updateCategory: (id: string, version: string, name: string, names: Record<string, string> = {}, icon = "", colour = "") => send("PUT", `/categories/${enc(id)}`, { expectedVersion: version, name, names, icon, colour }).then((r) => category(r.category)),
+    archiveCategory: (id: string) => send("POST", `/categories/${enc(id)}/archive`),
+    restoreCategory: (id: string) => send("POST", `/categories/${enc(id)}/restore`),
+    deleteCategory: (id: string) => send("DELETE", `/categories/${enc(id)}`),
+    mergeCategory: (id: string, into: string) => send("POST", `/categories/${enc(id)}/merge`, { intoCategoryId: into }),
+
+    transactions: (f: TxFilter, token: string) =>
+      get(
+        `/transactions${q({
+          month: f.month, type: f.type ? `TRANSACTION_TYPE_${f.type.toUpperCase()}` : undefined, accountId: f.accountId, categoryId: f.categoryId, memberId: f.memberId, query: f.query,
+          pageToken: token, pageSize: 30,
+          status: f.status ? `TRANSACTION_STATUS_${f.status.toUpperCase()}` : undefined,
+        })}`,
+      ).then((r) => ({ items: (r.transactions ?? []).map(transaction) as Transaction[], next: (r.nextPageToken ?? "") as string })),
+    transaction: (id: string) => get(`/transactions/${enc(id)}`).then((r) => transaction(r.transaction)),
+    createTransaction: (t: { key: string; type: "income" | "expense"; accountId: string; amount: number; date: string; note: string; paidBy?: string; splits: Split[] }) =>
+      send("POST", "/transactions", {
+        idempotencyKey: t.key, type: `TRANSACTION_TYPE_${t.type.toUpperCase()}`, accountId: t.accountId, amountMinor: String(t.amount), occurredOn: t.date, note: t.note, paidBy: t.paidBy || undefined,
+        splits: t.splits.map((s) => ({ categoryId: s.categoryId, amountMinor: String(s.amount) })),
+      }).then((r) => transaction(r.transaction)),
+    updateTransaction: (t: Transaction, patch: { accountId: string; amount: number; date: string; note: string; paidBy: string; splits: Split[] }) =>
+      send("PUT", `/transactions/${enc(t.id)}`, {
+        expectedVersion: t.version, accountId: patch.accountId, amountMinor: String(patch.amount), occurredOn: patch.date, note: patch.note, paidBy: patch.paidBy,
+        splits: patch.splits.map((s) => ({ categoryId: s.categoryId, amountMinor: String(s.amount) })),
+      }).then((r) => transaction(r.transaction)),
+    deleteTransaction: (id: string) => send("DELETE", `/transactions/${enc(id)}`),
+    undoTransaction: (id: string) => send("POST", `/transactions/${enc(id)}/undo`),
+    /** Posts a planned transaction with the confirmed amount, account (or the two accounts of a transfer), date and note. */
+    completeTransaction: (t: Transaction, c: { key: string; accountId?: string; fromAccountId?: string; toAccountId?: string; amount: number; date: string; note: string }) =>
+      send("POST", `/transactions/${enc(t.id)}/complete`, {
+        idempotencyKey: c.key, expectedVersion: t.version, accountId: c.accountId || undefined, fromAccountId: c.fromAccountId || undefined, toAccountId: c.toAccountId || undefined,
+        amountMinor: String(c.amount), occurredOn: c.date, note: c.note,
+      }).then((r) => transaction(r.transaction)),
+    createRefund: (r: { key: string; of: string; accountId?: string; amount: number; date: string; note: string; splits: Split[] }) =>
+      send("POST", "/refunds", {
+        idempotencyKey: r.key, refundOfTransactionId: r.of, accountId: r.accountId || undefined, amountMinor: String(r.amount), occurredOn: r.date, note: r.note,
+        splits: r.splits.map((s) => ({ categoryId: s.categoryId, amountMinor: String(s.amount) })),
+      }).then((x) => transaction(x.transaction)),
+    createTransfer: (t: { key: string; from: string; to: string; amount: number; date: string; note: string; paidBy?: string; fee: number; feeAccountId?: string; feeCategoryId?: string }) =>
+      send("POST", "/transfers", {
+        idempotencyKey: t.key, fromAccountId: t.from, toAccountId: t.to, amountMinor: String(t.amount), occurredOn: t.date, note: t.note, paidBy: t.paidBy || undefined,
+        fee: t.fee > 0 ? { amountMinor: String(t.fee), accountId: t.feeAccountId || undefined, splits: t.feeCategoryId ? [{ categoryId: t.feeCategoryId, amountMinor: String(t.fee) }] : [] } : undefined,
+      }).then((r) => transaction(r.transaction)),
+    deleteTransfer: (id: string) => send("DELETE", `/transfers/${enc(id)}`),
+    undoTransfer: (id: string) => send("POST", `/transfers/${enc(id)}/undo`),
+
+    budgets: (month: string) =>
+      get(`/budgets${q({ month })}`).then((r) => ({
+        workspace: budgetLine(r.workspace), categories: (r.categories ?? []).map(budgetLine) as BudgetLine[], allocated: num(r.allocatedMinor), unallocated: num(r.unallocatedMinor),
+        currency: (r.currency ?? "VND") as string, otherSpent: money(r.otherCurrenciesSpent),
+      })),
+    budgetHistory: (categoryId?: string) =>
+      get(`/budgets/history${q({ categoryId })}`).then((r) => ((r.rules ?? []) as Raw[]).map((x) => ({ id: x.id as string, amount: num(x.amountMinor), from: (x.effectiveFrom ?? "") as string, to: (x.effectiveTo ?? "") as string }))),
+    setWorkspaceBudget: (amount: number, from: string) => send("PUT", "/budgets/workspace", { amountMinor: String(amount), effectiveFrom: from }),
+    setCategoryBudget: (categoryId: string, amount: number, from: string) => send("PUT", `/budgets/categories/${enc(categoryId)}`, { amountMinor: String(amount), effectiveFrom: from }),
+    clearBudget: (categoryId: string | undefined, from: string) => send("POST", "/budgets/clear", { categoryId: categoryId || undefined, effectiveFrom: from }),
+
+    debts: (kind: DebtKind | "", token: string) =>
+      get(`/debts${q({ kind: kind ? `DEBT_KIND_${kind.toUpperCase()}` : undefined, pageToken: token, pageSize: 30 })}`).then((r) => ({
+        items: (r.debts ?? []).map(debt) as Debt[], next: (r.nextPageToken ?? "") as string, receivables: money(r.receivables), payables: money(r.payables),
+      })),
+    debt: (id: string) => get(`/debts/${enc(id)}`).then((r) => debt(r.debt)),
+    createDebt: (d: { key: string; kind: DebtKind; counterparty: string; amount: number; accountId: string; date: string; due: string; note: string }) =>
+      send("POST", "/debts", { idempotencyKey: d.key, kind: `DEBT_KIND_${d.kind.toUpperCase()}`, counterparty: d.counterparty, principalMinor: String(d.amount), accountId: d.accountId, openedOn: d.date, dueOn: d.due || undefined, note: d.note }).then((r) => debt(r.debt)),
+    updateDebt: (d: Debt, patch: { counterparty: string; due: string; note: string }) =>
+      send("PUT", `/debts/${enc(d.id)}`, { expectedVersion: d.version, counterparty: patch.counterparty, dueOn: patch.due || undefined, note: patch.note }).then((r) => debt(r.debt)),
+    voidDebt: (id: string) => send("POST", `/debts/${enc(id)}/void`),
+    payments: (id: string) => get(`/debts/${enc(id)}/payments${q({ includeVoided: true })}`).then((r) => (r.payments ?? []).map(payment) as DebtPayment[]),
+    recordPayment: (id: string, p: { key: string; accountId: string; date: string; principal: number; interest: number; fee: number; note: string }) =>
+      send("POST", `/debts/${enc(id)}/payments`, {
+        idempotencyKey: p.key, accountId: p.accountId, paidOn: p.date, principalMinor: String(p.principal), interestMinor: String(p.interest), feeMinor: String(p.fee), note: p.note,
+      }).then((r) => ({ payment: payment(r.payment), debt: debt(r.debt) })),
+    voidPayment: (id: string) => send("POST", `/debt-payments/${enc(id)}/void`),
+    adjustDebt: (id: string, key: string, delta: number, reason: string) => send("POST", `/debts/${enc(id)}/adjust`, { idempotencyKey: key, deltaMinor: String(delta), reason }).then((r) => debt(r.debt)),
+
+    savingsGoals: (includeArchived = false) =>
+      get(`/savings/goals${q({ includeArchived })}`).then((r) => ({ goals: ((r.goals ?? []) as Raw[]).map(savingsGoal), allocated: money(r.allocated), today: (r.today ?? "") as string })),
+    savingsGoal: (id: string) => get(`/savings/goals/${enc(id)}`).then((r) => savingsGoal(r.goal)),
+    createSavingsGoal: (g: { key: string; name: string; note: string; currency?: string; target: number; startDate?: string; targetDate: string; monthly: number; reminderDay: number; visibility: Visibility; grants?: { userId: string; level: "view" | "write" }[] }) =>
+      send("POST", "/savings/goals", {
+        idempotencyKey: g.key, name: g.name, note: g.note, currency: g.currency || undefined, targetMinor: String(g.target), startDate: g.startDate || undefined, targetDate: g.targetDate || undefined,
+        monthlyMinor: g.monthly ? String(g.monthly) : undefined, reminderDay: g.reminderDay || undefined, visibility: `ACCOUNT_VISIBILITY_${g.visibility.toUpperCase()}`,
+        grants: g.visibility === "restricted" ? (g.grants ?? []).map((x) => ({ userId: x.userId, level: accessLevel(x.level) })) : undefined,
+      }).then((r) => savingsGoal(r.goal)),
+    updateSavingsGoal: (g: SavingsGoal, p: { name: string; note: string; target: number; targetDate: string; monthly: number; reminderDay: number }) =>
+      send("PUT", `/savings/goals/${enc(g.id)}`, {
+        expectedVersion: g.version, name: p.name, note: p.note, targetMinor: String(p.target), targetDate: p.targetDate, monthlyMinor: String(p.monthly), reminderDay: p.reminderDay,
+      }).then((r) => savingsGoal(r.goal)),
+    setSavingsAccess: (g: SavingsGoal, visibility: Visibility, grants: { userId: string; level: "view" | "write" }[]) =>
+      send("PUT", `/savings/goals/${enc(g.id)}/access`, {
+        expectedVersion: g.version, visibility: `ACCOUNT_VISIBILITY_${visibility.toUpperCase()}`, grants: grants.map((x) => ({ userId: x.userId, level: accessLevel(x.level) })),
+      }).then((r) => savingsGoal(r.goal)),
+    archiveSavingsGoal: (id: string) => send("POST", `/savings/goals/${enc(id)}/archive`),
+    restoreSavingsGoal: (id: string) => send("POST", `/savings/goals/${enc(id)}/restore`),
+    /** Sets money of an account aside for the goal: no money moves and nothing is posted to the ledger. */
+    contributeSavings: (goalId: string, c: { key: string; accountId: string; amount: number; date: string; note: string }) =>
+      send("POST", `/savings/goals/${enc(goalId)}/contributions`, { idempotencyKey: c.key, accountId: c.accountId, amountMinor: String(c.amount), occurredOn: c.date, note: c.note }).then((r) => ({ goal: savingsGoal(r.goal), entry: savingsEntry(r.entry) })),
+    withdrawSavings: (goalId: string, c: { key: string; accountId: string; amount: number; date: string; note: string }) =>
+      send("POST", `/savings/goals/${enc(goalId)}/withdrawals`, { idempotencyKey: c.key, accountId: c.accountId, amountMinor: String(c.amount), occurredOn: c.date, note: c.note }).then((r) => ({ goal: savingsGoal(r.goal), entry: savingsEntry(r.entry) })),
+    savingsEntries: (f: { goalId?: string; accountId?: string }, token: string) =>
+      get(`/savings/entries${q({ goalId: f.goalId, accountId: f.accountId, pageToken: token, pageSize: 30 })}`).then((r) => ({ items: ((r.entries ?? []) as Raw[]).map(savingsEntry), next: (r.nextPageToken ?? "") as string })),
+    savingsReport: (month: string, months: number): Promise<SavingsReport> =>
+      get(`/savings/report${q({ month, months })}`).then((r) => {
+        const p = (r.report ?? {}) as Raw;
+        return {
+          currency: (p.currency ?? "VND") as string, allocated: money(p.allocated),
+          months: ((p.months ?? []) as Raw[]).map((m) => ({ month: m.month as string, contributed: num(m.contributedMinor), withdrawn: num(m.withdrawnMinor), net: num(m.netMinor), income: num(m.incomeMinor) })),
+          active: num(p.goalsActive), onTrack: num(p.goalsOnTrack), behind: num(p.goalsBehind), overdue: num(p.goalsOverdue), completed: num(p.goalsCompleted), underfunded: num(p.goalsUnderfunded),
+          recent: ((p.recent ?? []) as Raw[]).map(savingsEntry),
+        };
+      }),
+
+    // protojson leaves a false flag out: absent means off
+    settings: () =>
+      get("/settings").then((r): Settings => {
+        const n = (r.settings?.notifications ?? {}) as Raw;
+        return {
+          currency: (r.settings?.currency ?? "VND") as string,
+          timezone: (r.settings?.timezone ?? "Asia/Ho_Chi_Minh") as string,
+          notifications: { budget: !!n.budget, debtDue: !!n.debtDue, accountAccess: !!n.accountAccess, memberActivity: !!n.memberActivity, plannedDue: !!n.plannedDue, savings: !!n.savings },
+        };
+      }),
+    /** Only the notification switches are sent: the currency stays as it is. */
+    updateNotifications: (n: NotificationSettings) => send("PUT", "/settings", { notifications: n }),
+    updateTimezone: (timezone: string) => send("PUT", "/settings", { timezone }),
+
+    quickAdd: () =>
+      get("/quick-add").then((r) => ({
+        expense: (r.expenseCategories ?? []).map(category) as Category[], income: (r.incomeCategories ?? []).map(category) as Category[],
+        accounts: (r.accounts ?? []).map((a: Raw) => ({ account: account(a.account), lastUsed: !!a.lastUsed })) as { account: Account; lastUsed: boolean }[],
+        lastPayer: (r.lastPayer ?? "") as string, currency: (r.currency ?? "VND") as string,
+      })),
+    dashboard: (month: string) =>
+      get(`/dashboard${q({ month })}`).then((r) => ({
+        assets: money(r.assets), liabilities: money(r.liabilities), receivables: money(r.receivables), payables: money(r.payables), netWorth: money(r.netWorth),
+        income: money(r.income), expense: money(r.expense), previousIncome: money(r.previousIncome), previousExpense: money(r.previousExpense),
+        accounts: (r.accounts ?? []).map(account) as Account[], workspaceBudget: budgetLine(r.workspaceBudget), categoryBudgets: (r.categoryBudgets ?? []).map(budgetLine) as BudgetLine[],
+        byCategory: ranked(r.expenseByCategory), byMember: ranked(r.expenseByMember), recent: (r.recent ?? []).map(transaction) as Transaction[],
+        upcoming: (r.upcoming ?? []).map(transaction) as Transaction[], today: (r.today ?? "") as string,
+        privateAccounts: r.privateAccounts ? { assets: money(r.privateAccounts.assets), accounts: num(r.privateAccounts.accounts) } : undefined,
+        overdueDebts: num(r.overdueDebts), currency: (r.currency ?? "VND") as string, savingsTotal: money(r.savingsTotal), underfundedGoals: num(r.underfundedGoals),
+      })),
+    report: (month: string, months: number, scope: "family" | "mine") =>
+      get(`/report${q({ month, months, scope: scope === "mine" ? "REPORT_SCOPE_MINE" : "REPORT_SCOPE_FAMILY" })}`).then((r) => ({
+        currency: (r.currency ?? "VND") as string, income: num(r.incomeMinor), expense: num(r.expenseMinor), net: num(r.netMinor), previousExpense: num(r.previousExpenseMinor),
+        byCategory: ranked(r.expenseByCategory), incomeByCategory: ranked(r.incomeByCategory), byMember: ranked(r.expenseByMember), top: (r.topTransactions ?? []).map(transaction) as Transaction[],
+        cashFlow: ((r.cashFlow ?? []) as Raw[]).map((p) => ({ month: p.month as string, income: num(p.incomeMinor), expense: num(p.expenseMinor), net: num(p.netMinor), adjustments: num(p.adjustmentsMinor) })),
+        trends: ((r.trends ?? []) as Raw[]).map((t) => ({ categoryId: t.categoryId as string, monthly: ((t.monthlyMinor ?? []) as unknown[]).map(num) })),
+        trendMonths: (r.trendMonths ?? []) as string[], other: money(r.otherCurrencies),
+      })),
+  };
+}
+
+export type FinanceApi = ReturnType<typeof financeApi>;
+
+/** The calls bound to the signed in client and a workspace; stable between renders so it can be a dependency. */
+export function useFinance(workspaceId: string): FinanceApi {
+  const { client } = useAuth();
+  return useMemo(() => financeApi(client, workspaceId), [client, workspaceId]);
+}

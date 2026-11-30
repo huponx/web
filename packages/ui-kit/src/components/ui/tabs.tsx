@@ -18,10 +18,16 @@ export const TabsList = forwardRef<ElementRef<typeof TabsPrimitive.List>, Compon
   const list = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState<{ left: number; width: number } | null>(null);
 
+  // what is drawn now: `measure` runs after every render, and a state update of an unchanged value (even through an updater
+  // function) can still schedule one more render, so it would never settle; only a different measure sets the state
+  const drawn = useRef<{ left: number; width: number } | null>(null);
   const measure = useCallback(() => {
     const active = list.current?.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
-    if (!active || active.offsetWidth === 0) return setBox(null);
-    setBox((b) => (b && b.left === active.offsetLeft && b.width === active.offsetWidth ? b : { left: active.offsetLeft, width: active.offsetWidth }));
+    const next = !active || active.offsetWidth === 0 ? null : { left: active.offsetLeft, width: active.offsetWidth };
+    const was = drawn.current;
+    if (was === next || (was && next && was.left === next.left && was.width === next.width)) return;
+    drawn.current = next;
+    setBox(next);
   }, []);
 
   useLayoutEffect(measure);
