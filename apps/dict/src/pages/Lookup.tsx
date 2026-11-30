@@ -1,5 +1,5 @@
 import { ApiError, useAuth } from "@huponx/auth-client";
-import { Alert, AutoAlert, Button, Card, CardContent, ClearButton, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, iconTone, Input, Label, NOTICE_MS, Tabs, TabsList, TabsTrigger, Textarea } from "@huponx/ui-kit";
+import { Alert, AutoAlert, Button, Card, CardContent, ClearButton, Collapse, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ErrorAlert, iconTone, InlineMessage, Input, Label, NOTICE_MS, PageTitle, Tabs, TabsList, TabsTrigger, Textarea } from "@huponx/ui-kit";
 import {
   Check,
   Copy,
@@ -613,8 +613,8 @@ export function Lookup() {
 
   // desktop: the lookup on the left, the saved words on the right (the menu item Saved words stays)
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
-      <h1 className="text-2xl font-semibold">{t("lookup.title")}</h1>
+    <>
+      <PageTitle>{t("lookup.title")}</PageTitle>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-6">
         <div className="min-w-0 space-y-4">
           <Card>
@@ -693,7 +693,7 @@ export function Lookup() {
                       }
                     >
                       {copied === "#input" ? (
-                        <Check aria-hidden="true" />
+                        <Check aria-hidden="true" className={iconTone.ok} />
                       ) : (
                         <Copy aria-hidden="true" className={iconTone.copy} />
                       )}
@@ -738,29 +738,23 @@ export function Lookup() {
             </CardContent>
           </Card>
 
-          {registryLoaded && !dictionary ? (
+          <Collapse>{registryLoaded && !dictionary ? (
             <Alert variant="warning">{t("lookup.noDictionaries")}</Alert>
-          ) : null}
-          {error ? (
-            // space-y on the Alert itself would push its text below the icon (the icon is a child of the flex row)
-            <Alert variant="destructive">
-              <div className="space-y-2">
-                <p>{errorMessage(error, t)}</p>
-                {retry ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    busy={busy}
-                    onClick={() => ask()}
-                  >
-                    <RefreshCw aria-hidden="true" />
-                    {t("lookup.tryAgain")}
-                  </Button>
-                ) : null}
-              </div>
-            </Alert>
-          ) : null}
+          ) : null}</Collapse>
+          <ErrorAlert error={error}>
+            {retry ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                busy={busy}
+                onClick={() => ask()}
+              >
+                <RefreshCw aria-hidden="true" />
+                {t("lookup.tryAgain")}
+              </Button>
+            ) : null}
+          </ErrorAlert>
           <AutoAlert
             variant={
               notices[""]?.kind === "success" ? "success" : "destructive"
@@ -769,7 +763,7 @@ export function Lookup() {
           >
             {notices[""] ? errorMessage(notices[""].text, t) : null}
           </AutoAlert>
-          {!error && candidates.length > 0 ? (
+          <Collapse>{!error && candidates.length > 0 ? (
             <Alert variant="warning">
               <div className="space-y-2">
                 <p>{t("lookup.noEntry", { words: candidates.join(", ") })}</p>
@@ -813,7 +807,7 @@ export function Lookup() {
                 ) : null}
               </div>
             </Alert>
-          ) : null}
+          ) : null}</Collapse>
           {error && canWrite && candidates.length > 0 ? (
             <div
               className="space-y-2 rounded-lg border p-3"
@@ -850,7 +844,7 @@ export function Lookup() {
                 }
               >
                 {copied === "#all" ? (
-                  <Check aria-hidden="true" />
+                  <Check aria-hidden="true" className={iconTone.ok} />
                 ) : (
                   <Copy aria-hidden="true" className={iconTone.copy} />
                 )}
@@ -999,9 +993,9 @@ export function Lookup() {
                   onChange={(e) => setNewWord(e.target.value)}
                 />
                 {newProblem && (newTried || newWord !== "") ? (
-                  <p role="alert" className="text-sm text-destructive">
+                  <InlineMessage tone="error" size="sm">
                     {t(`lookup.${newProblem}`)}
-                  </p>
+                  </InlineMessage>
                 ) : !newProblem && savedCats.has(key(newClean)) ? (
                   <p className="text-sm text-muted-foreground">
                     {t("lookup.manual.exists", { word: newClean })}
@@ -1058,6 +1052,6 @@ export function Lookup() {
           />
         </aside>
       </div>
-    </div>
+    </>
   );
 }

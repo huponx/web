@@ -1,4 +1,4 @@
-import { Alert, Button, Card, CardContent, Progress, tone } from "@huponx/ui-kit";
+import { Alert, Button, Card, CardContent, Collapse, iconTone, Progress, tone } from "@huponx/ui-kit";
 import { Check, Download, Link2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { exportJobActive, exportProgress } from "./api";
@@ -73,11 +73,11 @@ export function ExportJobPanel({
             </p>
           </>
         ) : null}
-        {job.status === "failed" ? (
+        <Collapse>{job.status === "failed" ? (
           <Alert variant="destructive">
             {t("saved.job.failedWhy", { error: job.error ?? "" })}
           </Alert>
-        ) : null}
+        ) : null}</Collapse>
         {parts.length > 0 ? (
           <ul className="space-y-1">
             {parts.map((p) => (
@@ -100,7 +100,7 @@ export function ExportJobPanel({
                       onClick={() => onCopyLink(p.n)}
                     >
                       {copied === p.n ? (
-                        <Check aria-hidden="true" />
+                        <Check aria-hidden="true" className={iconTone.ok} />
                       ) : (
                         <Link2 aria-hidden="true" />
                       )}

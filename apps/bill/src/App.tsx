@@ -1,11 +1,10 @@
-import { Can, RequireAuth, useAuth } from "@huponx/auth-client";
-import { AppShell, Button, Loading, UiMessagesProvider, systemStyleOf, translateApiError, useSystemStyle } from "@huponx/ui-kit";
+import { AccountMenu, Can, HeaderNotifications, RequireAuth, useAuth } from "@huponx/auth-client";
+import { AppShell, Button, Loading, PageMessage, systemStyleOf, translateApiError, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, NavItem, ShellLabels, ShellLink, SystemStyleReply } from "@huponx/ui-kit";
 import { Home as HomeIcon, KeyRound, Receipt } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { AccountMenu } from "./AccountMenu";
-import { Notifications } from "./Notifications";
+import { LANGUAGE_STORAGE_KEY, languages } from "./i18n";
 import { BillLogo } from "./Logo";
 import { Home } from "./pages/Home";
 import { Invoices } from "./pages/Invoices";
@@ -14,10 +13,6 @@ import { ROUTES } from "./authz";
 
 // NavLink of React Router fits the link of the shell
 const link = NavLink as unknown as ShellLink;
-
-function Message({ children }: { children: string }) {
-  return <p className="py-6 text-center text-sm text-muted-foreground">{children}</p>;
-}
 
 /** Applies the style the administrator picked for the whole system (the cached one is used until it arrives). */
 function SystemStyle() {
@@ -48,19 +43,19 @@ function Shell() {
     theme: { group: t("shell.theme.group"), light: t("shell.theme.light"), dark: t("shell.theme.dark"), system: t("shell.theme.system") },
   };
   return (
-    <AppShell pageKey={pathname} logo={<BillLogo />} brand={t("shell.brand")} items={items} breadcrumbs={breadcrumbs} link={link} labels={labels} userMenu={<AccountMenu />} notifications={<Notifications />}>
+    <AppShell pageKey={pathname} logo={<BillLogo />} brand={t("shell.brand")} items={items} breadcrumbs={breadcrumbs} link={link} labels={labels} userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} />} notifications={<HeaderNotifications />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/session" element={<Session />} />
         <Route
           path="/invoices"
           element={
-            <Can route={ROUTES.invoices} fallback={<Message>{t("common.notAllowed")}</Message>}>
+            <Can route={ROUTES.invoices} fallback={<PageMessage compact>{t("common.notAllowed")}</PageMessage>}>
               <Invoices />
             </Can>
           }
         />
-        <Route path="*" element={<Message>{t("common.notFound")}</Message>} />
+        <Route path="*" element={<PageMessage compact>{t("common.notFound")}</PageMessage>} />
       </Routes>
     </AppShell>
   );

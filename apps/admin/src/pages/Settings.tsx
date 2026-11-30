@@ -1,17 +1,15 @@
-import { useAuth } from "@huponx/auth-client";
+import { announceAvatarChanged, useAuth, useLanguage } from "@huponx/auth-client";
 import type { Me } from "@huponx/auth-client";
 import { AvatarUpload, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Label, SessionsPanel, ThemeSwitch, useAction, useLoad } from "@huponx/ui-kit";
 import type { AvatarChange, SessionItem } from "@huponx/ui-kit";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useLanguage } from "../AccountMenu";
 import { useIdentity } from "../api";
 import { avatarLabels } from "../lib/avatarLabels";
 import { sessionsLabels } from "../lib/sessionsLabels";
 import { DoneAlert, ErrorAlert, Loading, PageTitle, SelectField, TextField } from "../components/common";
-import { announceAvatarChanged } from "../lib/avatarEvents";
-import { languages } from "../i18n";
+import { LANGUAGE_STORAGE_KEY, languages } from "../i18n";
 
 /** The own name and picture of the user; the language is in Appearance. Needs no permission. */
 function Profile() {
@@ -73,7 +71,7 @@ function ProfileForm({ user, reload }: { user: { name: string; email: string; av
 
 function Appearance() {
   const { t } = useTranslation();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage } = useLanguage(LANGUAGE_STORAGE_KEY);
   return (
     <Card>
       <CardHeader>

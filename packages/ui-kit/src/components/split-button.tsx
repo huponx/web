@@ -25,10 +25,12 @@ export interface SplitButtonProps {
   busy?: boolean;
   disabled?: boolean;
   className?: string;
+  /** Below `sm` the default action shows its icon only (its label stays for screen readers and as the title). */
+  compactOnMobile?: boolean;
 }
 
 /** A button with a default action and a chevron that opens the other actions (quick approve / reject, for example). */
-export function SplitButton({ actions, menuLabel, testId, size = "sm", variant = "default", busy, disabled, className }: SplitButtonProps) {
+export function SplitButton({ actions, menuLabel, testId, size = "sm", variant = "default", busy, disabled, className, compactOnMobile }: SplitButtonProps) {
   const [main, ...rest] = actions;
   if (!main) return null;
   const Icon = main.icon;
@@ -39,11 +41,13 @@ export function SplitButton({ actions, menuLabel, testId, size = "sm", variant =
         variant={variant}
         busy={busy}
         disabled={disabled}
-        className="rounded-r-none glass:rounded-r-none"
+        // square on the side of the chevron, round when there is no chevron (one action only)
+        className={rest.length > 0 ? "rounded-r-none glass:rounded-r-none" : undefined}
         onClick={main.onSelect}
+        title={compactOnMobile ? main.label : undefined}
       >
         {Icon ? <Icon aria-hidden="true" /> : null}
-        {main.label}
+        {compactOnMobile && Icon ? <span className="max-sm:sr-only">{main.label}</span> : main.label}
       </Button>
       {rest.length > 0 ? (
         <DropdownMenu>

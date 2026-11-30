@@ -50,9 +50,10 @@ export function today(): Date {
   return new Date(n.getFullYear(), n.getMonth(), n.getDate());
 }
 
+/** Short and numeric (dd/mm/yyyy in vi, mm/dd/yyyy in en-US): a field on a phone is too narrow for a month name. */
 export function formatDate(s: string, locale?: string): string {
   const d = parseDate(s);
-  return d ? d.toLocaleDateString(locale, { dateStyle: "medium" }) : "";
+  return d ? d.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
 }
 
 /** Nearest time on the minute grid, never past 23:59. */

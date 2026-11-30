@@ -1,4 +1,4 @@
-import { Alert, Button } from "@huponx/ui-kit";
+import { Button, ErrorAlert, InlineMessage } from "@huponx/ui-kit";
 import { EditorContent, useEditor } from "@tiptap/react";
 import {
   Bold,
@@ -25,7 +25,7 @@ import {
 import { audioRef, isAudioRef } from "../lib/audio";
 import { normalizeAudioInput, probeAudio } from "../lib/audioUrl";
 import { formatBytes } from "../lib/bytes";
-import { errorMessage, Localized } from "../lib/errors";
+import { Localized } from "../lib/errors";
 import { useSettings } from "../lib/settings";
 import AudioField from "./AudioField";
 import { cardExtensions } from "./cardExtensions";
@@ -408,9 +408,7 @@ export default function CardEditor({
           <EditorContent editor={editor} className={PROSE} />
         </div>
         {pending > 0 ? (
-          <p role="status" className="text-xs text-muted-foreground">
-            {t("editor.uploading")}
-          </p>
+          <InlineMessage>{t("editor.uploading")}</InlineMessage>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           <AudioField
@@ -433,7 +431,7 @@ export default function CardEditor({
           />
         </div>
         <p className="text-xs text-muted-foreground">{t("editor.audioHint")}</p>
-        {error ? <Alert variant="destructive">{errorMessage(error, t)}</Alert> : null}
+        <ErrorAlert error={error} />
       </div>
       <div
         className={

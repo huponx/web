@@ -1,20 +1,4 @@
-import {
-  AutoAlert,
-  Alert,
-  Button,
-  Loading,
-  Progress,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  SwitchRow,
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@huponx/ui-kit";
+import { Alert, AutoAlert, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Collapse, ErrorAlert, Input, Label, Loading, PageTitle, Progress, SwitchRow, ToggleGroup, ToggleGroupItem } from "@huponx/ui-kit";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -35,7 +19,6 @@ import type {
   UserSettings,
 } from "../api";
 import { formatBytes } from "../lib/bytes";
-import { errorMessage } from "../lib/errors";
 import { dictionaryLabel, groupLabel, useRegistry } from "../lib/registry";
 import { useSettings } from "../lib/settings";
 import { nearlyFull, useStorage } from "../lib/useStorage";
@@ -114,7 +97,7 @@ function DictionaryRow({
       disabled={offByAdmin}
       extra={
         offByAdmin ? (
-          <span className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-md bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
+          <span className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-md bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-ink">
             <Lock className="size-3" aria-hidden="true" />
             {t("settings.offByAdmin")}
           </span>
@@ -191,8 +174,8 @@ function FsrsParameters() {
           </Button>
         ) : null}
       </div>
-      {error ? <Alert variant="destructive">{errorMessage(error, t)}</Alert> : null}
-      {result ? (
+      <ErrorAlert error={error} />
+      <Collapse>{result ? (
         <Alert
           variant={result.applied ? "success" : "default"}
           data-testid="fsrs-result"
@@ -205,7 +188,7 @@ function FsrsParameters() {
               })
             : t("settings.fsrsNotApplied", { reason: result.reason })}
         </Alert>
-      ) : null}
+      ) : null}</Collapse>
     </div>
   );
 }
@@ -517,7 +500,7 @@ export function SettingsForm() {
           ) : null}
         </CardContent>
       </Card>
-      {error ? <Alert variant="destructive">{errorMessage(error, t)}</Alert> : null}
+      <ErrorAlert error={error} />
       <AutoAlert variant="success" watch={done}>
         {done ? t("settings.saved") : undefined}
       </AutoAlert>
@@ -535,9 +518,9 @@ export function Settings() {
   const { t } = useTranslation();
   const { loaded } = useSettings();
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
-      <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>
+    <>
+      <PageTitle>{t("settings.title")}</PageTitle>
       {loaded ? <SettingsForm /> : <Loading label={t("common.loading")} />}
-    </div>
+    </>
   );
 }

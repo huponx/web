@@ -9,9 +9,9 @@ import { formatCount, splitInterval } from "../lib/review";
 import type { ReviewSummary } from "../lib/review";
 
 const KINDS = [
-  ["new", "newCount", "text-primary"],
-  ["learning", "learningCount", "text-warning"],
-  ["toReview", "dueCount", "text-success"],
+  ["new", "newCount", "text-primary-ink"],
+  ["learning", "learningCount", "text-warning-ink"],
+  ["toReview", "dueCount", "text-success-ink"],
 ] as const;
 
 /** The card of Dict on the home page: the review counts and the way to start. A failure leaves the link to the app only. */

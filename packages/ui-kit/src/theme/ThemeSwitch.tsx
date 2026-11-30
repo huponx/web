@@ -1,4 +1,4 @@
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun, SunMoon } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
 import { useTheme } from "./ThemeProvider";
@@ -12,7 +12,7 @@ export interface ThemeSwitchLabels {
 }
 
 const order: Theme[] = ["light", "dark", "system"];
-const icons = { light: Sun, dark: Moon, system: Monitor } as const;
+const icons = { light: Sun, dark: Moon, system: SunMoon } as const;
 
 /**
  * One button that shows the current theme as an icon; a click moves to the next one: light, dark, system, light...

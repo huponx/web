@@ -6,6 +6,7 @@ import type { ResizedImage } from "../lib/image";
 import { ImageCropDialog } from "./image-crop-dialog";
 import type { ImageCropLabels } from "./image-crop-dialog";
 import { iconTone } from "../lib/tones";
+import { InlineMessage } from "./inline-message";
 import { Button } from "./ui/button";
 import { UserAvatar } from "./user-avatar";
 
@@ -107,11 +108,7 @@ export function AvatarUpload({ name, email, current, value, onChange, disabled, 
           {labels.size(Math.max(1, Math.round(value.bytes / 1024)))}
         </p>
       ) : null}
-      {error ? (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <InlineMessage tone="error">{error}</InlineMessage> : null}
       <ImageCropDialog file={picked} open={!!picked} labels={labels.crop} onCancel={() => setPicked(undefined)} onConfirm={(crop) => picked && void use(picked, crop)} />
     </div>
   );

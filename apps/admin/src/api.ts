@@ -235,12 +235,14 @@ export interface CleanupRun {
   orphanImages: number;
   orphanAudio: number;
   error: string;
+  /** It was asked for with force: the retention was not waited for. */
+  force: boolean;
 }
 
 /** The gateway writes int64 as a JSON string (protobuf JSON). */
 type Int64 = string | number | undefined;
 
-function cleanupOf(r: Record<string, Int64 | string> = {}): CleanupRun {
+function cleanupOf(r: Record<string, Int64 | string | boolean> = {}): CleanupRun {
   const n = (k: string) => Number(r[k] ?? 0);
   return {
     status: (r.status as CleanupRun["status"] | undefined) ?? "",
@@ -250,6 +252,7 @@ function cleanupOf(r: Record<string, Int64 | string> = {}): CleanupRun {
     orphanImages: n("orphanImages"),
     orphanAudio: n("orphanAudio"),
     error: String(r.error ?? ""),
+    force: Boolean(r.force),
   };
 }
 
@@ -534,19 +537,22 @@ export function identityApi(c: AuthClient) {
           {},
         )
         .then((r) => ({ ...userQuotaOf(r), previous: quotaOf(r.previous) })),
-    /** Asks the dictionary worker to run its cleanup now; answers at once with the request (pending). */
-    runDictionaryCleanup: (): Promise<CleanupRun> =>
+    /**
+     * Asks the dictionary worker to run its cleanup now; answers at once with the request (pending). With `force` it
+     * does not wait for the retention: the words that left the list go however recently.
+     */
+    runDictionaryCleanup: (force = false): Promise<CleanupRun> =>
       c
-        .api<{ run?: Record<string, Int64 | string> }>(
+        .api<{ run?: Record<string, Int64 | string | boolean> }>(
           "POST",
           "/api/dictionary/cleanup",
-          {},
+          force ? { force: true } : {},
         )
         .then((r) => cleanupOf(r.run)),
     /** The latest cleanup that was asked for. */
     getDictionaryCleanup: (): Promise<CleanupRun> =>
       c
-        .api<{ run?: Record<string, Int64 | string> }>(
+        .api<{ run?: Record<string, Int64 | string | boolean> }>(
           "GET",
           "/api/dictionary/cleanup",
         )

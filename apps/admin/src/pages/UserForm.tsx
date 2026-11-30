@@ -1,4 +1,4 @@
-import { Can, useAuth } from "@huponx/auth-client";
+import { announceAvatarChanged, Can, useAuth } from "@huponx/auth-client";
 import { AvatarUpload, Badge, Button, Card, CardContent, CardHeader, CardTitle, SplitButton, useAction, useFlash, useLoad } from "@huponx/ui-kit";
 import type { AvatarChange } from "@huponx/ui-kit";
 import { Check, X } from "lucide-react";
@@ -11,7 +11,6 @@ import type { User } from "../api";
 import { avatarLabels } from "../lib/avatarLabels";
 import { Actions, DoneAlert, ErrorAlert, Loading, PageTitle, SelectField, TextField } from "../components/common";
 import { formatDateTime } from "../lib/date";
-import { announceAvatarChanged } from "../lib/avatarEvents";
 import { useConfirm } from "../components/ConfirmDialog";
 import { RoleCards } from "../components/RoleCards";
 import { UserMfa } from "./UserMfa";
@@ -280,14 +279,14 @@ export function UserForm() {
       </Can>
       <Can route={ROUTES.getUserMfa}>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent>
             <UserMfa user={data} onChanged={reload} />
           </CardContent>
         </Card>
       </Can>
       <Can route={ROUTES.getUserSessions}>
         <Card>
-          <CardContent className="pt-6">
+          <CardContent>
             <UserSessions user={data} />
           </CardContent>
         </Card>

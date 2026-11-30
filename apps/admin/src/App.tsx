@@ -1,10 +1,9 @@
-import { RequireAuth, useAuth } from "@huponx/auth-client";
-import { AppShell, Button, UiMessagesProvider, systemStyleOf, translateApiError, useSystemStyle } from "@huponx/ui-kit";
+import { AccountMenu, HeaderNotifications, RequireAuth, useAuth } from "@huponx/auth-client";
+import { AppShell, Button, PageMessage, systemStyleOf, translateApiError, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, SystemStyleReply, NavItem, ShellLabels, ShellLink } from "@huponx/ui-kit";
 import { useTranslation } from "react-i18next";
 import { matchPath, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { AccountMenu } from "./AccountMenu";
-import { Notifications } from "./Notifications";
+import { LANGUAGE_STORAGE_KEY, languages } from "./i18n";
 import { Loading } from "./components/common";
 import { allRoutes, routes, settingsRoute } from "./routes";
 import type { AppRoute } from "./routes";
@@ -12,14 +11,10 @@ import type { AppRoute } from "./routes";
 // NavLink of React Router fits the link of the shell
 const link = NavLink as unknown as ShellLink;
 
-function Message({ children }: { children: React.ReactNode }) {
-  return <p className="py-12 text-center text-muted-foreground">{children}</p>;
-}
-
 function Guarded({ route }: { route: AppRoute }) {
   const { can } = useAuth();
   const { t } = useTranslation();
-  if (route.needs && !can(route.needs)) return <Message>{t("common.notAllowed")}</Message>;
+  if (route.needs && !can(route.needs)) return <PageMessage>{t("common.notAllowed")}</PageMessage>;
   return route.element;
 }
 
@@ -72,14 +67,14 @@ function Shell() {
       breadcrumbs={breadcrumbs}
       link={link}
       labels={labels}
-      userMenu={<AccountMenu />} notifications={<Notifications />}
+      userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} settings={{ to: "/settings", labelKey: "nav.settings" }} />} notifications={<HeaderNotifications />}
     >
       <Routes>
         {allRoutes.map((r) => (
           <Route key={r.path} path={r.path} element={<Guarded route={r} />} />
         ))}
         <Route path="/session" element={<Navigate to={settingsRoute.path} replace />} />
-        <Route path="*" element={<Message>{t("common.notFound")}</Message>} />
+        <Route path="*" element={<PageMessage>{t("common.notFound")}</PageMessage>} />
       </Routes>
     </AppShell>
   );

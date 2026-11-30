@@ -1,9 +1,8 @@
-import { Alert, Button, Checkbox, iconTone, PickerSurface, usePickerMode } from "@huponx/ui-kit";
+import { Button, Checkbox, ErrorAlert, iconTone, PickerSurface, usePickerMode } from "@huponx/ui-kit";
 import type { ButtonProps } from "@huponx/ui-kit";
 import { Tags } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { errorMessage } from "../lib/errors";
 import type { Category } from "../api";
 import { NewCategory } from "./Categories";
 
@@ -83,7 +82,7 @@ export function CategoryPicker({
       {heading ? (
         <p className="text-xs text-muted-foreground">{heading}</p>
       ) : null}
-      {error ? <Alert variant="destructive">{errorMessage(error, t)}</Alert> : null}
+      <ErrorAlert error={error} />
       {categories.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("categories.none")}</p>
       ) : (

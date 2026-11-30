@@ -1,0 +1,71 @@
+import { useLoad } from "@huponx/ui-kit";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import type { ReactNode } from "react";
+import type { Workspace, WorkspaceApi } from "./api";
+
+export interface WorkspaceContextValue {
+  workspaces: Workspace[];
+  /** The workspace the page is about (the one of the URL); undefined while nothing is chosen or it is not the user's. */
+  active?: Workspace;
+  loading: boolean;
+  error: unknown;
+  /** Reads the list again (after a family was created, left, deleted). */
+  reload: () => void;
+  /** Moves the app to another workspace: the URL changes, so every page is keyed by it. */
+  select: (id: string) => void;
+}
+
+const Context = createContext<WorkspaceContextValue | undefined>(undefined);
+
+const lastKey = (userId: string) => `workspace:last:${userId}`;
+
+/** The workspace last used by the user in this browser (a convenience, never authoritative). */
+export function lastWorkspace(userId: string): string | undefined {
+  try {
+    return window.localStorage.getItem(lastKey(userId)) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The workspace to open when the URL names none: the last used one if it is still the user's, else the personal one. */
+export function defaultWorkspace(list: Workspace[], last?: string): Workspace | undefined {
+  return list.find((w) => w.id === last) ?? list.find((w) => w.kind === "personal") ?? list[0];
+}
+
+export interface WorkspaceProviderProps {
+  api: WorkspaceApi;
+  userId: string;
+  /** The id in the URL of the app; the provider does not know the router. */
+  activeId?: string;
+  /** Called with the id of the workspace chosen in the switcher: the app navigates. */
+  onSwitch: (id: string) => void;
+  children: ReactNode;
+}
+
+/** Loads the workspaces of the user (the personal one is created by the service on the first call) and says which is active. */
+export function WorkspaceProvider({ api, userId, activeId, onSwitch, children }: WorkspaceProviderProps) {
+  const { data, error, loading, reload } = useLoad(() => api.list(), [api]);
+  const select = useCallback(
+    (id: string) => {
+      try {
+        window.localStorage.setItem(lastKey(userId), id);
+      } catch {
+        // the choice is then forgotten when the tab closes
+      }
+      onSwitch(id);
+    },
+    [userId, onSwitch],
+  );
+  const value = useMemo<WorkspaceContextValue>(
+    () => ({ workspaces: data ?? [], active: data?.find((w) => w.id === activeId), loading, error, reload, select }),
+    [data, activeId, loading, error, reload, select],
+  );
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+
+export function useWorkspace(): WorkspaceContextValue {
+  const v = useContext(Context);
+  if (!v) throw new Error("useWorkspace needs a WorkspaceProvider");
+  return v;
+}

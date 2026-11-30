@@ -1,6 +1,6 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 export const Select = SelectPrimitive.Root;
@@ -11,7 +11,7 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-base md:text-sm whitespace-nowrap shadow-xs outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1",
+        "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-base md:text-sm whitespace-nowrap shadow-xs outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left",
         className,
       )}
       {...props}
@@ -42,7 +42,8 @@ export function SelectContent({ className, children, position = "popper", ...pro
   );
 }
 
-export function SelectItem({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Item>) {
+/** `detail`: a second, muted piece of text at the right of the row (a balance), outside the text the trigger shows. */
+export function SelectItem({ className, children, detail, ...props }: ComponentProps<typeof SelectPrimitive.Item> & { detail?: ReactNode }) {
   return (
     <SelectPrimitive.Item
       className={cn(
@@ -56,7 +57,8 @@ export function SelectItem({ className, children, ...props }: ComponentProps<typ
           <Check className="size-4" aria-hidden="true" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText><span className="min-w-0 truncate">{children}</span></SelectPrimitive.ItemText>
+      {detail ? <span className="ml-auto pl-4 text-xs text-muted-foreground tabular-nums shrink-0 whitespace-nowrap">{detail}</span> : null}
     </SelectPrimitive.Item>
   );
 }

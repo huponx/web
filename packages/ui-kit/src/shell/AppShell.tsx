@@ -37,6 +37,13 @@ export interface AppShellProps {
   storageKey?: string;
   /** Changes with the page (the pathname): the content then fades in, so a tab change is not a hard cut. */
   pageKey?: string;
+  /**
+   * Under the brand, in the sidebar and in the phone drawer (a workspace switcher). A function gets whether the sidebar is
+   * collapsed. Apps that pass nothing do not change.
+   */
+  sidebarTop?: ReactNode | ((state: { collapsed: boolean }) => ReactNode);
+  /** A bar fixed to the bottom of a phone (`BottomNav`); hidden from `md` up. The page gets the room it takes. */
+  bottomBar?: ReactNode;
 }
 
 function readCollapsed(key: string): boolean {
@@ -52,7 +59,7 @@ function readCollapsed(key: string): boolean {
  * (breadcrumb, theme switch, avatar menu) over the page. Below the `md` breakpoint the sidebar is a drawer:
  * a swipe from the left edge opens it, a swipe to the left closes it.
  */
-export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, labels, userMenu, notifications, children, storageKey = SIDEBAR_STORAGE_KEY, pageKey }: AppShellProps) {
+export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, labels, userMenu, notifications, children, storageKey = SIDEBAR_STORAGE_KEY, pageKey, sidebarTop, bottomBar }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
   const [mobileOpen, setMobileOpen] = useState(false);
   useSwipeDrawer(mobileOpen, setMobileOpen);
@@ -93,6 +100,7 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
           )}
         >
           <SidebarBrand logo={logoNode} brand={brand} collapsed={collapsed} />
+          {typeof sidebarTop === "function" ? sidebarTop({ collapsed }) : sidebarTop}
           <SidebarNav items={items} bottomItems={bottomItems} link={link} collapsed={collapsed} label={labels.navigation} />
           {/* a round button on the edge between the sidebar and the page */}
           <button
@@ -124,6 +132,7 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
                   <X aria-hidden="true" />
                 </DialogPrimitive.Close>
               </div>
+              {typeof sidebarTop === "function" ? sidebarTop({ collapsed: false }) : sidebarTop}
               <SidebarNav items={items} bottomItems={bottomItems} link={link} label={labels.navigation} onNavigate={() => setMobileOpen(false)} />
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
@@ -138,7 +147,11 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
             userMenu={userMenu}
             notifications={notifications}
           />
-          <main ref={mainRef} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > TOP_BUTTON_AFTER)} className="flex-1 overflow-x-hidden overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:p-6">
+          <main ref={mainRef} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > TOP_BUTTON_AFTER)} className={cn(
+              "flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 md:pb-6",
+              bottomBar ? "pb-6" : "pb-[max(1rem,env(safe-area-inset-bottom))]",
+            )}
+          >
             <div
               key={pageKey}
               className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 [&>*]:min-w-0 duration-200 animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
@@ -146,6 +159,7 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
               {children}
             </div>
           </main>
+          {bottomBar ? <div className="shrink-0 md:hidden">{bottomBar}</div> : null}
           {scrolled ? (
             <Button
               type="button"
@@ -155,7 +169,7 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
               aria-label={labels.backToTop ?? "Back to top"}
               title={labels.backToTop ?? "Back to top"}
               onClick={backToTop}
-              className="absolute right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 rounded-full border shadow-md duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none md:right-6 md:bottom-6"
+              className={cn("absolute right-4 z-20 rounded-full border shadow-md duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none md:right-6 md:bottom-6", bottomBar ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]")}
             >
               <ChevronUp aria-hidden="true" />
             </Button>

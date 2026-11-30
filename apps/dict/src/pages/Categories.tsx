@@ -1,4 +1,4 @@
-import { Alert, AutoAlert, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, iconTone, Input, Label, Tip, tone, useConfirm } from "@huponx/ui-kit";
+import { AutoAlert, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Dropdown, ErrorAlert, iconTone, Input, Label, Tip, tone, useConfirm } from "@huponx/ui-kit";
 import { Check, Ellipsis, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -12,7 +12,6 @@ import {
 import { useSettings } from "../lib/settings";
 import type { Category, CategoryList } from "../api";
 import { notifySavedChanged } from "../lib/categories";
-import { errorMessage } from "../lib/errors";
 
 /** The select of a category filter: All, Uncategorized and one entry per category, each with its word count. */
 export function CategoryFilter({
@@ -273,7 +272,7 @@ export function ManageCategories({
             <DialogTitle>{t("categories.manageTitle")}</DialogTitle>
             <DialogDescription>{t("categories.manageHint")}</DialogDescription>
           </DialogHeader>
-          {error ? <Alert variant="destructive">{errorMessage(error, t)}</Alert> : null}
+          <ErrorAlert error={error} />
           <AutoAlert variant="success" watch={notice}>
             {notice?.text}
           </AutoAlert>

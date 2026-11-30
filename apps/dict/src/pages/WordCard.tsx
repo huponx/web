@@ -1,4 +1,4 @@
-import { AutoAlert, Badge, Button, Card, CardContent, CardHeader, CardTitle, tone } from "@huponx/ui-kit";
+import { AutoAlert, Badge, Button, Card, CardContent, CardHeader, CardTitle, iconTone, tone } from "@huponx/ui-kit";
 import {
   Bookmark,
   BookmarkCheck,
@@ -139,7 +139,7 @@ export function WordCard({
             onClick={() => onCopy(word)}
           >
             {copied ? (
-              <Check aria-hidden="true" />
+              <Check aria-hidden="true" className={iconTone.ok} />
             ) : (
               <Copy aria-hidden="true" />
             )}

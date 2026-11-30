@@ -152,7 +152,7 @@
   --popover: var(--pal-pop, #1c1738);
   --popover-foreground: var(--pal-fg, #f1eeff);
   --primary: var(--pal-primary, #9a82ff);
-  --primary-foreground: var(--pal-pfg, #ffffff);
+  --primary-foreground: var(--pal-pfg, #120d2c);
   --secondary: rgb(255 255 255 / 0.07);
   --secondary-foreground: var(--pal-fg, #f1eeff);
   --muted: rgb(255 255 255 / 0.07);
@@ -277,7 +277,7 @@
 
 [data-palette="ocean"] {
   --pal-primary: #0b72d9;
-  --pal-pfg: #120d2c;
+  --pal-pfg: #ffffff;
   --pal-from: #1a8cff;
   --pal-to: #18c5b0;
   --pal-fg: #0f2a3d;
@@ -309,7 +309,7 @@
 
 [data-palette="sunset"] {
   --pal-primary: #c9461a;
-  --pal-pfg: #120d2c;
+  --pal-pfg: #ffffff;
   --pal-from: #ff7a33;
   --pal-to: #e8328a;
   --pal-fg: #3a1f14;
@@ -341,7 +341,7 @@
 
 [data-palette="mint"] {
   --pal-primary: #0b7f56;
-  --pal-pfg: #120d2c;
+  --pal-pfg: #ffffff;
   --pal-from: #17b978;
   --pal-to: #1fb6c9;
   --pal-fg: #0f3326;
@@ -373,7 +373,7 @@
 
 [data-palette="rose"] {
   --pal-primary: #d6336c;
-  --pal-pfg: #120d2c;
+  --pal-pfg: #ffffff;
   --pal-from: #f0508a;
   --pal-to: #b44cf0;
   --pal-fg: #3a1226;
@@ -475,6 +475,12 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  /* text in the colour of a soft tint of itself (bg-success/15, bg-primary/10): the plain colour is under 4.5:1 there,
+     so it is mixed towards the foreground (5.1:1 or better in every style, palette and mode) */
+  --color-primary-ink: color-mix(in srgb, var(--primary) 55%, var(--foreground));
+  --color-destructive-ink: color-mix(in srgb, var(--destructive) 55%, var(--foreground));
+  --color-success-ink: color-mix(in srgb, var(--success) 55%, var(--foreground));
+  --color-warning-ink: color-mix(in srgb, var(--warning) 55%, var(--foreground));
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -541,4 +547,24 @@ html::before {
  */
 body[data-scroll-locked] {
   overflow: hidden !important;
+}
+
+/* ResponsiveDialog: the buttons of the form (its last child) stay at the bottom while the fields scroll. The offsets cancel
+   the padding of the body, so a short form has no extra space and a long one keeps the buttons in view. */
+.dialog-body {
+  --dlg-pb: max(1.25rem, env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .dialog-body {
+    --dlg-pb: 1.25rem;
+  }
+}
+.dialog-body > form > :last-child {
+  position: sticky;
+  bottom: calc(-1 * var(--dlg-pb));
+  z-index: 10;
+  margin: 0 -1.25rem calc(-1 * var(--dlg-pb));
+  padding: 0.75rem 1.25rem var(--dlg-pb);
+  border-top: 1px solid var(--border);
+  background: var(--popover);
 }
