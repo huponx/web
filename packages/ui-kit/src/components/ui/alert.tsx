@@ -1,9 +1,10 @@
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { Check, CircleAlert, TriangleAlert, X } from "lucide-react";
-import { forwardRef } from "react";
+import { forwardRef, useImperativeHandle, useRef } from "react";
 import type { HTMLAttributes } from "react";
 import { cn } from "../../lib/cn";
+import { useReveal } from "../../lib/reveal";
 
 /**
  * The notice of a page. Each style has its own look, driven by `--c` (the colour of the variant):
@@ -45,8 +46,12 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   ref,
 ) {
   const Icon = icons[variant ?? "default"];
+  const own = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => own.current as HTMLDivElement);
+  // an error is brought into view: in a dialog it may be under the fold of the form
+  useReveal(own, variant === "destructive");
   return (
-    <div ref={ref} role={variant === "destructive" ? "alert" : "status"} className={cn(alertVariants({ variant }), className)} {...props}>
+    <div ref={own} role={variant === "destructive" ? "alert" : "status"} className={cn(alertVariants({ variant }), className)} {...props}>
       {Icon ? (
         <span
           aria-hidden="true"

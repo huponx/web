@@ -1,4 +1,5 @@
 import {
+  AutoSaveSwitchRow,
   Button,
   Card,
   CardContent,
@@ -6,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
   DEFAULT_UI_PALETTE,
-  SwitchRow,
   UI_PALETTES,
   UI_STYLES,
   cn,
@@ -151,11 +151,10 @@ function SystemStyle() {
   );
 }
 
-/** What happens to a self-registered account: it waits for an administrator (default) or gets the welcome mail at once. */
+/** What happens to a self-registered account: it waits for an administrator (default) or gets the welcome mail at once. The switch is stored the moment it is toggled. */
 function RegistrationSettings() {
   const { t } = useTranslation();
   const api = useIdentity();
-  const a = useAction();
   const [requiresApproval, setRequiresApproval] = useState(true);
   const [registrationEnabled, setRegistrationEnabled] = useState(true);
   useEffect(() => {
@@ -173,13 +172,6 @@ function RegistrationSettings() {
     };
   }, [api]);
 
-  async function save() {
-    await a.run(async () => {
-      await api.updateRegistrationSettings({ requiresApproval });
-      return true;
-    }, t("systemSettings.registration.saved"));
-  }
-
   return (
     <Card data-testid="registration-card">
       <CardHeader>
@@ -187,20 +179,16 @@ function RegistrationSettings() {
         <CardDescription>{t("systemSettings.registration.description")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <SwitchRow
+        <AutoSaveSwitchRow
           label={t("systemSettings.registration.requiresApproval")}
           hint={t("systemSettings.registration.requiresApprovalHint")}
           checked={requiresApproval}
-          onChange={setRequiresApproval}
+          onSave={async (on) => {
+            await api.updateRegistrationSettings({ requiresApproval: on });
+            setRequiresApproval(on);
+          }}
         />
         {!registrationEnabled ? <p className="text-sm text-muted-foreground">{t("systemSettings.registration.disabledNote")}</p> : null}
-        <ErrorAlert error={a.error} />
-        <DoneAlert watch={a.doneId}>{a.done}</DoneAlert>
-        <div className="flex justify-end">
-          <Button onClick={() => void save()} busy={a.busy}>
-            {t("systemSettings.registration.save")}
-          </Button>
-        </div>
       </CardContent>
     </Card>
   );

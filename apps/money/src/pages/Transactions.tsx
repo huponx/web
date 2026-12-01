@@ -1,10 +1,10 @@
-import { ActionLabel, Actions, Badge, cn, Button, Collapse, DatePicker, ErrorAlert, LoadMore, MoneyField, Loading, MonthStepper, PageTitle, Popover, PopoverContent, PopoverTrigger, ResponsiveDialog, ROW_ACTION, SelectField, SplitButton, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, useConfirm, StickyBar, useLoad, usePaged, useToast } from "@huponx/ui-kit";
+import { ActionLabel, Actions, Amount, Badge, cn, Button, Collapse, DatePicker, ErrorAlert, LoadMore, MoneyField, Loading, MonthStepper, FitText, PageTitle, ResponsiveDialog, ROW_ACTION, SelectField, SplitButton, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, useConfirm, StickyBar, useLoad, usePaged, useToast } from "@huponx/ui-kit";
 import { CheckCircle2, Pencil, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CompleteDialog } from "../components/CompleteDialog";
 import { TransactionLine } from "../components/TransactionRow";
-import { useFinanceContext } from "../context";
+import { Hidden, useFinanceContext } from "../context";
 import { newKey } from "../finance";
 import type { Split, Transaction, TxStatus, TxType } from "../finance";
 
@@ -100,19 +100,88 @@ function EditDialog({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
   );
 }
 
+function TransactionDetailDialog({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { categoryName, accountName, memberName, family, money } = useFinanceContext();
+  const kind = tx.type === "income" || tx.type === "refund" ? "in" : tx.type === "expense" ? "out" : "neutral";
+  const status = tx.voided ? "voided" : tx.status === "planned" ? "planned" : "posted";
+  const note = tx.debtPaymentId ? t("transactions.debtPaymentNote", { name: tx.debtCounterparty }) : tx.note;
+  const [y, m, d] = tx.occurredOn.split("-").map(Number) as [number, number, number];
+  const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "full" }).format(new Date(y, m - 1, d));
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: t("transactions.type"), value: <Badge variant="outline">{t(tx.type === "refund" ? "transactions.refund" : `form.${tx.type}`)}</Badge> },
+    { label: t("form.amount"), value: <Amount minor={tx.amount} currency={tx.currency} kind={kind} className="font-semibold" /> },
+    { label: t("form.date"), value: date },
+    { label: t("transactions.status"), value: t(`transactions.${status}`) },
+    ...(tx.type === "transfer"
+      ? [
+          { label: t("form.from"), value: tx.maskedFrom ? t("common.privateAccount") : accountName(tx.fromAccountId) },
+          { label: t("form.to"), value: tx.maskedTo ? t("common.privateAccount") : accountName(tx.toAccountId) },
+          ...(tx.fee > 0 ? [{ label: t("form.fee"), value: money(tx.fee, tx.currency) }] : []),
+        ]
+      : [{ label: t("form.account"), value: accountName(tx.accountId) }]),
+    ...(note ? [{ label: t("form.note"), value: note }] : []),
+    ...(family ? [{ label: t("form.paidBy"), value: memberName(tx.paidBy) }] : []),
+    ...(tx.refunded > 0 ? [{ label: t("transactions.refund"), value: t("transactions.refunded", { done: money(tx.refunded, tx.currency), total: money(tx.amount, tx.currency) }) }] : []),
+  ];
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("transactions.detailTitle")}>
+      <div className="flex flex-col gap-3" data-testid="tx-detail">
+        <dl className="flex flex-col gap-2 text-sm">
+          {rows.map((r) => (
+            <div key={r.label} className="flex items-start justify-between gap-4">
+              <dt className="shrink-0 text-muted-foreground">{r.label}</dt>
+              <dd className="min-w-0 text-right break-words">{r.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {tx.type !== "transfer" && tx.splits.length > 0 ? (
+          <div className="flex flex-col gap-2 border-t pt-3">
+            <span className="text-sm font-medium">{t("form.category")}</span>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {tx.splits.map((s, i) => (
+                <li key={i} className="flex items-start justify-between gap-4">
+                  <span className="min-w-0">
+                    {categoryName(s.categoryId)}
+                    {s.note ? <span className="block text-xs text-muted-foreground">{s.note}</span> : null}
+                  </span>
+                  <span className="shrink-0 tabular-nums">{money(s.amount, tx.currency)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </ResponsiveDialog>
+  );
+}
+
 /** Every income, expense and transfer of the accounts the caller can see, newest first. */
 export function Transactions() {
   const { t, i18n } = useTranslation();
   const ctx = useFinanceContext();
-  const { api, month, setMonth, accounts, categories, members, family, tick, reload, userId, manager, canWrite, money, currency } = ctx;
+  const { api, month, setMonth, accounts, categories, members, family, tick, reload, userId, manager, canWrite, money, currency, setQuickKind } = ctx;
   const [type, setType] = useState<TxType | "">("");
+  // the quick add opens on the tab of the filter: Income, Expense or Transfer (a refund or none: its default)
+  useEffect(() => {
+    setQuickKind(type === "income" || type === "expense" || type === "transfer" ? type : undefined);
+    return () => setQuickKind(undefined);
+  }, [type, setQuickKind]);
   const [status, setStatus] = useState<TxStatus | "">("");
   const [accountId, setAccountId] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  // a category of the other kind (or any, for a transfer) would match nothing: drop it with the change of kind
+  const categoryOptions = categories.filter((c) => (type === "income" || type === "expense" ? c.kind === type : type !== "transfer"));
+  function changeType(next: TxType | "") {
+    setType(next);
+    const keep = next === "income" || next === "expense" ? categories.find((c) => c.id === categoryId)?.kind === next : next !== "transfer";
+    if (!keep) setCategoryId("");
+  }
   const [memberId, setMemberId] = useState("");
   const [query, setQuery] = useState("");
   const [refund, setRefund] = useState<Transaction>();
   const [edit, setEdit] = useState<Transaction>();
+  const [detail, setDetail] = useState<Transaction>();
   const [completing, setCompleting] = useState<Transaction>();
   const [showFilters, setShowFilters] = useState(false);
   const activeFilters = [status, accountId, categoryId, memberId, query.trim()].filter(Boolean).length;
@@ -161,6 +230,7 @@ export function Transactions() {
     <>
       {dialog}
       {refund ? <RefundDialog tx={refund} onClose={() => setRefund(undefined)} /> : null}
+      {detail ? <TransactionDetailDialog tx={detail} onClose={() => setDetail(undefined)} /> : null}
       {edit ? <EditDialog tx={edit} onClose={() => setEdit(undefined)} /> : null}
       {completing ? <CompleteDialog tx={completing} onClose={() => setCompleting(undefined)} /> : null}
       <PageTitle>{t("nav.transactions")}</PageTitle>
@@ -173,16 +243,10 @@ export function Transactions() {
           ].map((c) => (
             <div key={c.key} className="flex min-w-0 flex-col gap-0.5 px-3 first:pl-4 last:pr-4">
               <span className="truncate text-xs text-muted-foreground">{c.label}</span>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button type="button" className={cn("truncate text-left text-sm font-bold tabular-nums outline-none focus-visible:underline sm:text-base", c.key === "left" && c.value < 0 && "text-destructive")} title={money(c.value)}>
-                    {money(c.value)}
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-auto px-3 py-1.5 text-sm font-semibold tabular-nums">
-                  {c.label}: {money(c.value)}
-                </PopoverContent>
-              </Popover>
+              {/* a long figure is scaled down to fit its cell; the balance is hidden until tapped, what was spent and what is left stay visible */}
+              <span className={cn("text-sm font-bold tabular-nums sm:text-base", c.key === "left" && c.value < 0 && "text-destructive")}>
+                <FitText>{c.key === "balance" ? <Hidden>{money(c.value)}</Hidden> : money(c.value)}</FitText>
+              </span>
               {c.key === "left" && summary.left !== undefined && summary.spent + summary.left > 0 ? (
                 <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                   <div className={cn("h-full rounded-full", summary.left < 0 ? "bg-destructive" : "bg-primary")} style={{ width: `${Math.min(100, Math.round((summary.spent / (summary.spent + summary.left)) * 100))}%` }} />
@@ -196,7 +260,7 @@ export function Transactions() {
       <StickyBar className="flex flex-wrap items-center gap-2">
         {stepper}
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
-          <ToggleGroup type="single" value={type || "all"} onValueChange={(v) => setType(v === "all" || !v ? "" : (v as TxType))} aria-label={t("transactions.type")} className="min-w-0 flex-1 sm:flex-none">
+          <ToggleGroup type="single" value={type || "all"} onValueChange={(v) => changeType(v === "all" || !v ? "" : (v as TxType))} aria-label={t("transactions.type")} className="min-w-0 flex-1 sm:flex-none">
             {[{ value: "all", label: t("common.all") }, { value: "income", label: t("form.income") }, { value: "expense", label: t("form.expense") }, { value: "transfer", label: t("form.transfer") }].map((o) => (
               <ToggleGroupItem key={o.value} value={o.value} className="h-8 w-auto flex-1 px-2 text-sm sm:flex-none sm:px-3">
                 {o.label}
@@ -215,7 +279,7 @@ export function Transactions() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <SelectField label={t("transactions.status")} value={status || "all"} onValueChange={(v) => setStatus(v === "all" ? "" : (v as TxStatus))} options={[all, { value: "planned", label: t("transactions.planned") }, { value: "posted", label: t("transactions.posted") }]} />
             <SelectField label={t("form.account")} value={accountId || "all"} onValueChange={(v) => setAccountId(v === "all" ? "" : v)} options={[all, ...accounts.map((a) => ({ value: a.id, label: a.name }))]} />
-            <SelectField label={t("form.category")} value={categoryId || "all"} onValueChange={(v) => setCategoryId(v === "all" ? "" : v)} options={[all, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
+            <SelectField label={t("form.category")} value={categoryId || "all"} onValueChange={(v) => setCategoryId(v === "all" ? "" : v)} options={[all, ...categoryOptions.map((c) => ({ value: c.id, label: c.name }))]} disabled={type === "transfer"} />
             {family ? <SelectField label={t("transactions.member")} value={memberId || "all"} onValueChange={(v) => setMemberId(v === "all" ? "" : v)} options={[all, ...members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))]} /> : null}
             <TextField label={t("transactions.search")} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
@@ -234,6 +298,7 @@ export function Transactions() {
                 key={tx.id}
                 tx={tx}
                 hideDate
+                onOpen={() => setDetail(tx)}
                 actions={
                   canWrite && !tx.voided && (tx.createdBy === userId || manager) ? (
                     tx.type === "income" || tx.type === "expense" ? (

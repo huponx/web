@@ -1,12 +1,11 @@
-import { Badge, cn, Amount } from "@huponx/ui-kit";
+import { Badge, cn, Amount, CategoryIcon } from "@huponx/ui-kit";
 import { ArrowLeftRight, ArrowRight, CalendarClock, Layers, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useFinanceContext } from "../context";
 import type { Transaction } from "../finance";
-import { CategoryIcon } from "./CategoryIcon";
 
 /** The line of a transaction: what, where, who, how much; used by the list, the dashboard and the account history. */
-export function TransactionLine({ tx, actions, hideDate, today }: { tx: Transaction; actions?: React.ReactNode; hideDate?: boolean; today?: string }) {
+export function TransactionLine({ tx, actions, hideDate, today, onOpen }: { tx: Transaction; actions?: React.ReactNode; hideDate?: boolean; today?: string; onOpen?: () => void }) {
   const { t, i18n } = useTranslation();
   const { categoryName, categoryOf, accountName, memberName, family, money, today: workspaceToday } = useFinanceContext();
   const planned = tx.status === "planned" && !tx.voided;
@@ -31,39 +30,45 @@ export function TransactionLine({ tx, actions, hideDate, today }: { tx: Transact
     tx.type === "transfer" ? <CategoryIcon icon={ArrowLeftRight} size="md" /> : tx.splits.length > 1 ? <CategoryIcon icon={Layers} size="md" /> : <CategoryIcon category={first} size="md" />;
   return (
     <div className={cn("flex items-center gap-3 py-2.5", tx.voided && "opacity-50")} data-testid="tx-line">
-      {lead}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          {title}
-          {tx.type === "refund" ? (
-            <Badge variant="success" className="gap-1">
-              <Undo2 className="size-3" aria-hidden="true" />
-              {t("transactions.refund")}
-            </Badge>
-          ) : null}
-          {planned ? (
-            <Badge variant="outline" className="gap-1" data-testid="planned-badge">
-              <CalendarClock className="size-3" aria-hidden="true" />
-              <span className="max-sm:sr-only">{t("transactions.planned")}</span>
-            </Badge>
-          ) : null}
-          {overdue ? (
-            <Badge variant="warning" data-testid="overdue-badge">
-              {t("transactions.overdue")}
-            </Badge>
-          ) : null}
-          {tx.voided ? <Badge>{t("transactions.voided")}</Badge> : null}
+      <div
+        className={cn("flex min-w-0 flex-1 items-center gap-3", onOpen && "-mx-2 cursor-pointer rounded-md px-2 hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none")}
+        {...(onOpen ? { role: "button", tabIndex: 0, onClick: onOpen, onKeyDown: (e: React.KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(); } } } : {})}
+      >
+        {lead}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
+            {title}
+            {tx.type === "refund" ? (
+              <Badge variant="success" className="gap-1">
+                <Undo2 className="size-3" aria-hidden="true" />
+                {t("transactions.refund")}
+              </Badge>
+            ) : null}
+            {planned ? (
+              <Badge variant="outline" className="gap-1" data-testid="planned-badge">
+                <CalendarClock className="size-3" aria-hidden="true" />
+                <span className="max-sm:sr-only">{t("transactions.planned")}</span>
+              </Badge>
+            ) : null}
+            {overdue ? (
+              <Badge variant="warning" data-testid="overdue-badge">
+                {t("transactions.overdue")}
+              </Badge>
+            ) : null}
+            {tx.voided ? <Badge>{t("transactions.voided")}</Badge> : null}
+          </div>
+          {note ? <div className="truncate text-xs text-muted-foreground">{note}</div> : null}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            {hideDate ? null : <span className="shrink-0">{day}</span>}
+            {tx.type !== "transfer" ? <span className="max-w-full truncate">{accountName(tx.accountId)}</span> : null}
+            {/* always on a line of its own: it wraps on a narrow row and must not do so on some rows only */}
+            {family ? <span className="basis-full truncate">{t("transactions.by", { name: memberName(tx.paidBy) })}</span> : null}
+            {tx.type === "transfer" && tx.fee > 0 ? <span className="shrink-0">{t("transactions.fee", { amount: money(tx.fee, tx.currency) })}</span> : null}
+            {tx.refunded > 0 ? <span className="shrink-0">{t("transactions.refunded", { done: money(tx.refunded, tx.currency), total: money(tx.amount, tx.currency) })}</span> : null}
+          </div>
         </div>
-        {note ? <div className="truncate text-xs text-muted-foreground">{note}</div> : null}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-          {hideDate ? null : <span className="shrink-0">{day}</span>}
-          {tx.type !== "transfer" ? <span className="max-w-full truncate">{accountName(tx.accountId)}</span> : null}
-          {family ? <span>{t("transactions.by", { name: memberName(tx.paidBy) })}</span> : null}
-          {tx.type === "transfer" && tx.fee > 0 ? <span className="shrink-0">{t("transactions.fee", { amount: money(tx.fee, tx.currency) })}</span> : null}
-          {tx.refunded > 0 ? <span className="shrink-0">{t("transactions.refunded", { done: money(tx.refunded, tx.currency), total: money(tx.amount, tx.currency) })}</span> : null}
-        </div>
+        <Amount minor={tx.amount} currency={tx.currency} kind={kind} className="shrink-0 text-sm font-semibold" />
       </div>
-      <Amount minor={tx.amount} currency={tx.currency} kind={kind} className="shrink-0 text-sm font-semibold" />
       {actions}
     </div>
   );

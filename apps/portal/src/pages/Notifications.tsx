@@ -1,5 +1,5 @@
 import { useAuth } from "@huponx/auth-client";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DoneAlert, ErrorAlert, Loading, PageTitle, SelectField, SwitchRow, TextField, currentEndpoint, pushSupported, subscribeThisDevice, unsubscribeThisDevice, useAction, useLoad, useConfirm, SplitButton } from "@huponx/ui-kit";
+import { AutoSaveSwitchRow, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DoneAlert, ErrorAlert, Label, Loading, PageTitle, SelectField, SwitchRow, TimePicker, canonicalTimeZone, currentEndpoint, pushSupported, subscribeThisDevice, timeZoneOptions, unsubscribeThisDevice, useAction, useLoad, useConfirm, SplitButton } from "@huponx/ui-kit";
 import { BellRing, CircleCheck, Send } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -33,11 +33,6 @@ const CHANNELS = ["email", "telegram", "in_app", "push"] as const;
 /** Capabilities of the gateway (routes.yaml) a category is reserved to: the others have no such notification to turn off. */
 const CATEGORY_NEEDS: Record<string, string> = { admin: "registrations.approve" };
 const PUSH = "/api/notifications/push-subscription";
-
-function timeZones(current: string): string[] {
-  const list = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
-  return list.includes(current) ? list : [current, ...list];
-}
 
 /**
  * A channel that needs a step of its own (a Telegram chat, a browser): the icon, the name with its state, what it does, and
@@ -239,37 +234,48 @@ function PushCard({ publicKey, endpoints, reload }: { publicKey: string; endpoin
   );
 }
 
-function Form({ prefs, reload, a }: { prefs: Preferences; reload: () => void; a: ReturnType<typeof useAction> }) {
-  const { t } = useTranslation();
+function Form({ prefs }: { prefs: Preferences }) {
+  const { t, i18n } = useTranslation();
   const { client, can } = useAuth();
   const categories = prefs.categories ?? [];
   // a category reserved to some users is not listed to the others (it is still sent back as it was when saving)
   const listed = categories.filter((c) => !CATEGORY_NEEDS[c.category] || can(CATEGORY_NEEDS[c.category]!));
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
-  // the channels turned off, per category
-  const [off, setOff] = useState<Record<string, string[]>>(() => Object.fromEntries(categories.map((c) => [c.category, c.disabledChannels ?? []])));
+  // what is stored: a switch stores this plus its own change, never the times typed below and not saved yet
   const q = prefs.quietHours;
-  const [quiet, setQuiet] = useState(q?.enabled === true);
-  const [from, setFrom] = useState(q?.from || "22:00");
-  const [to, setTo] = useState(q?.to || "07:00");
-  const [zone, setZone] = useState(q?.timezone || browserZone);
-  const zones = useMemo(() => timeZones(zone), [zone]);
+  const [stored, setStored] = useState(() => ({
+    off: Object.fromEntries(categories.map((c) => [c.category, c.disabledChannels ?? []])) as Record<string, string[]>,
+    quiet: q?.enabled === true,
+    from: q?.from || "22:00",
+    to: q?.to || "07:00",
+    zone: canonicalTimeZone(q?.timezone || browserZone),
+  }));
+  // the quiet hours card is a draft until its Save is pressed; the channel switches store on their own
+  const a = useAction();
+  const [quiet, setQuiet] = useState(stored.quiet);
+  const [from, setFrom] = useState(stored.from);
+  const [to, setTo] = useState(stored.to);
+  const [zone, setZone] = useState(stored.zone);
+  const zones = useMemo(() => timeZoneOptions(zone), [zone]);
 
-  function toggle(category: string, channel: string, on: boolean) {
-    setOff((prev) => {
-      const rest = (prev[category] ?? []).filter((c) => c !== channel);
-      return { ...prev, [category]: on ? rest : [...rest, channel] };
-    });
+  const body = (off: Record<string, string[]>, quiet: { on: boolean; from: string; to: string; zone: string }) => ({
+    categories: categories.filter((c) => !c.mandatory).map((c) => ({ category: c.category, disabledChannels: off[c.category] ?? [] })),
+    quietHours: quiet.on ? { enabled: true, from: quiet.from, to: quiet.to, timezone: quiet.zone } : { enabled: false },
+  });
+
+  async function saveChannel(category: string, channel: string, on: boolean) {
+    const rest = (stored.off[category] ?? []).filter((c) => c !== channel);
+    const off = { ...stored.off, [category]: on ? rest : [...rest, channel] };
+    await client.api("PUT", PREFS, body(off, { on: stored.quiet, from: stored.from, to: stored.to, zone: stored.zone }));
+    setStored((cur) => ({ ...cur, off }));
   }
 
+  // the switch, the times and the zone together, with the channels as stored
   async function save() {
     await a.run(async () => {
-      await client.api("PUT", PREFS, {
-        categories: categories.filter((c) => !c.mandatory).map((c) => ({ category: c.category, disabledChannels: off[c.category] ?? [] })),
-        quietHours: quiet ? { enabled: true, from, to, timezone: zone } : { enabled: false },
-      });
-      reload();
+      await client.api("PUT", PREFS, body(stored.off, { on: quiet, from, to, zone }));
+      setStored((cur) => ({ ...cur, quiet, from, to, zone }));
     }, t("notificationSettings.saved"));
   }
 
@@ -290,12 +296,12 @@ function Form({ prefs, reload, a }: { prefs: Preferences; reload: () => void; a:
               </div>
               <div className="flex flex-col gap-3">
                 {CHANNELS.filter((ch) => c.channels?.includes(ch)).map((ch) => (
-                  <SwitchRow
+                  <AutoSaveSwitchRow
                     key={ch}
                     label={t(`notificationSettings.channel.${ch}`)}
-                    checked={c.mandatory ? true : !(off[c.category] ?? []).includes(ch)}
+                    checked={c.mandatory ? true : !(stored.off[c.category] ?? []).includes(ch)}
                     disabled={c.mandatory}
-                    onChange={(on) => toggle(c.category, ch, on)}
+                    onSave={(on) => saveChannel(c.category, ch, on)}
                   />
                 ))}
               </div>
@@ -313,21 +319,28 @@ function Form({ prefs, reload, a }: { prefs: Preferences; reload: () => void; a:
           <SwitchRow label={t("notificationSettings.quiet.enable")} checked={quiet} onChange={setQuiet} />
           {quiet ? (
             <div className="grid gap-4 md:grid-cols-3">
-              <TextField label={t("notificationSettings.quiet.from")} type="time" value={from} onChange={(e) => setFrom(e.target.value)} clearable={false} />
-              <TextField label={t("notificationSettings.quiet.to")} type="time" value={to} onChange={(e) => setTo(e.target.value)} clearable={false} />
-              <SelectField label={t("notificationSettings.quiet.timezone")} value={zone} onValueChange={setZone} options={zones.map((z) => ({ value: z, label: z }))} />
+              <div className="flex min-w-0 flex-col gap-2">
+                <Label htmlFor="quiet-from">{t("notificationSettings.quiet.from")}</Label>
+                <TimePicker id="quiet-from" aria-label={t("notificationSettings.quiet.from")} className="w-full" value={from} onChange={setFrom} clearable={false} locale={i18n.resolvedLanguage} />
+              </div>
+              <div className="flex min-w-0 flex-col gap-2">
+                <Label htmlFor="quiet-to">{t("notificationSettings.quiet.to")}</Label>
+                <TimePicker id="quiet-to" aria-label={t("notificationSettings.quiet.to")} className="w-full" value={to} onChange={setTo} clearable={false} locale={i18n.resolvedLanguage} />
+              </div>
+              <div className="min-w-0">
+                <SelectField label={t("notificationSettings.quiet.timezone")} value={zone} onValueChange={setZone} options={zones.map((z) => ({ value: z, label: z }))} />
+              </div>
             </div>
           ) : null}
+          <ErrorAlert error={a.error} />
+          <DoneAlert watch={a.doneId}>{a.done}</DoneAlert>
+          <div className="flex justify-end">
+            <Button busy={a.busy} onClick={() => void save()}>
+              {t("common.save")}
+            </Button>
+          </div>
         </CardContent>
       </Card>
-
-      <ErrorAlert error={a.error} />
-      <DoneAlert watch={a.doneId}>{a.done}</DoneAlert>
-      <div className="flex justify-end">
-        <Button busy={a.busy} onClick={() => void save()}>
-          {t("common.save")}
-        </Button>
-      </div>
     </div>
   );
 }
@@ -337,8 +350,6 @@ export function Notifications() {
   const { t } = useTranslation();
   const { client } = useAuth();
   const prefs = useLoad(() => client.api<Preferences>("GET", PREFS), [client]);
-  // the save notice lives here: the form below is remounted when the saved values arrive and would take it along
-  const save = useAction();
   const d = prefs.data;
   return (
     <>
@@ -347,8 +358,8 @@ export function Notifications() {
         <ErrorAlert error={prefs.error} />
       ) : d ? (
         <div className="mt-4 flex flex-col gap-4">
-          {/* the form keeps its own state: it is remounted when the saved values arrive */}
-          <Form key={JSON.stringify([d.categories, d.quietHours])} prefs={d} reload={prefs.reload} a={save} />
+          {/* the form keeps what it stored: it is remounted only when the other cards reload the preferences */}
+          <Form key={JSON.stringify([d.categories, d.quietHours])} prefs={d} />
           {d.telegram?.available ? <TelegramCard linked={d.telegram.linked === true} reload={prefs.reload} /> : null}
           {d.push?.available && d.push.publicKey && pushSupported() ? <PushCard publicKey={d.push.publicKey} endpoints={d.push.endpoints ?? []} reload={prefs.reload} /> : null}
         </div>

@@ -17,3 +17,13 @@ describe("SwitchRow", () => {
     expect((screen.getByRole("switch", { name: "English" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("SwitchRow status", () => {
+  it("announces the state and shows the error of the last save", () => {
+    const { rerender } = render(<SwitchRow label="Export" checked onChange={() => undefined} status="saved" />);
+    expect(screen.getByRole("status").textContent).toBe("Saved");
+    rerender(<SwitchRow label="Export" checked onChange={() => undefined} error={new Error("nope")} />);
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(screen.getByText("nope")).toBeTruthy();
+  });
+});

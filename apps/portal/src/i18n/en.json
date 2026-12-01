@@ -1,5 +1,7 @@
 {
   "common": {
+    "autoSaving": "Saving…",
+    "autoSaved": "Saved",
     "loading": "Loading...",
     "signingIn": "Signing in...",
     "signingOut": "Signing out...",
@@ -94,7 +96,9 @@
         "searchCategories": "Search categories",
         "noCategoryMatch": "No category matches.",
         "noAccount": "You have no account to add to yet. Open Money to create one."
-      }
+      },
+      "show": "Show amount",
+      "hide": "Hide amount"
     },
     "dict": {
       "new": "New",
@@ -361,6 +365,7 @@
       "admin": "Administration",
       "bvchain": "Attendance",
       "finance": "Money",
+      "workspace": "Workspace",
       "system": "System"
     },
     "channel": {

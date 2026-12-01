@@ -7,7 +7,7 @@ import { ThemeProvider } from "../theme/ThemeProvider";
 import { AppShell } from "../shell/AppShell";
 import { BottomNav } from "../shell/BottomNav";
 import type { ShellLabels, ShellLinkProps } from "../shell/types";
-import { MoneyField } from "./money-field";
+import { MoneyField, MoneyKeyboardProvider } from "./money-field";
 import { MonthStepper, shiftMonth } from "./month-stepper";
 import { ResponsiveDialog } from "./responsive-dialog";
 import { WorkspaceSwitcher } from "./workspace-switcher";
@@ -56,11 +56,11 @@ describe("MonthStepper", () => {
   });
 });
 
-function Money({ currency = "VND", shorthand = true }: { currency?: string; shorthand?: boolean }) {
+function Money({ currency = "VND", shorthand = true, keyboard }: { currency?: string; shorthand?: boolean; keyboard?: "numeric" | "text" }) {
   const [v, setV] = useState<number | null>(null);
   return (
     <>
-      <MoneyField label="Amount" value={v} onValueChange={setV} currency={currency} shorthand={shorthand} locale="en" />
+      <MoneyField label="Amount" value={v} onValueChange={setV} currency={currency} shorthand={shorthand} keyboard={keyboard} locale="en" />
       <output data-testid="minor">{v === null ? "null" : v}</output>
     </>
   );
@@ -84,6 +84,26 @@ describe("MoneyField", () => {
     await user.type(input, "12.5");
     expect(screen.getByTestId("minor").textContent).toBe("1250");
     expect(input.inputMode).toBe("decimal");
+  });
+  it("takes the keyboard of the context, and a field can override it", () => {
+    const { rerender } = render(
+      <MoneyKeyboardProvider value="text">
+        <Money />
+      </MoneyKeyboardProvider>,
+    );
+    expect((screen.getByLabelText("Amount") as HTMLInputElement).inputMode).toBe("text");
+    rerender(
+      <MoneyKeyboardProvider value="text">
+        <Money currency="USD" />
+      </MoneyKeyboardProvider>,
+    );
+    expect((screen.getByLabelText("Amount") as HTMLInputElement).inputMode).toBe("text");
+    rerender(
+      <MoneyKeyboardProvider value="text">
+        <Money keyboard="numeric" />
+      </MoneyKeyboardProvider>,
+    );
+    expect((screen.getByLabelText("Amount") as HTMLInputElement).inputMode).toBe("numeric");
   });
   it("says so when the text is not an amount, and empties to null", async () => {
     render(<Money />);

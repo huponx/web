@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { useExitGhost } from "../lib/exit-ghost";
+import { openFocus, PhoneFocusGuard } from "../lib/open-focus";
 import { useUiMessages } from "./messages";
 
 export interface ResponsiveDialogProps {
@@ -28,6 +29,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, class
         <DialogPrimitive.Overlay ref={ghost} className="fixed inset-0 z-50 bg-black/50 duration-200 motion-reduce:animate-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <DialogPrimitive.Content
           ref={ghost}
+          onOpenAutoFocus={openFocus}
           aria-describedby={description ? undefined : undefined}
           className={cn(
             "fixed z-50 flex max-h-[92dvh] flex-col overflow-hidden border bg-popover text-popover-foreground shadow-lg outline-none duration-200 motion-reduce:animate-none",
@@ -44,6 +46,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, class
             <DialogPrimitive.Title className="text-lg leading-none font-semibold">{title}</DialogPrimitive.Title>
             {description ? <DialogPrimitive.Description className="text-sm text-muted-foreground">{description}</DialogPrimitive.Description> : null}
           </div>
+          <PhoneFocusGuard />
           <div className="dialog-body flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-1 pb-(--dlg-pb)">{children}</div>
           <DialogPrimitive.Close className="absolute top-3 right-3 rounded-md p-2.5 opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&_svg]:size-4">
             <X aria-hidden="true" />

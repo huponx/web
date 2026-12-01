@@ -1,4 +1,4 @@
-import { formatDate, Actions, StatCard, StatGrid, Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, ErrorAlert, LoadMore, Loading, MoneyField, MonthStepper, PageTitle, ResponsiveDialog, SelectField, SwitchRow, Tabs, TabsContent, TabsList, TabsTrigger, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, useConfirm, useLoad, usePaged, Amount } from "@huponx/ui-kit";
+import { formatDate, Actions, StatCard, StatGrid, Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, ErrorAlert, LoadMore, Loading, MoneyField, MonthStepper, PageTitle, ResponsiveDialog, SelectField, SwitchRow, Tabs, TabsContent, TabsList, TabsTrigger, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, useConfirm, useLoad, usePaged, Amount, FitText } from "@huponx/ui-kit";
 import { useWorkspace } from "@huponx/workspace-client";
 import { Archive, ArrowRightLeft, Pencil, Scale, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -6,9 +6,10 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AccessGrants, grantList } from "../components/AccessGrants";
 import type { GrantLevel } from "../components/AccessGrants";
+import { InstallmentsCard } from "../components/InstallmentsCard";
 import { useFinanceContext } from "../context";
-import { newKey } from "../finance";
-import type { Account, Visibility } from "../finance";
+import { ACCOUNT_TYPES, newKey } from "../finance";
+import type { Account, AccountType, Visibility } from "../finance";
 
 function AdjustDialog({ account, onClose }: { account: Account; onClose: () => void }) {
   const { t, i18n } = useTranslation();
@@ -49,9 +50,10 @@ function EditDialog({ account, onClose }: { account: Account; onClose: () => voi
   const act = useAction();
   const [name, setName] = useState(account.name);
   const [limit, setLimit] = useState<number | null>(account.creditLimit);
+  const [type, setType] = useState<AccountType>(account.type);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (await act.run(() => api.updateAccount(account.id, account.version, name.trim(), limit ?? 0))) {
+    if (await act.run(() => api.updateAccount(account.id, account.version, name.trim(), limit ?? 0, type !== account.type ? type : undefined))) {
       reload();
       onClose();
     }
@@ -61,7 +63,9 @@ function EditDialog({ account, onClose }: { account: Account; onClose: () => voi
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <ErrorAlert error={act.error} />
         <TextField label={t("accounts.name")} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
-        {account.type === "credit_card" ? <MoneyField label={t("accounts.limit")} value={limit} onValueChange={setLimit} currency={account.currency} shorthand locale={i18n.resolvedLanguage} /> : null}
+        <SelectField label={t("accounts.type")} value={type} onValueChange={(v) => setType(v as AccountType)} options={ACCOUNT_TYPES.map((x) => ({ value: x, label: t(`accounts.types.${x}`) }))} />
+        {(type === "credit_card") !== (account.type === "credit_card") ? <p className="text-xs text-muted-foreground">{t("accounts.typeChangeHint")}</p> : null}
+        {type === "credit_card" ? <MoneyField label={t("accounts.limit")} value={limit} onValueChange={setLimit} currency={account.currency} shorthand locale={i18n.resolvedLanguage} /> : null}
         <Actions>
           <Button type="submit" busy={act.busy} disabled={!name.trim()}>
             {t("common.save")}
@@ -265,7 +269,9 @@ export function AccountDetail() {
             <CardTitle className="text-sm font-medium text-muted-foreground">{a.liability ? (a.balance < 0 ? t("accounts.creditBalance") : t("accounts.amountOwed")) : t("accounts.balance")}</CardTitle>
           </CardHeader>
           <CardContent className="text-2xl font-semibold">
-            <Amount minor={Math.abs(a.balance)} currency={a.currency} kind={a.liability && a.balance < 0 ? "in" : undefined} />
+            <FitText>
+              <Amount minor={Math.abs(a.balance)} currency={a.currency} kind={a.liability && a.balance < 0 ? "in" : undefined} />
+            </FitText>
             {a.liability && a.balance < 0 ? <p className="text-xs font-normal text-muted-foreground">{t("accounts.creditBalanceHint")}</p> : null}
             {a.liability && a.creditLimit > 0 ? <p className="text-xs font-normal text-muted-foreground">{t("accounts.limitLine", { limit: money(a.creditLimit, a.currency), available: money(Math.max(0, a.creditLimit - a.balance), a.currency) })}</p> : null}
             {a.allocated > 0 ? (
@@ -281,7 +287,9 @@ export function AccountDetail() {
             <CardTitle className="text-sm font-medium text-muted-foreground">{t("accounts.openingBalance")}</CardTitle>
           </CardHeader>
           <CardContent className="text-xl font-semibold">
-            <Amount minor={a.opening} currency={a.currency} />
+            <FitText>
+<Amount minor={a.opening} currency={a.currency} />
+            </FitText>
           </CardContent>
         </Card>
         <Card>
@@ -329,6 +337,7 @@ export function AccountDetail() {
           </>
         ) : null}
       </Actions>
+      {a.type === "credit_card" ? <InstallmentsCard account={a} /> : null}
       <Tabs defaultValue="summary">
         <TabsList>
           <TabsTrigger value="summary">{t("accounts.summary")}</TabsTrigger>

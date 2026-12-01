@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { FitText } from "./fit-text";
 import { Card, CardContent } from "./ui/card";
 
 /** A figure with its name over it. Compact on a phone (small padding and text), roomier from `sm` up. */
@@ -8,7 +9,9 @@ export function StatCard({ label, children, className }: { label: ReactNode; chi
     <Card className={cn("gap-0.5 py-3 sm:gap-1.5 sm:py-5", className)}>
       <CardContent className="px-4 sm:px-5">
         <div className="text-xs text-muted-foreground sm:text-sm">{label}</div>
-        <div className="text-base font-semibold sm:text-xl">{children}</div>
+        <div className="text-base font-semibold sm:text-xl">
+          <FitText>{children}</FitText>
+        </div>
       </CardContent>
     </Card>
   );
@@ -49,7 +52,11 @@ export function StatGroup({ items, columns = 3, className }: { items: StatGroupI
           className="ui-glass grid grid-cols-[1fr_auto] items-center gap-x-3 py-2.5 text-card-foreground max-sm:backdrop-blur-none! sm:grid-cols-1 sm:content-start sm:items-start sm:gap-y-1.5 sm:rounded-xl sm:border sm:bg-card sm:px-5 sm:py-5 sm:shadow-(--shadow-card)"
         >
           <div className="col-start-1 row-start-1 text-sm text-muted-foreground">{i.label}</div>
-          <div className="col-start-2 row-span-2 row-start-1 text-base font-semibold sm:col-start-1 sm:row-span-1 sm:row-start-2 sm:text-xl">{i.value}</div>
+          <div className="col-start-2 row-span-2 row-start-1 min-w-0 justify-self-end text-base font-semibold max-sm:max-w-[65vw] sm:col-start-1 sm:row-span-1 sm:row-start-2 sm:justify-self-stretch sm:text-xl">
+            <FitText align="right" className="sm:text-left sm:[&>span]:origin-left">
+              {i.value}
+            </FitText>
+          </div>
           {i.note ? <div className="col-start-1 row-start-2 text-xs text-muted-foreground sm:row-start-3">{i.note}</div> : null}
         </div>
       ))}

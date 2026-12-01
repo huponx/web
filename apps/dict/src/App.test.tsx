@@ -1007,19 +1007,43 @@ describe("dictionary settings", () => {
     await u.clear(max);
     await u.type(max, "5");
     await u.type(screen.getByLabelText("Default deck name"), "Mine");
-    await u.click(screen.getByRole("button", { name: "Save settings" }));
+    await u.click(screen.getByRole("button", { name: "Save lookup and export" }));
     await waitFor(() =>
       expect(calls.find((c) => c.method === "PUT")?.body).toEqual({
-        user: {
-          ...user,
-          // the dictionary the administrator turned off is not the user's to switch
-          dictionaries: { english: true },
-          deckName: "Mine",
-          maxLookupWords: 5,
-        },
+        // only the fields of the panel are sent, on top of what is saved
+        user: { ...user, deckName: "Mine", maxLookupWords: 5 },
       }),
     );
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    // the dictionary panel has no Save: the one the administrator turned off is not the user's to switch
+    expect(screen.queryByRole("button", { name: "Save dictionaries" })).toBeNull();
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
+  });
+
+  it("saves a dictionary switch at once, without the unsaved edits of another panel", async () => {
+    const calls = setup(["dictionary:word:read"], withSettings({}, {}));
+    const u = userEvent.setup();
+    await u.click(await screen.findByTestId("nav-settings"));
+    await u.type(await screen.findByLabelText("Default deck name"), "Draft");
+    await u.click(screen.getByRole("switch", { name: "English - Vietnamese" }));
+    await waitFor(() => expect(calls.find((c) => c.method === "PUT")).toBeTruthy());
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ user: { ...user, dictionaries: { english: true, "english-vietnamese": false } } });
+    expect(screen.getByRole("switch", { name: "English - Vietnamese" }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("puts a switch back and shows the error when the save fails", async () => {
+    // a rejected call: the fetch of the mock fails for the save only
+    setup(["dictionary:word:read"], withSettings({}, {}, (c) => {
+      if (c.method === "PUT") throw new Error("down");
+      return undefined;
+    }));
+    const u = userEvent.setup();
+    await u.click(await screen.findByTestId("nav-settings"));
+    const sw = await screen.findByRole("switch", { name: "New deck on every export" });
+    await u.click(sw);
+    await waitFor(() => expect(screen.getAllByRole("alert").length).toBeGreaterThan(0));
+    expect(screen.getByRole("switch", { name: "New deck on every export" }).getAttribute("aria-checked")).toBe("false");
   });
 
   it("saves the choice of a new Anki deck on every export", async () => {
@@ -1031,7 +1055,6 @@ describe("dictionary settings", () => {
     });
     expect(sw.getAttribute("aria-checked")).toBe("false"); // off: importing again updates the cards
     await u.click(sw);
-    await u.click(screen.getByRole("button", { name: "Save settings" }));
     await waitFor(() =>
       expect(calls.find((c) => c.method === "PUT")?.body).toEqual({
         user: { ...user, freshDeck: true },
@@ -1040,25 +1063,22 @@ describe("dictionary settings", () => {
   });
 
   it("keeps the default on a dictionary that is on and needs one dictionary", async () => {
-    setup(["dictionary:word:read"], withSettings({}, {}));
+    // the service answers a save with the settings as stored
+    setup(["dictionary:word:read"], withSettings({}, {}, (c) => (c.method === "PUT" ? { body: { user: (c.body as { user: unknown }).user, system } } : undefined)));
     const u = userEvent.setup();
     await u.click(await screen.findByTestId("nav-settings"));
     await u.click(await screen.findByRole("switch", { name: "English" }));
     // English is off now, so the default moved to English - Vietnamese
-    expect(
-      screen
-        .getByRole("radio", { name: "English - Vietnamese" })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
-    await u.click(screen.getByRole("switch", { name: "English - Vietnamese" }));
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("radio", { name: "English - Vietnamese" })
+          .getAttribute("aria-checked"),
+      ).toBe("true"),
+    );
+    // the last one cannot be switched off
     expect(screen.getByText("Keep at least one dictionary on.")).toBeTruthy();
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Save settings",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+    expect((screen.getByRole("switch", { name: "English - Vietnamese" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("saves every shown entry with Save all", async () => {
@@ -1340,7 +1360,7 @@ describe("remove saved words after export", () => {
         name: "Remove saved words after export",
       }),
     );
-    await u.click(screen.getByRole("button", { name: "Save settings" }));
+    await u.click(screen.getByRole("button", { name: "Save lookup and export" }));
     await waitFor(() =>
       expect(calls.find((c) => c.method === "PUT")?.body).toEqual({
         user: { ...user, removeAfterExport: false },
@@ -2778,7 +2798,7 @@ describe("review", () => {
     expect(field.value).toBe("5");
     await u.clear(field);
     await u.type(field, "0");
-    await u.click(screen.getByRole("button", { name: "Save settings" }));
+    await u.click(screen.getByRole("button", { name: "Save review settings" }));
     await waitFor(() =>
       expect(
         (
@@ -2793,7 +2813,7 @@ describe("review", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "Save settings",
+          name: "Save review settings",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -2831,7 +2851,7 @@ describe("review", () => {
     expect(field.value).toBe("300");
     await u.clear(field);
     await u.type(field, "0");
-    await u.click(screen.getByRole("button", { name: "Save settings" }));
+    await u.click(screen.getByRole("button", { name: "Save review settings" }));
     await waitFor(() => {
       const sent = (
         calls.find((c) => c.method === "PUT")?.body as {
@@ -2846,7 +2866,7 @@ describe("review", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "Save settings",
+          name: "Save review settings",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -2854,7 +2874,7 @@ describe("review", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "Save settings",
+          name: "Save review settings",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -3798,7 +3818,7 @@ describe("review algorithm in the settings", () => {
     expect(field.value).toBe("90");
     await u.clear(field);
     await u.type(field, "85");
-    await u.click(screen.getByRole("button", { name: "Save settings" }));
+    await u.click(screen.getByRole("button", { name: "Save review settings" }));
     await waitFor(() => {
       const sent = calls.find((c) => c.method === "PUT")?.body as {
         user: { reviewAlgorithm: string; desiredRetention: number };
@@ -3817,7 +3837,7 @@ describe("review algorithm in the settings", () => {
     expect(
       (
         screen.getByRole("button", {
-          name: "Save settings",
+          name: "Save review settings",
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
@@ -4202,7 +4222,6 @@ describe("dictionary registry and groups", () => {
     const x = screen.getByTestId("group-x");
     expect(within(x).getByRole("heading", { name: "x" })).toBeTruthy();
     await u.click(within(x).getByRole("switch", { name: "test-x" }));
-    await u.click(screen.getByRole("button", { name: "Save settings" }));
     await waitFor(() => expect(calls.find((c) => c.method === "PUT")).toBeTruthy());
     const put = calls.find((c) => c.method === "PUT")?.body as { user: { dictionaries: Record<string, boolean> } };
     expect(put.user.dictionaries).toEqual({ english: true, "english-vietnamese": true, "test-x": false });

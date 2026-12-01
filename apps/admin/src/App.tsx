@@ -91,6 +91,8 @@ export function App() {
     invalidEmail: t("common.invalidEmail"),
     invalidFormat: t("common.invalidFormat"),
     clearField: (label: string) => t("common.clearField", { label }),
+    saving: t("common.autoSaving"),
+    saved: t("common.autoSaved"),
     empty: t("common.empty"),
     close: t("common.close"),
     loadMore: t("common.loadMore"),

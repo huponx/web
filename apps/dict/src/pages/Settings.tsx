@@ -1,4 +1,4 @@
-import { Alert, AutoAlert, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Collapse, ErrorAlert, Input, Label, Loading, PageTitle, Progress, SwitchRow, ToggleGroup, ToggleGroupItem } from "@huponx/ui-kit";
+import { Alert, AutoAlert, AutoSaveSwitchRow, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Collapse, ErrorAlert, Input, Label, Loading, PageTitle, Progress, ToggleGroup, ToggleGroupItem } from "@huponx/ui-kit";
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -78,23 +78,25 @@ function DictionaryRow({
   label,
   hint,
   checked,
-  onChange,
+  onSave,
   offByAdmin,
+  disabled,
 }: {
   label: string;
   hint?: string;
   checked: boolean;
-  onChange: (v: boolean) => void;
+  onSave: (v: boolean) => Promise<unknown>;
   offByAdmin: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   return (
-    <SwitchRow
+    <AutoSaveSwitchRow
       label={label}
       hint={hint}
       checked={checked && !offByAdmin}
-      onChange={onChange}
-      disabled={offByAdmin}
+      onSave={onSave}
+      disabled={offByAdmin || disabled}
       extra={
         offByAdmin ? (
           <span className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-md bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-ink">
@@ -193,7 +195,45 @@ function FsrsParameters() {
   );
 }
 
-/** The own preferences: which dictionaries to use, which one starts, the deck name and the words per lookup. */
+/** The state of the save of one panel: each panel stores its own part and shows its own result. */
+function usePanelSave() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const [done, setDone] = useState<{ at: number }>();
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await fn();
+      setError(undefined);
+      setDone({ at: Date.now() });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, error, done, run };
+}
+
+/** The result of the save of a panel and its Save button (the accessible name says which panel). */
+function PanelSave({ save, valid, label }: { save: ReturnType<typeof usePanelSave>; valid: boolean; label: string }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <ErrorAlert error={save.error} />
+      <AutoAlert variant="success" watch={save.done}>
+        {save.done ? t("settings.saved") : undefined}
+      </AutoAlert>
+      <div className="flex justify-end">
+        <Button type="submit" busy={save.busy} disabled={!valid} aria-label={label}>
+          {t("settings.savePanel")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** The own preferences: the switches store at once; the typed fields of a panel have its Save. */
 export function SettingsForm() {
   const { t } = useTranslation();
   const { settings, save } = useSettings();
@@ -205,18 +245,19 @@ export function SettingsForm() {
   const [newPerDay, setNewPerDay] = useState(String(user.reviewNewPerDay));
   const [maxPerDay, setMaxPerDay] = useState(String(user.reviewMaxPerDay));
   const [retention, setRetention] = useState(String(user.desiredRetention));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>();
-  const [done, setDone] = useState<{ at: number }>();
+  const defaultSave = usePanelSave();
+  const lookupSave = usePanelSave();
+  const reviewSave = usePanelSave();
 
   const dictionaries = registry.flatMap((g) => g.dictionaries);
   const offByAdmin = (id: string) => !dictionaryOn(system.dictionaries, id);
+  // the stored state: a switch changes it at once, so the panel has no draft of its own
   const on = (id: string) =>
-    dictionaryOn(draft.dictionaries, id) && !offByAdmin(id);
+    dictionaryOn(user.dictionaries, id) && !offByAdmin(id);
   const enabled = dictionaries.filter((d) => on(d.id));
   // the default is shown as the one that is on: an empty one stands for the first
   const defaultId = (
-    enabled.find((d) => d.id === draft.defaultDictionary) ?? enabled[0]
+    enabled.find((d) => d.id === user.defaultDictionary) ?? enabled[0]
   )?.id;
   const n = Number(words);
   const wordsOk = Number.isInteger(n) && n >= 1 && n <= MAX_LOOKUP_WORDS;
@@ -240,56 +281,35 @@ export function SettingsForm() {
     retentionN <= MAX_DESIRED_RETENTION;
   const fsrs = draft.reviewAlgorithm === "fsrs";
   // the retention only matters (and is only checked) while FSRS is chosen
-  const valid =
-    enabled.length > 0 &&
-    wordsOk &&
-    perDayOk &&
-    maxPerDayOk &&
-    (!fsrs || retentionOk);
+  const lookupValid = wordsOk;
+  const reviewValid = perDayOk && maxPerDayOk && (!fsrs || retentionOk);
 
+  // a switch stores the saved state plus its own change; the default has to be one that is on
   function toggle(id: string, v: boolean) {
-    setDraft((cur) => {
-      const next = { ...cur, dictionaries: { ...cur.dictionaries, [id]: v } };
-      // the default has to be one that is on
-      const stillOn = (x: string) =>
-        dictionaryOn(next.dictionaries, x) && !offByAdmin(x);
-      if (next.defaultDictionary && !stillOn(next.defaultDictionary))
-        next.defaultDictionary =
-          dictionaries.find((d) => stillOn(d.id))?.id ?? "";
-      return next;
-    });
+    const next = { ...user, dictionaries: { ...user.dictionaries, [id]: v } };
+    const stillOn = (x: string) => dictionaryOn(next.dictionaries, x) && !offByAdmin(x);
+    if (next.defaultDictionary && !stillOn(next.defaultDictionary)) next.defaultDictionary = dictionaries.find((d) => stillOn(d.id))?.id ?? "";
+    return save(next);
   }
 
-  async function submit(ev: FormEvent) {
+  // each panel stores only its own fields, on top of what is saved (an edit in another panel is not sent)
+  const submit = (panel: ReturnType<typeof usePanelSave>, part: () => Partial<UserSettings>) => (ev: FormEvent) => {
     ev.preventDefault();
-    setBusy(true);
-    try {
-      await save({
-        ...draft,
-        // only the dictionaries the administrator left on are the user's to switch
-        dictionaries: Object.fromEntries(
-          dictionaries
-            .filter((d) => !offByAdmin(d.id))
-            .map((d) => [d.id, dictionaryOn(draft.dictionaries, d.id)]),
-        ),
-        defaultDictionary: draft.defaultDictionary && defaultId ? defaultId : "",
-        deckName: draft.deckName.trim(),
-        maxLookupWords: n,
-        reviewNewPerDay: perDay,
-        reviewMaxPerDay: maxPerDayN,
-        desiredRetention: retentionOk ? retentionN : draft.desiredRetention,
-      });
-      setError(undefined);
-      setDone({ at: Date.now() });
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
+    void panel.run(() => save({ ...user, ...part() }));
+  };
+  const saveLookup = submit(lookupSave, () => ({
+    maxLookupWords: n,
+    deckName: draft.deckName.trim(),
+  }));
+  const saveReview = submit(reviewSave, () => ({
+    reviewNewPerDay: perDay,
+    reviewMaxPerDay: maxPerDayN,
+    reviewAlgorithm: draft.reviewAlgorithm,
+    desiredRetention: retentionOk ? retentionN : draft.desiredRetention,
+  }));
 
   return (
-    <form className="space-y-4" onSubmit={(ev) => void submit(ev)}>
+    <div className="space-y-4">
       <Card>
         <CardHeader>
           <CardTitle>{t("settings.dictionaries")}</CardTitle>
@@ -305,14 +325,15 @@ export function SettingsForm() {
                 <DictionaryRow
                   key={d.id}
                   label={dictionaryLabel(t, d.id)}
-                  checked={dictionaryOn(draft.dictionaries, d.id)}
-                  onChange={(v) => toggle(d.id, v)}
+                  checked={dictionaryOn(user.dictionaries, d.id)}
+                  onSave={(v) => toggle(d.id, v)}
                   offByAdmin={offByAdmin(d.id)}
+                  disabled={enabled.length === 1 && on(d.id)}
                 />
               ))}
             </div>
           ))}
-          {enabled.length === 0 ? (
+          {enabled.length <= 1 ? (
             <p className="text-sm text-destructive">{t("settings.oneOn")}</p>
           ) : null}
           <div className="space-y-2">
@@ -322,10 +343,8 @@ export function SettingsForm() {
                 type="single"
                 aria-labelledby="default-dictionary"
                 value={defaultId ?? ""}
-                onValueChange={(v) =>
-                  v &&
-                  setDraft((cur) => ({ ...cur, defaultDictionary: v }))
-                }
+                disabled={defaultSave.busy}
+                onValueChange={(v) => v && void defaultSave.run(() => save({ ...user, defaultDictionary: v }))}
               >
                 {enabled.map((d) => (
                   <ToggleGroupItem
@@ -339,8 +358,10 @@ export function SettingsForm() {
               </ToggleGroup>
             </div>
           </div>
+          <ErrorAlert error={defaultSave.error} />
         </CardContent>
       </Card>
+      <form onSubmit={saveLookup}>
       <Card>
         <CardHeader>
           <CardTitle>{t("settings.lookupAndExport")}</CardTitle>
@@ -382,22 +403,23 @@ export function SettingsForm() {
           <DictionaryRow
             label={t("settings.removeAfterExport")}
             hint={t("settings.removeAfterExportHint")}
-            checked={draft.removeAfterExport}
-            onChange={(v) =>
-              setDraft((cur) => ({ ...cur, removeAfterExport: v }))
-            }
+            checked={user.removeAfterExport}
+            onSave={(v) => save({ ...user, removeAfterExport: v })}
             offByAdmin={!system.removeAfterExport}
           />
           <DictionaryRow
             label={t("settings.freshDeck")}
             hint={t("settings.freshDeckHint")}
-            checked={draft.freshDeck}
-            onChange={(v) => setDraft((cur) => ({ ...cur, freshDeck: v }))}
+            checked={user.freshDeck}
+            onSave={(v) => save({ ...user, freshDeck: v })}
             offByAdmin={false}
           />
+          <PanelSave save={lookupSave} valid={lookupValid} label={t("settings.saveLookup")} />
         </CardContent>
       </Card>
+      </form>
       <StorageCard />
+      <form onSubmit={saveReview}>
       <Card>
         <CardHeader>
           <CardTitle>{t("settings.reviewTitle")}</CardTitle>
@@ -498,18 +520,11 @@ export function SettingsForm() {
               <FsrsParameters />
             </>
           ) : null}
+          <PanelSave save={reviewSave} valid={reviewValid} label={t("settings.saveReview")} />
         </CardContent>
       </Card>
-      <ErrorAlert error={error} />
-      <AutoAlert variant="success" watch={done}>
-        {done ? t("settings.saved") : undefined}
-      </AutoAlert>
-      <div className="flex justify-end">
-        <Button type="submit" busy={busy} disabled={!valid}>
-          {t("settings.save")}
-        </Button>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }
 

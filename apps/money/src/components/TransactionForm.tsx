@@ -1,4 +1,4 @@
-import { Button, cn, DatePicker, ErrorAlert, MoneyField, SelectField, TextField, ToggleGroup, ToggleGroupItem, useAction } from "@huponx/ui-kit";
+import { Button, cn, DatePicker, ErrorAlert, MoneyField, SelectField, TextField, ToggleGroup, ToggleGroupItem, useAction, isPhone, InlineMessage } from "@huponx/ui-kit";
 import { Plus, Split as SplitIcon, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -25,6 +25,9 @@ export interface TransactionFormProps {
   onClose?: () => void;
 }
 
+/** What is wrong with the form and the field to write it under. */
+type Problem = { field: "amount" | "from" | "to" | "account" | "category" | "split"; message: string };
+
 /**
  * One form for every way in: amount first (shorthand 45k, 1.5tr), the category in one tap, the account that was used last,
  * today as the date. A split turns the category into rows that must add up to the amount. A transfer has two accounts and an
@@ -47,7 +50,9 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
   const [note, setNote] = useState("");
   const [paidBy, setPaidBy] = useState(quick.lastPayer || userId);
   const [fee, setFee] = useState<number | null>(null);
-  const [problem, setProblem] = useState("");
+  // a mistake of the form is written under the field it is about
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const at = (f: Problem["field"]) => (problem?.field === f ? problem.message : undefined);
   const amountBox = useRef<HTMLDivElement>(null);
   const attempt = useRef<{ hash: string; key: string }>();
 
@@ -56,9 +61,13 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
   useEffect(() => {
     if (!accounts.some((a) => a.id === accountId)) setAccountId(accounts[0]?.id ?? "");
   }, [accounts, accountId]);
+  // the sheet opens on the amount on a computer; on a phone the user chooses the field (the keyboard would cover the sheet)
   useEffect(() => {
-    if (compact) amountBox.current?.querySelector("input")?.focus();
+    if (compact && !isPhone()) amountBox.current?.querySelector("input")?.focus();
   }, [compact]);
+
+  // changing what the mistake is about takes the message away
+  useEffect(() => setProblem(null), [kind, amount, categoryId, accountId, toId, rows]);
 
   const cats = kind === "income" ? quick.income : quick.expense;
   const acct = accounts.find((a) => a.id === accountId);
@@ -82,27 +91,29 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
     setFee(null);
     setCategoryId("");
     stopSplit();
-    setProblem("");
+    setProblem(null);
   }
 
-  function build(): { run: () => Promise<Transaction>; hash: string; undo: (id: string) => Promise<unknown> } | string {
-    if (amount === null || amount <= 0) return t("form.amountRequired");
+  function build(): { run: () => Promise<Transaction>; hash: string; undo: (id: string) => Promise<unknown> } | Problem {
+    const no = (field: Problem["field"], message: string): Problem => ({ field, message });
+    if (amount === null || amount <= 0) return no("amount", t("form.amountRequired"));
     if (kind === "transfer") {
-      if (!accountId || !toId) return t("form.chooseAccounts");
-      if (accountId === toId) return t("form.sameAccount");
+      if (!accountId) return no("from", t("form.chooseAccounts"));
+      if (!toId) return no("to", t("form.chooseAccounts"));
+      if (accountId === toId) return no("to", t("form.sameAccount"));
       const f = fee ?? 0;
       const body = { from: accountId, to: toId, amount, date, note, paidBy: family ? paidBy : undefined, fee: f };
       return { hash: JSON.stringify(["transfer", body]), run: () => api.createTransfer({ key: attempt.current!.key, ...body }), undo: (id) => api.deleteTransfer(id) };
     }
-    if (!accountId) return t("form.chooseAccount");
+    if (!accountId) return no("account", t("form.chooseAccount"));
     let splits: Split[];
     if (splitting) {
-      if (rows.some((r) => !r.categoryId || !r.amount || r.amount <= 0)) return t("form.splitRows");
-      if (new Set(rows.map((r) => r.categoryId)).size !== rows.length) return t("form.splitDuplicate");
-      if (remaining !== 0) return t("form.splitRemaining");
+      if (rows.some((r) => !r.categoryId || !r.amount || r.amount <= 0)) return no("split", t("form.splitRows"));
+      if (new Set(rows.map((r) => r.categoryId)).size !== rows.length) return no("split", t("form.splitDuplicate"));
+      if (remaining !== 0) return no("split", t("form.splitRemaining"));
       splits = rows.map((r) => ({ categoryId: r.categoryId, amount: r.amount ?? 0 }));
     } else {
-      if (!categoryId) return t("form.categoryRequired");
+      if (!categoryId) return no("category", t("form.categoryRequired"));
       splits = [{ categoryId, amount }];
     }
     const body = { type: kind, accountId, amount, date, note, paidBy: family ? paidBy : undefined, splits };
@@ -112,11 +123,11 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
   async function save(e: FormEvent | undefined, stay: boolean) {
     e?.preventDefault();
     const b = build();
-    if (typeof b === "string") {
+    if ("message" in b) {
       setProblem(b);
       return;
     }
-    setProblem("");
+    setProblem(null);
     // the same request keeps its key (a retry after a timeout writes once); another request takes a new one
     if (attempt.current?.hash !== b.hash) attempt.current = { hash: b.hash, key: newKey() };
     const tx = await act.run(b.run);
@@ -145,7 +156,7 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
       </ToggleGroup>
 
       <div ref={amountBox}>
-        <MoneyField label={t("form.amount")} value={amount} onValueChange={setAmount} currency={cur} shorthand locale={lang} invalidMessage={t("form.amountInvalid")} hint={t("form.amountHint")} />
+        <MoneyField label={t("form.amount")} value={amount} onValueChange={setAmount} currency={cur} shorthand locale={lang} invalidMessage={t("form.amountInvalid")} hint={t("form.amountHint")} error={at("amount")} />
       </div>
 
       {kind !== "transfer" ? (
@@ -162,6 +173,7 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
                   </Button>
                 </div>
               ))}
+              {at("split") ? <InlineMessage tone="error" size="sm">{at("split")}</InlineMessage> : null}
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Button type="button" variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, { categoryId: "", amount: null }])} disabled={rows.length >= 20}>
                   <Plus aria-hidden="true" />
@@ -181,6 +193,7 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
           ) : (
             <>
               <CategoryChips categories={cats} value={categoryId} onChange={setCategoryId} />
+              {at("category") ? <InlineMessage tone="error" size="sm">{at("category")}</InlineMessage> : null}
               {/* splitting is its own action, apart from choosing a category */}
               <Button type="button" variant="outline" size="sm" className="self-start" onClick={startSplit} disabled={cats.length < 2}>
                 <SplitIcon aria-hidden="true" />
@@ -193,12 +206,12 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
 
       {kind === "transfer" ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <SelectField label={t("form.from")} value={accountId} onValueChange={setAccountId} options={accountOptions} />
-          <SelectField label={t("form.to")} value={toId} onValueChange={setToId} options={toOptions} />
+          <SelectField label={t("form.from")} value={accountId} onValueChange={setAccountId} options={accountOptions} error={at("from")} />
+          <SelectField label={t("form.to")} value={toId} onValueChange={setToId} options={toOptions} error={at("to")} />
           <MoneyField label={t("form.fee")} hint={t("form.feeHint")} value={fee} onValueChange={setFee} currency={cur} shorthand locale={lang} />
         </div>
       ) : (
-        <SelectField label={t("form.account")} value={accountId} onValueChange={setAccountId} options={accountOptions} />
+        <SelectField label={t("form.account")} value={accountId} onValueChange={setAccountId} options={accountOptions} error={at("account")} />
       )}
 
       <div className="flex flex-col gap-2">
@@ -227,11 +240,6 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
         <SelectField label={t("form.paidBy")} value={paidBy} onValueChange={setPaidBy} options={members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))} />
       ) : null}
 
-      {problem ? (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      ) : null}
       <ErrorAlert error={act.error} />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {another ? (

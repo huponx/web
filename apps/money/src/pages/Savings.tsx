@@ -147,6 +147,27 @@ function Analytics() {
           <p className="text-sm text-muted-foreground">{t("savings.analytics.rateHint")}</p>
         </CardHeader>
         <CardContent>
+          {/* a phone: one row for each month (no sideways scroll); from sm up the table */}
+          <ul className="flex flex-col divide-y sm:hidden" data-testid="monthly-list">
+            {r.months.length === 0 ? <li className="py-4 text-center text-sm text-muted-foreground">{t("savings.analytics.noData")}</li> : null}
+            {r.months.map((m) => (
+              <li key={m.month} className="flex items-start justify-between gap-3 py-2.5">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-sm font-medium">{monthLabel(m.month)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("savings.analytics.contributed")} {money(m.contributed, r.currency)} · {t("savings.analytics.withdrawn")} {money(m.withdrawn, r.currency)}
+                  </span>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-0.5">
+                  <span className="text-sm font-semibold tabular-nums">{money(m.net, r.currency)}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("savings.analytics.rate")} {rate(m.net, m.income)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden sm:block">
           <DataTable
             empty={t("savings.analytics.noData")}
             rows={r.months}
@@ -160,6 +181,7 @@ function Analytics() {
               { header: t("savings.analytics.rate"), className: "text-right", cell: (m) => rate(m.net, m.income) },
             ]}
           />
+          </div>
         </CardContent>
       </Card>
     </div>

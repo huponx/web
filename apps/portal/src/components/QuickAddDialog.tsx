@@ -1,11 +1,10 @@
-import { Button, cn, ErrorAlert, formatMoney, MoneyField, ResponsiveDialog, SelectField, Skeleton, TextField, ToggleGroup, ToggleGroupItem, useAction } from "@huponx/ui-kit";
+import { Button, CategoryIcon, categoryName, cn, ErrorAlert, formatMoney, MoneyField, ResponsiveDialog, SelectField, Skeleton, TextField, ToggleGroup, ToggleGroupItem, useAction, InlineMessage } from "@huponx/ui-kit";
 import { Check, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useFinance } from "../api";
 import type { QuickAccount, QuickAdd, QuickCategory } from "../api";
-import { colourClasses, iconOf } from "../lib/categoryIcon";
 
 type Kind = "expense" | "income";
 
@@ -53,7 +52,7 @@ function CategoryPicker({ categories, value, label, onPick, onClose }: { categor
 }
 
 /** One tap on a chip for the few categories in use; "More" opens the whole list with a search. The chosen one is always visible. */
-function CategoryChips({ categories, value, onChange, label }: { categories: QuickCategory[]; value: string; onChange: (id: string) => void; label: (c: QuickCategory) => string }) {
+function CategoryChips({ categories, value, onChange, label, error }: { categories: QuickCategory[]; value: string; onChange: (id: string) => void; label: (c: QuickCategory) => string; error?: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const overflow = categories.length > CHIP_LIMIT;
@@ -67,7 +66,7 @@ function CategoryChips({ categories, value, onChange, label }: { categories: Qui
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("home.finance.quick.category")}>
         {visible.map((c) => (
           <button key={c.id} type="button" aria-pressed={value === c.id} onClick={() => onChange(value === c.id ? "" : c.id)} className={chip(value === c.id)}>
-            <CategoryIcon category={c} />
+            <CategoryIcon category={c} className={value === c.id ? "bg-primary-foreground" : undefined} />
             {label(c)}
           </button>
         ))}
@@ -78,18 +77,9 @@ function CategoryChips({ categories, value, onChange, label }: { categories: Qui
           </Button>
         ) : null}
       </div>
+      {error ? <InlineMessage tone="error" size="sm">{error}</InlineMessage> : null}
       {open ? <CategoryPicker categories={categories} value={value} label={label} onPick={onChange} onClose={() => setOpen(false)} /> : null}
     </div>
-  );
-}
-
-/** The icon of a category in a small tile tinted with its colour; decorative, the name is written beside it. */
-function CategoryIcon({ category }: { category: QuickCategory }) {
-  const Icon = iconOf(category);
-  return (
-    <span aria-hidden="true" className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded-md", colourClasses(category))}>
-      <Icon className="size-3.5" />
-    </span>
   );
 }
 
@@ -115,7 +105,9 @@ export function QuickAddDialog({ workspaceId, moreUrl, open, onOpenChange, onSav
   const [categoryId, setCategoryId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [note, setNote] = useState("");
-  const [problem, setProblem] = useState("");
+  // a mistake is written under the field it is about
+  const [problem, setProblem] = useState<{ field: "amount" | "account" | "category"; message: string } | null>(null);
+  const at = (f: "amount" | "account" | "category") => (problem?.field === f ? problem.message : undefined);
   // the same request keeps its key, so a retry after a timeout writes once
   const key = useRef(newKey());
 
@@ -143,20 +135,22 @@ export function QuickAddDialog({ workspaceId, moreUrl, open, onOpenChange, onSav
     if (accounts.length && !accounts.some((a) => a.id === accountId)) setAccountId(accounts[0]!.id);
   }, [accounts, accountId]);
   useEffect(() => setCategoryId(""), [kind]);
+  // changing what the mistake is about takes the message away
+  useEffect(() => setProblem(null), [kind, amount, categoryId, accountId]);
 
   const account = accounts.find((a) => a.id === accountId);
   const currency = account?.currency ?? data?.currency ?? "VND";
-  const label = (c: QuickCategory) => c.names[lang] || c.name;
+  const label = (c: QuickCategory) => categoryName({ names: c.names, systemKey: c.systemKey, defaultName: c.name }, lang);
   const balance = (a: QuickAccount) =>
     !a.liability ? formatMoney(a.balance, a.currency, lang) : t(a.balance < 0 ? "home.finance.quick.credit" : "home.finance.quick.owed", { amount: formatMoney(Math.abs(a.balance), a.currency, lang) });
   const categories = (kind === "income" ? data?.income : data?.expense) ?? [];
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (amount === null || amount <= 0) return setProblem(t("home.finance.quick.amountRequired"));
-    if (!accountId) return setProblem(t("home.finance.quick.accountRequired"));
-    if (!categoryId) return setProblem(t("home.finance.quick.categoryRequired"));
-    setProblem("");
+    if (amount === null || amount <= 0) return setProblem({ field: "amount", message: t("home.finance.quick.amountRequired") });
+    if (!accountId) return setProblem({ field: "account", message: t("home.finance.quick.accountRequired") });
+    if (!categoryId) return setProblem({ field: "category", message: t("home.finance.quick.categoryRequired") });
+    setProblem(null);
     const ok = await act.run(() => finance.createTransaction(workspaceId, { key: key.current, type: kind, accountId, amount, date: today(), note: note.trim(), categoryId }).then(() => true));
     if (!ok) return;
     key.current = newKey();
@@ -186,15 +180,10 @@ export function QuickAddDialog({ workspaceId, moreUrl, open, onOpenChange, onSav
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <MoneyField label={t("home.finance.quick.amount")} value={amount} onValueChange={setAmount} currency={currency} shorthand locale={lang} invalidMessage={t("home.finance.quick.amountInvalid")} />
-          <CategoryChips categories={categories} value={categoryId} onChange={setCategoryId} label={label} />
-          <SelectField label={t("home.finance.quick.account")} value={accountId} onValueChange={setAccountId} options={accounts.map((a) => ({ value: a.id, label: a.name, detail: balance(a) }))} />
+          <MoneyField label={t("home.finance.quick.amount")} value={amount} onValueChange={setAmount} currency={currency} shorthand locale={lang} invalidMessage={t("home.finance.quick.amountInvalid")} error={at("amount")} />
+          <CategoryChips categories={categories} value={categoryId} onChange={setCategoryId} label={label} error={at("category")} />
+          <SelectField label={t("home.finance.quick.account")} value={accountId} onValueChange={setAccountId} options={accounts.map((a) => ({ value: a.id, label: a.name, detail: balance(a) }))} error={at("account")} />
           <TextField label={t("home.finance.quick.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
-          {problem ? (
-            <p role="alert" className="text-sm text-destructive">
-              {problem}
-            </p>
-          ) : null}
           <ErrorAlert error={act.error} />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
             <Button asChild variant="outline">
