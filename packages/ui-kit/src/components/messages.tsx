@@ -13,6 +13,9 @@ export interface UiMessages {
   close: string;
   loadMore: string;
   none: string;
+  /** The state next to a switch that saves at once. */
+  saving: string;
+  saved: string;
   /** The text of an error of the gateway in the language of the app (see `translateApiError`); undefined: use its message. */
   apiError?: (e: unknown) => string | undefined;
   /** The date and time pickers. */
@@ -50,6 +53,8 @@ export const defaultMessages: UiMessages = {
   close: "Close",
   loadMore: "Load more",
   none: "None",
+  saving: "Saving…",
+  saved: "Saved",
   pickers: {
     select: "Select",
     selectDate: "Select date",

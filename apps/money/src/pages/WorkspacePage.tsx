@@ -13,7 +13,7 @@ export function WorkspacePage() {
   const { t } = useTranslation();
   const { client } = useAuth();
   const { workspace, userId } = useFinanceContext();
-  const { reload } = useWorkspace();
+  const { reload, workspaces, select } = useWorkspace();
   const api = useMemo(() => workspaceApi(client), [client]);
   const labels = useWorkspaceLabels();
   const go = useNavigate();
@@ -27,7 +27,14 @@ export function WorkspacePage() {
         labels={labels}
         onChanged={(what) => {
           reload();
-          if (what === "left" || what === "deleted") go("/");
+          if (what === "left" || what === "deleted") {
+            // the list is stale until reload lands, so go to the personal workspace directly instead of through Landing
+            const personal = workspaces.find((w) => w.kind === "personal");
+            if (personal) {
+              select(personal.id); // stores it as the last workspace; it keeps the section, which the next line replaces
+              go(`/w/${personal.id}/dashboard`);
+            } else go("/");
+          }
         }}
       />
     </>

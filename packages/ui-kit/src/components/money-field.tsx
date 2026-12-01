@@ -1,7 +1,19 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { formatAmount, parseMoney } from "../lib/money";
 import { TextField } from "./page-parts";
 import type { ComponentProps } from "react";
+
+/** The keyboard of an amount field: "numeric" has no letters; "text" also types the shorthand (45k, 1.5tr). */
+export type MoneyKeyboard = "numeric" | "text";
+
+const KeyboardContext = createContext<MoneyKeyboard>("numeric");
+
+/** Sets the keyboard of every MoneyField below it (a setting of the user). */
+export const MoneyKeyboardProvider = KeyboardContext.Provider;
+
+export function useMoneyKeyboard(): MoneyKeyboard {
+  return useContext(KeyboardContext);
+}
 
 export interface MoneyFieldProps extends Omit<ComponentProps<typeof TextField>, "value" | "onChange" | "type" | "inputMode"> {
   /** The amount in minor units; null: empty. */
@@ -14,13 +26,16 @@ export interface MoneyFieldProps extends Omit<ComponentProps<typeof TextField>, 
   locale?: string;
   /** The message when the text is not an amount. */
   invalidMessage?: string;
+  /** Overrides the keyboard of the context for this field. */
+  keyboard?: MoneyKeyboard;
 }
 
 /**
  * An amount: a numeric keypad on a phone, the currency as a suffix, the shorthand of the money app (45k, 1.5tr), the
  * grouping of the locale once the field is left. The value is an integer of minor units.
  */
-export function MoneyField({ value, onValueChange, currency, shorthand, locale, invalidMessage, error, onBlur, ...rest }: MoneyFieldProps) {
+export function MoneyField({ value, onValueChange, currency, shorthand, locale, invalidMessage, keyboard, error, onBlur, ...rest }: MoneyFieldProps) {
+  const contextKeyboard = useMoneyKeyboard();
   const show = (v: number | null) => (v === null ? "" : formatAmount(v, currency, locale));
   const [text, setText] = useState(show(value));
   const [bad, setBad] = useState(false);
@@ -46,7 +61,7 @@ export function MoneyField({ value, onValueChange, currency, shorthand, locale, 
     <TextField
       {...rest}
       type="text"
-      inputMode={currency && /^(VND|JPY|KRW)$/.test(currency) ? "numeric" : "decimal"}
+      inputMode={(keyboard ?? contextKeyboard) === "text" ? "text" : currency && /^(VND|JPY|KRW)$/.test(currency) ? "numeric" : "decimal"}
       autoComplete="off"
       value={text}
       placeholder={rest.placeholder ?? (shorthand ? `0 ${currency}` : currency)}

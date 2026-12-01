@@ -1,8 +1,7 @@
-import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, ErrorAlert, Loading, MoneyField, MonthStepper, Progress, progressTone, StickyBar, ResponsiveDialog, tone, useAction, useLoad } from "@huponx/ui-kit";
+import { Button, Card, CardContent, CardHeader, CardTitle, DataTable, ErrorAlert, Loading, MoneyField, MonthStepper, Progress, progressTone, StickyBar, ResponsiveDialog, tone, useAction, useLoad, CategoryIcon, FitText } from "@huponx/ui-kit";
 import { History } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CategoryIcon } from "../components/CategoryIcon";
 import { useFinanceContext } from "../context";
 import type { BudgetLine } from "../finance";
 
@@ -98,12 +97,15 @@ export function Budgets() {
               <span className="text-sm text-muted-foreground">{t("budgets.budget")}</span>
               <BudgetCell key={`ws-${month}-${d.workspace.budget}`} line={d.workspace} month={month} readOnly={past} onSaved={reload} />
             </div>
-            <div className="flex flex-col"><span className="text-sm text-muted-foreground">{t("budgets.spent")}</span><span className="text-lg font-semibold tabular-nums">{money(d.workspace.spent)}</span></div>
-            <div className="flex flex-col"><span className="text-sm text-muted-foreground">{t("budgets.remaining")}</span><span className={`text-lg font-semibold tabular-nums ${d.workspace.remaining < 0 ? "text-destructive" : ""}`}>{d.workspace.hasBudget ? money(d.workspace.remaining) : "—"}</span></div>
+            <div className="flex flex-col"><span className="text-sm text-muted-foreground">{t("budgets.spent")}</span><FitText className="text-lg font-semibold tabular-nums">{money(d.workspace.spent)}</FitText></div>
+            <div className="flex flex-col"><span className="text-sm text-muted-foreground">{t("budgets.remaining")}</span><FitText className={`text-lg font-semibold tabular-nums ${d.workspace.remaining < 0 ? "text-destructive" : ""}`}>{d.workspace.hasBudget ? money(d.workspace.remaining) : "—"}</FitText></div>
           </div>
           {d.workspace.hasBudget ? <Progress value={Math.min(100, pct)} tone={progressTone(pct)} aria-label={t("budgets.workspace")} className="h-2.5" /> : null}
           {d.workspace.hasBudget ? (
-            <p className="text-sm text-muted-foreground">{t("budgets.allocation", { allocated: money(d.allocated), total: money(d.workspace.budget), unallocated: money(d.unallocated) })}</p>
+            <div className="text-sm text-muted-foreground">
+              <p>{t("budgets.allocated", { amount: money(d.allocated), total: money(d.workspace.budget) })}</p>
+              <p>{t("budgets.unallocated", { amount: money(d.unallocated) })}</p>
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground">{t("budgets.noWorkspaceBudget")}</p>
           )}

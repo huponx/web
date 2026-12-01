@@ -189,7 +189,7 @@ export function WorkspaceSettings({ api, workspace, userId, labels, onChanged }:
         </>
       ) : null}
 
-      <Actions className="border-t pt-4">
+      <Actions className="flex-nowrap border-t pt-4 sm:flex-wrap [&>button]:min-w-0 [&>button]:flex-1 sm:[&>button]:flex-none">
         {workspace.role !== "owner" || workspace.memberCount <= 1 ? (
           <Button variant="outline" onClick={() => void leave()} busy={act.busy}>
             <LogOut aria-hidden="true" />

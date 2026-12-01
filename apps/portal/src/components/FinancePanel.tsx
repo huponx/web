@@ -1,8 +1,8 @@
-import { Button, Card, CardContent, Progress, progressTone, SelectField, Skeleton, formatMoney } from "@huponx/ui-kit";
+import { Button, Card, CardContent, Progress, progressTone, SelectField, Skeleton, formatMoney, FitText, MaskedValue, MoneyKeyboardProvider } from "@huponx/ui-kit";
 import { TriangleAlert, Wallet } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useFinance } from "../api";
+import { useFinance, useIdentity } from "../api";
 import type { FinanceSummary, FinanceWorkspace } from "../api";
 import { ICONS } from "../lib/apps";
 import { QuickAddDialog } from "./QuickAddDialog";
@@ -31,9 +31,12 @@ const remember = (id: string) => {
 export function FinancePanel({ app }: { app: PortalApp }) {
   const { t, i18n } = useTranslation();
   const finance = useFinance();
+  const identity = useIdentity();
   const [workspaces, setWorkspaces] = useState<FinanceWorkspace[]>([]);
   const [active, setActive] = useState<FinanceWorkspace>();
   const [summary, setSummary] = useState<FinanceSummary>();
+  const [hide, setHide] = useState(false);
+  const [keyboard, setKeyboard] = useState<"numeric" | "text">("numeric");
   const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState(false);
   const choice = useRef(remembered());
@@ -45,8 +48,11 @@ export function FinancePanel({ app }: { app: PortalApp }) {
       .then(async (list) => {
         const ws = list.find((w) => w.id === choice.current) ?? list[0];
         if (!ws) throw new Error("no workspace");
-        const s = await finance.summary(ws.id);
+        // the user may hide balances until tapped (a setting of Money, stored on the server); a failed read leaves them shown
+        const [s, settings] = await Promise.all([finance.summary(ws.id), identity.getMySettings("money").catch(() => ({}) as Record<string, unknown>)]);
         if (!live) return;
+        setHide(settings.hideBalances === true);
+        setKeyboard(settings.moneyKeyboard === "text" ? "text" : "numeric");
         setWorkspaces(list);
         setActive(ws);
         setSummary(s);
@@ -56,7 +62,7 @@ export function FinancePanel({ app }: { app: PortalApp }) {
     return () => {
       live = false;
     };
-  }, [finance]);
+  }, [finance, identity]);
 
   const stopRef = useRef<() => void>(() => undefined);
   useEffect(() => {
@@ -122,13 +128,17 @@ export function FinancePanel({ app }: { app: PortalApp }) {
               <div>
                 <p className="text-sm text-muted-foreground">{t("home.finance.netWorth")}</p>
                 <p className="text-2xl font-semibold tabular-nums" data-testid="finance-networth">
-                  {money(summary.netWorth)}
+                  <FitText>
+                    <MaskedValue masked={hide} showLabel={t("home.finance.show")} hideLabel={t("home.finance.hide")}>
+                      {money(summary.netWorth)}
+                    </MaskedValue>
+                  </FitText>
                 </p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">{t("home.finance.spent")}</p>
                 <p className="text-2xl font-semibold tabular-nums" data-testid="finance-spent">
-                  {money(summary.expense)}
+                  <FitText>{money(summary.expense)}</FitText>
                 </p>
                 {budget ? <p className="text-sm text-muted-foreground">{t("home.finance.ofBudget", { budget: money(budget.amount) })}</p> : null}
               </div>
@@ -143,7 +153,9 @@ export function FinancePanel({ app }: { app: PortalApp }) {
             <Button className="w-full" onClick={() => setAdding(true)}>
               {t("home.finance.add")}
             </Button>
-            <QuickAddDialog workspaceId={active.id} moreUrl={moreUrl} open={adding} onOpenChange={setAdding} onSaved={reload} />
+            <MoneyKeyboardProvider value={keyboard}>
+              <QuickAddDialog workspaceId={active.id} moreUrl={moreUrl} open={adding} onOpenChange={setAdding} onSaved={reload} />
+            </MoneyKeyboardProvider>
           </>
         )}
       </CardContent>

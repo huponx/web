@@ -1395,13 +1395,6 @@ describe("dictionary settings page", () => {
     const max = await screen.findByLabelText("Max saved words per user");
     await user.clear(max);
     await user.type(max, "250");
-    await user.click(screen.getByRole("switch", { name: "Export as link" }));
-    await user.click(
-      screen.getByRole("switch", { name: "English - Vietnamese" }),
-    );
-    await user.click(
-      screen.getByRole("switch", { name: "Remove saved words after export" }),
-    );
     const keep = screen.getByLabelText("Keep removed words for (hours)");
     await user.clear(keep);
     await user.type(keep, "48");
@@ -1420,9 +1413,9 @@ describe("dictionary settings page", () => {
       settings: {
         max_saved_words: 250,
         allow_export_deck: true,
-        allow_export_link: false,
-        dictionaries: { english: true, "english-vietnamese": false },
-        remove_after_export: false,
+        allow_export_link: true,
+        dictionaries: { english: true, "english-vietnamese": true },
+        remove_after_export: true,
         exported_retention_hours: 48,
         max_categories: 20,
         max_category_name_length: 10,
@@ -1531,20 +1524,50 @@ describe("dictionary settings page", () => {
     expect(put.settings.audio_user_quota).toBe(10 * 1024 * 1024);
   });
 
-  it("does not let both dictionaries be turned off", async () => {
-    renderApp(["dictionary:settings:*"], "/dictionary", answer);
+  // the service answers a save with the settings as stored
+  const echo = (patch: Record<string, unknown>) => (c: Call) => (c.method === "PUT" ? { settings: { ...settings, ...patch } } : { settings });
+
+  it("stores a switch at once, with the stored settings and not the unsaved edit of a field", async () => {
+    const calls = renderApp(["dictionary:settings:*"], "/dictionary", echo({ allowExportLink: false }));
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("switch", { name: "English" }));
-    await user.click(
-      screen.getByRole("switch", { name: "English - Vietnamese" }),
-    );
-    expect(
-      (
-        screen.getByRole("button", {
-          name: "Save settings",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
+    const max = await screen.findByLabelText("Max saved words per user");
+    await user.clear(max);
+    await user.type(max, "250");
+    await user.click(screen.getByRole("switch", { name: "Export as link" }));
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    const put = JSON.parse(calls.find((c) => c.method === "PUT")!.body!);
+    expect(put.settings.allow_export_link).toBe(false);
+    expect(put.settings.max_saved_words).toBe(100);
+    // the typed field is still as typed and the switch stays as stored
+    expect((screen.getByLabelText("Max saved words per user") as HTMLInputElement).value).toBe("250");
+    expect(screen.getByRole("switch", { name: "Export as link" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByText("Dictionary settings saved.")).toBeNull();
+  });
+
+  it("stores a dictionary switch at once", async () => {
+    const calls = renderApp(["dictionary:settings:*"], "/dictionary", echo({ dictionaries: { english: true, "english-vietnamese": false } }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("switch", { name: "English - Vietnamese" }));
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body!).settings.dictionaries).toEqual({ english: true, "english-vietnamese": false });
+  });
+
+  it("puts a switch back and shows the error when the save fails", async () => {
+    renderApp(["dictionary:settings:*"], "/dictionary", (c: Call) => {
+      // a network failure: the fetch rejects
+      if (c.method === "PUT") throw new Error("down");
+      return { settings };
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("switch", { name: "Export as link" }));
+    await waitFor(() => expect(screen.getAllByRole("alert").length).toBeGreaterThan(0));
+    expect(screen.getByRole("switch", { name: "Export as link" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("does not let the last dictionary be turned off", async () => {
+    renderApp(["dictionary:settings:*"], "/dictionary", () => ({ settings: { ...settings, dictionaries: { english: false, "english-vietnamese": true } } }));
+    const sw = await screen.findByRole("switch", { name: "English - Vietnamese" });
+    expect((sw as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows one switch per dictionary of the registry, by group, and an id without a name by the id", async () => {
@@ -1707,14 +1730,17 @@ describe("registration settings card", () => {
     });
     await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("true"));
     await user.click(sw);
-    await user.click(within(card).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        calls.find((c) => c.method === "PUT" && c.url.endsWith("/api/registration-settings")),
+      ).toBeTruthy(),
+    );
     const put = calls.find(
       (c) => c.method === "PUT" && c.url.endsWith("/api/registration-settings"),
     );
     expect(JSON.parse(put!.body!)).toEqual({ requires_approval: false });
-    expect(
-      await screen.findByText("Registration settings saved."),
-    ).toBeTruthy();
+    expect(within(card).queryByRole("button", { name: "Save" })).toBeNull();
+    await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
   });
 
   it("says so when registration is turned off on the server", async () => {

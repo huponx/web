@@ -38,6 +38,8 @@
     "review": "Ôn tập"
   },
   "common": {
+    "autoSaving": "Đang lưu…",
+    "autoSaved": "Đã lưu",
     "signingIn": "Đang đăng nhập...",
     "signingOut": "Đang đăng xuất...",
     "tryAgain": "Thử lại",
@@ -240,7 +242,11 @@
     "storage_content": "Nội dung từ",
     "storage_image": "Ảnh",
     "storage_audio": "Âm thanh",
-    "storageUsage": "{{used}} / {{limit}}"
+    "storageUsage": "{{used}} / {{limit}}",
+    "savePanel": "Lưu",
+    "saveDictionaries": "Lưu từ điển",
+    "saveLookup": "Lưu tra cứu và xuất",
+    "saveReview": "Lưu cài đặt ôn tập"
   },
   "errors": {
     "notFound": "Không có mục từ cho từ này.",

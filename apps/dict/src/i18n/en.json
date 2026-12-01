@@ -38,6 +38,8 @@
     "review": "Review"
   },
   "common": {
+    "autoSaving": "Saving…",
+    "autoSaved": "Saved",
     "signingIn": "Signing in...",
     "signingOut": "Signing out...",
     "tryAgain": "Try again",
@@ -240,7 +242,11 @@
     "storage_content": "Word content",
     "storage_image": "Images",
     "storage_audio": "Audio",
-    "storageUsage": "{{used}} / {{limit}}"
+    "storageUsage": "{{used}} / {{limit}}",
+    "savePanel": "Save",
+    "saveDictionaries": "Save dictionaries",
+    "saveLookup": "Save lookup and export",
+    "saveReview": "Save review settings"
   },
   "errors": {
     "notFound": "No entry for this word.",

@@ -1,5 +1,7 @@
 {
   "common": {
+    "autoSaving": "Đang lưu…",
+    "autoSaved": "Đã lưu",
     "loading": "Đang tải...",
     "signingIn": "Đang đăng nhập...",
     "signingOut": "Đang đăng xuất...",
@@ -70,7 +72,7 @@
       "add": "Thêm giao dịch",
       "unavailable": "Không tải được số liệu.",
       "budgetUsed": "Ngân sách đã dùng",
-      "workspace": "Không gian",
+      "workspace": "Workspace",
       "personal": "Cá nhân",
       "family": "Gia đình",
       "quick": {
@@ -94,7 +96,9 @@
         "searchCategories": "Tìm danh mục",
         "noCategoryMatch": "Không có danh mục nào khớp.",
         "noAccount": "Bạn chưa có tài khoản nào để thêm. Mở Money để tạo."
-      }
+      },
+      "show": "Hiện số tiền",
+      "hide": "Ẩn số tiền"
     },
     "dict": {
       "new": "Mới",
@@ -361,6 +365,7 @@
       "admin": "Quản trị",
       "bvchain": "Chấm công",
       "finance": "Tiền bạc",
+      "workspace": "Workspace",
       "system": "Hệ thống"
     },
     "channel": {

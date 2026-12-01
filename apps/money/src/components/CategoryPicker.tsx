@@ -1,10 +1,8 @@
-import { Button, cn, ResponsiveDialog, TextField } from "@huponx/ui-kit";
+import { Button, categoryNames, cn, ResponsiveDialog, TextField, CategoryIcon } from "@huponx/ui-kit";
 import { Check, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Category } from "../finance";
-import { categoryNames } from "../lib/categoryName";
-import { CategoryIcon } from "./CategoryIcon";
 
 /** How many chips the form shows: the ones the user uses most come first (the server orders them), the rest are in the picker. */
 export const CHIP_LIMIT = 8;
@@ -69,7 +67,8 @@ export function CategoryChips({ categories, value, onChange }: CategoryPickerPro
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("form.category")}>
         {visible.map((c) => (
           <button key={c.id} type="button" aria-pressed={value === c.id} onClick={() => onChange(value === c.id ? "" : c.id)} className={chip(value === c.id)}>
-            <CategoryIcon category={c} />
+            {/* on the filled chip the 15% tint of the icon sinks into it: give the tile the opaque colour of the chip text (the page background is transparent in some styles) */}
+            <CategoryIcon category={c} className={value === c.id ? "bg-primary-foreground" : undefined} />
             {c.name}
           </button>
         ))}

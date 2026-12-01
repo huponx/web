@@ -1,12 +1,10 @@
-import { ActionLabel, Actions, Badge, Button, Chooser, Collapse, DataTable, ErrorAlert, PageTitle, ResponsiveDialog, ROW_ACTION, SelectField, Tabs, TabsList, TabsTrigger, TextField, tone, useAction, useConfirm } from "@huponx/ui-kit";
+import { ActionLabel, Actions, Badge, Button, Chooser, Collapse, DataTable, ErrorAlert, PageTitle, ResponsiveDialog, ROW_ACTION, SelectField, Tabs, TabsList, TabsTrigger, TextField, tone, useAction, useConfirm, CategoryIcon, CATEGORY_COLOURS, CATEGORY_ICONS, colourClasses, iconOf } from "@huponx/ui-kit";
 import { Archive, ArchiveRestore, GitMerge, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CategoryIcon } from "../components/CategoryIcon";
 import { useFinanceContext } from "../context";
 import type { Category, CategoryKind } from "../finance";
 import { languages } from "../i18n";
-import { CATEGORY_COLOURS, CATEGORY_ICONS, colourClasses } from "../lib/categoryIcon";
 
 function NameDialog({ kind, category, onClose }: { kind: CategoryKind; category?: Category; onClose: () => void }) {
   const { t } = useTranslation();
@@ -15,6 +13,7 @@ function NameDialog({ kind, category, onClose }: { kind: CategoryKind; category?
   const [name, setName] = useState(category?.defaultName ?? "");
   const [icon, setIcon] = useState(category?.icon ?? "");
   const [colour, setColour] = useState(category?.colour ?? "");
+  const DefaultGlyph = iconOf({ systemKey: category?.systemKey });
   const [names, setNames] = useState<Record<string, string>>(category?.names ?? {});
   // an empty language is not sent: it means the default name or the built-in translation
   const given = Object.fromEntries(Object.entries(names).filter(([, n]) => n.trim()));
@@ -36,8 +35,9 @@ function NameDialog({ kind, category, onClose }: { kind: CategoryKind; category?
           value={icon}
           onChange={setIcon}
           options={[
-            { key: "", label: t("categories.iconDefault"), render: <CategoryIcon category={{ icon: "", colour, systemKey: category?.systemKey ?? "" }} /> },
-            ...Object.entries(CATEGORY_ICONS).map(([key, I]) => ({ key, label: t(`categories.icons.${key}`), render: <I className="size-5" aria-hidden="true" /> })),
+            // only the chosen icon takes the colour
+            { key: "", label: t("categories.iconDefault"), render: icon === "" ? <CategoryIcon category={{ icon: "", colour, systemKey: category?.systemKey ?? "" }} /> : <DefaultGlyph className="size-5" aria-hidden="true" /> },
+            ...Object.entries(CATEGORY_ICONS).map(([key, I]) => ({ key, label: t(`categories.icons.${key}`), render: key === icon ? <CategoryIcon category={{ icon: key, colour, systemKey: "" }} /> : <I className="size-5" aria-hidden="true" /> })),
           ]}
         />
         <Chooser

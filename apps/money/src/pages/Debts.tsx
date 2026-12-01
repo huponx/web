@@ -1,8 +1,8 @@
-import { formatDate, Actions, Badge, Button, Card, CardContent, DatePicker, ErrorAlert, LoadMore, Loading, MoneyField, PageTitle, Progress, ResponsiveDialog, SelectField, Tabs, TabsList, TabsTrigger, TextField, ToggleGroup, ToggleGroupItem, useAction, useLoad, usePaged, PerCurrency } from "@huponx/ui-kit";
+import { formatDate, Actions, Badge, Button, Card, CardContent, DatePicker, ErrorAlert, LoadMore, Loading, MoneyField, PageTitle, Progress, ResponsiveDialog, SelectField, SwitchRow, Tabs, TabsList, TabsTrigger, TextField, ToggleGroup, ToggleGroupItem, useAction, useLoad, usePaged, PerCurrency } from "@huponx/ui-kit";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useFinanceContext } from "../context";
 import { newKey } from "../finance";
 import type { Debt, DebtKind } from "../finance";
@@ -11,23 +11,31 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export const statusVariant = (s: Debt["status"]) => (s === "overdue" ? "destructive" : s === "settled" ? "success" : s === "voided" ? "secondary" : "warning");
 
-function NewDebt({ onClose }: { onClose: () => void }) {
+/** `initialKind`: the tab the user is on, so the form opens on the matching kind (still changeable). */
+function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () => void }) {
   const { t, i18n } = useTranslation();
-  const { api, accounts, reload } = useFinanceContext();
+  const { api, accounts, reload, money } = useFinanceContext();
   const act = useAction();
   const usable = accounts.filter((a) => !a.archived && !a.liability && a.canWrite);
-  const [kind, setKind] = useState<DebtKind>("lend");
+  const [kind, setKind] = useState<DebtKind>(initialKind);
   const [who, setWho] = useState("");
   const [amount, setAmount] = useState<number | null>(null);
   const [accountId, setAccountId] = useState(usable[0]?.id ?? "");
   const [date, setDate] = useState(today());
   const [due, setDue] = useState("");
   const [note, setNote] = useState("");
+  const [existing, setExisting] = useState(false);
+  const [paidBefore, setPaidBefore] = useState<number | null>(null);
+  const [schedule, setSchedule] = useState<{ k: number; dueOn: string; principal: number | null }[]>([]);
   const [key] = useState(newKey);
+  // an existing debt is entered as the original principal and what was paid back before; what remains is what is stored
+  const paidNow = existing ? (paidBefore ?? 0) : 0;
+  const paidBeforeError = existing && amount !== null && paidNow >= amount ? t("debts.paidBeforeTooMuch") : undefined;
+  const remaining = existing && amount !== null && !paidBeforeError ? amount - paidNow : null;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!amount || !who.trim() || !accountId) return;
-    if (await act.run(() => api.createDebt({ key, kind, counterparty: who.trim(), amount, accountId, date, due, note }))) {
+    if (!amount || !who.trim() || !accountId || paidBeforeError) return;
+    if (await act.run(() => api.createDebt({ key, kind, counterparty: who.trim(), amount: remaining ?? amount, accountId, date, due, note, existing, paidBefore: existing ? (paidBefore ?? 0) : 0, schedule: schedule.filter((r) => r.dueOn && r.principal).map((r) => ({ dueOn: r.dueOn, principal: r.principal ?? 0 })) }))) {
       reload();
       onClose();
     }
@@ -43,7 +51,16 @@ function NewDebt({ onClose }: { onClose: () => void }) {
         </ToggleGroup>
         <p className="text-xs text-muted-foreground">{kind === "lend" ? t("debts.lendHint") : t("debts.borrowHint")}</p>
         <TextField label={t("debts.counterparty")} value={who} onChange={(e) => setWho(e.target.value)} maxLength={100} required autoFocus />
-        <MoneyField label={t("form.amount")} value={amount} onValueChange={setAmount} currency={cur ?? "VND"} shorthand locale={i18n.resolvedLanguage} />
+        <SwitchRow label={t("debts.existing")} hint={kind === "lend" ? t("debts.existingHintLend") : t("debts.existingHintBorrow")} checked={existing} onChange={setExisting} />
+        <MoneyField label={existing ? t("debts.originalPrincipal") : t("form.amount")} value={amount} onValueChange={setAmount} currency={cur ?? "VND"} shorthand locale={i18n.resolvedLanguage} />
+        {existing ? (
+          <>
+            <MoneyField label={kind === "lend" ? t("debts.collectedBefore") : t("debts.paidBefore")} value={paidBefore} onValueChange={setPaidBefore} currency={cur ?? "VND"} shorthand locale={i18n.resolvedLanguage} error={paidBeforeError} />
+            <p className="text-sm text-muted-foreground" data-testid="debt-remaining">
+              {t("debts.remainingLine", { amount: remaining === null ? "–" : money(remaining, cur ?? "VND") })}
+            </p>
+          </>
+        ) : null}
         <SelectField label={t("form.account")} value={accountId} onValueChange={setAccountId} options={usable.map((a) => ({ value: a.id, label: a.name }))} />
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">{t("form.date")}</span>
@@ -53,6 +70,25 @@ function NewDebt({ onClose }: { onClose: () => void }) {
           <span className="text-sm font-medium">{t("debts.due")}</span>
           <DatePicker value={due} onChange={(v) => setDue(v)} locale={i18n.resolvedLanguage} clearable={true} aria-label={t("debts.due")} />
         </div>
+        {existing ? (
+          <div className="flex flex-col gap-2" data-testid="debt-schedule">
+            <span className="text-sm font-medium">{t("debts.schedule")}</span>
+            <p className="text-xs text-muted-foreground">{t("debts.scheduleHint")}</p>
+            {schedule.map((r) => (
+              <div key={r.k} className="flex items-end gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <span className="text-xs text-muted-foreground">{t("debts.due")}</span>
+                  <DatePicker value={r.dueOn} onChange={(v) => setSchedule(schedule.map((x) => (x.k === r.k ? { ...x, dueOn: v } : x)))} locale={i18n.resolvedLanguage} clearable={false} aria-label={t("debts.scheduleDue")} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <MoneyField label={t("debts.principal")} value={r.principal} onValueChange={(v) => setSchedule(schedule.map((x) => (x.k === r.k ? { ...x, principal: v } : x)))} currency={cur ?? "VND"} shorthand locale={i18n.resolvedLanguage} />
+                </div>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setSchedule(schedule.filter((x) => x.k !== r.k))}>{t("installments.removeRow")}</Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setSchedule([...schedule, { k: schedule.reduce((m, x) => Math.max(m, x.k), 0) + 1, dueOn: date, principal: null }])}>{t("debts.addScheduleRow")}</Button>
+          </div>
+        ) : null}
         <TextField label={t("form.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         <Actions>
           <Button type="submit" busy={act.busy} disabled={!amount || !who.trim() || !accountId}>
@@ -68,7 +104,10 @@ function NewDebt({ onClose }: { onClose: () => void }) {
 export function Debts() {
   const { t, i18n } = useTranslation();
   const { api, workspace, tick, money, canWrite } = useFinanceContext();
-  const [kind, setKind] = useState<DebtKind>("lend");
+  // the tab lives in the URL, so coming back from a debt (or after voiding it) lands on the same tab
+  const [params, setParams] = useSearchParams();
+  const kind: DebtKind = params.get("kind") === "borrow" ? "borrow" : "lend";
+  const setKind = (k: DebtKind) => setParams({ kind: k }, { replace: true });
   const [creating, setCreating] = useState(false);
   const paged = usePaged((tok) => api.debts(kind, tok), [api, kind, tick]);
   // the totals of the service cover every open debt, the list only the pages loaded
@@ -90,7 +129,7 @@ export function Debts() {
       >
         {t("nav.debts")}
       </PageTitle>
-      {creating ? <NewDebt onClose={() => setCreating(false)} /> : null}
+      {creating ? <NewDebt initialKind={kind} onClose={() => setCreating(false)} /> : null}
       <Tabs value={kind} onValueChange={(v) => setKind(v as DebtKind)}>
         <TabsList>
           <TabsTrigger value="lend">{t("debts.receivable")}</TabsTrigger>
@@ -111,10 +150,10 @@ export function Debts() {
                 <Badge variant={statusVariant(d.status)}>{t(`debts.status.${d.status}`)}</Badge>
               </div>
               <div className="flex justify-between text-sm text-muted-foreground">
-                <span>{t("debts.original", { amount: money(d.principal, d.currency) })}</span>
+                <span>{t("debts.original", { amount: money(d.principal + d.paidBefore, d.currency) })}</span>
                 <span className="font-medium text-foreground tabular-nums">{money(d.outstanding, d.currency)}</span>
               </div>
-              <Progress value={d.principal ? ((d.principal - Math.min(d.principal, d.outstanding)) / d.principal) * 100 : 0} tone="success" aria-label={t("debts.paidShare")} className="h-1.5" />
+              <Progress value={d.principal + d.paidBefore ? ((d.principal + d.paidBefore - Math.min(d.principal + d.paidBefore, d.outstanding)) / (d.principal + d.paidBefore)) * 100 : 0} tone="success" aria-label={t("debts.paidShare")} className="h-1.5" />
               {d.dueOn ? <span className="text-xs text-muted-foreground">{t("debts.dueOn", { date: formatDate(d.dueOn, i18n.resolvedLanguage) })}</span> : null}
             </CardContent>
           </Card>

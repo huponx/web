@@ -181,6 +181,21 @@ describe("home Money panel", () => {
   const money = (amountMinor: string) => [{ currency: "VND", amountMinor }];
   const PERMS = ["finance:ledger:read"];
 
+  it("masks net worth until tapped when the user hides balances, and leaves spent and the budget alone", async () => {
+    const withSetting = (settingsJson: string) => (c: Call): Answer =>
+      c.url === "/api/me/settings?app=money" ? { json: { settingsJson } } : dashboard({ currency: "VND", netWorth: money("5000000"), expense: money("750000") })(c);
+    renderApp(PERMS, "/", withSetting('{"hideBalances":true}'));
+    expect(await screen.findByTestId("finance-networth")).toHaveTextContent("********");
+    expect(screen.getByTestId("finance-spent")).toHaveTextContent("750,000");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show amount" }));
+    expect(screen.getByTestId("finance-networth")).toHaveTextContent("5,000,000");
+  });
+
+  it("shows net worth when the setting is off or missing", async () => {
+    renderApp(PERMS, "/", (c) => (c.url === "/api/me/settings?app=money" ? { json: { settingsJson: '{"hideBalances":false}' } } : dashboard({ currency: "VND", netWorth: money("5000000") })(c)));
+    expect(await screen.findByTestId("finance-networth")).toHaveTextContent("5,000,000");
+  });
+
   it("shows net worth, spent and the budget bar of the personal workspace", async () => {
     const calls = renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("5000000"), expense: money("750000"), workspaceBudget: { hasBudget: true, budgetMinor: "1000000", spentMinor: "750000" } }));
     expect(await screen.findByTestId("finance-networth")).toHaveTextContent("5,000,000");
@@ -234,6 +249,35 @@ describe("home Money panel", () => {
       expect(post.body).toMatchObject({ type: "TRANSACTION_TYPE_EXPENSE", accountId: "a1", amountMinor: "45000", splits: [{ categoryId: "c1", amountMinor: "45000" }] });
       await waitFor(() => expect(screen.queryByTestId("quick-add-form")).toBeNull());
       expect(calls.filter((c) => DASH.test(c.url))).toHaveLength(2); // the numbers are read again
+    });
+
+    it("takes the keyboard of the amount from the setting of the user", async () => {
+      renderApp(PERMS, "/", (c) => (c.url === "/api/me/settings?app=money" ? { json: { settingsJson: '{"moneyKeyboard":"text"}' } } : answer(c)));
+      await userEvent.setup().click(await screen.findByRole("button", { name: "Add transaction" }));
+      expect((screen.getByLabelText("Amount") as HTMLInputElement).inputMode).toBe("text");
+    });
+
+    it("names a built-in category in the language of the account, a name the user gave first", async () => {
+      const named = { ...quick, expenseCategories: [{ id: "c1", name: "Food", systemKey: "food" }, { id: "c3", name: "Rent", systemKey: "home", names: { vi: "Tiền nhà" } }, { id: "c4", name: "Pets" }] };
+      renderApp(PERMS, "/", (c) => (c.url === "/api/me" ? { json: { user: { ...account, locale: "vi" } } } : c.url === "/api/finance/workspaces/p1/quick-add" ? { json: named } : answer(c)));
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Thêm giao dịch" }));
+      expect(await screen.findByRole("button", { name: "Ăn uống" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Tiền nhà" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Pets" })).toBeInTheDocument();
+    });
+
+    it("writes a mistake under its field", async () => {
+      renderApp(PERMS, "/", answer);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Add transaction" }));
+      const form = await screen.findByTestId("quick-add-form");
+      await user.type(within(form).getByLabelText("Amount"), "45k");
+      await user.click(within(form).getByRole("button", { name: "Save" }));
+      const group = within(form).getByRole("group", { name: "Category" });
+      expect(group.parentElement).toContainElement(within(form).getByRole("alert"));
+      await user.click(within(form).getByRole("button", { name: "Food" }));
+      expect(within(form).queryByRole("alert")).toBeNull();
     });
 
     it("shows six chips and the rest behind More, with a search", async () => {
@@ -918,7 +962,7 @@ describe("notification settings", () => {
     expect(screen.queryByRole("link", { name: "Notifications" })).toBeNull();
   });
 
-  it("shows the choices, keeps security on, and saves what the user turned off", async () => {
+  it("shows the choices, keeps security on, and stores a switch at once", async () => {
     const calls = renderApp([], "/notifications", (c) => (c.url === "/api/notifications/preferences" && c.method === "GET" ? { json: prefs } : undefined), { allowed });
     const admin = await screen.findByTestId("category-admin");
     const sec = screen.getByTestId("category-security");
@@ -930,8 +974,8 @@ describe("notification settings", () => {
       expect(s).toBeDisabled(); // a mandatory category cannot be turned off
     }
     await userEvent.click(adminBell!); // the bell off, e-mail stays off
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1); // one call per channel toggle; only the quiet hours card has a Save
     const put = calls.find((c) => c.method === "PUT")!;
     expect(put.url).toBe("/api/notifications/preferences");
     expect(put.body).toEqual({ categories: [{ category: "admin", disabledChannels: expect.arrayContaining(["email", "in_app"]) }], quietHours: { enabled: false } });
@@ -949,36 +993,50 @@ describe("notification settings", () => {
     expect(screen.queryByTestId("category-admin")).toBeNull();
   });
 
-  it("keeps the saved notice on screen when the saved values reload the form", async () => {
-    // the form is remounted when the reloaded values differ: the notice must not go with it
-    let saved = false;
+  it("puts a switch back and shows the error when the save fails", async () => {
     renderApp(
       [],
       "/notifications",
       (c) => {
         if (c.url !== "/api/notifications/preferences") return undefined;
-        if (c.method === "PUT") {
-          saved = true;
-          return { json: {} };
-        }
-        return { json: saved ? { ...prefs, categories: [{ ...prefs.categories[0]!, disabledChannels: ["email", "in_app"] }, prefs.categories[1]!] } : prefs };
+        return c.method === "PUT" ? { status: 500, json: { message: "down" } } : { json: prefs };
       },
       { allowed },
     );
     const admin = await screen.findByTestId("category-admin");
     await userEvent.click(within(admin).getAllByRole("switch")[1]!);
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Notification settings saved.")).toBeInTheDocument();
-    await waitFor(() => expect(within(screen.getByTestId("category-admin")).getAllByRole("switch")[1]).not.toBeChecked()); // reloaded
-    expect(screen.getByText("Notification settings saved.")).toBeInTheDocument();
+    await waitFor(() => expect(within(admin).getByRole("alert")).toBeInTheDocument());
+    expect(within(admin).getAllByRole("switch")[1]).toBeChecked();
   });
 
-  it("sends the quiet hours with the time zone when they are turned on", async () => {
+  it("stores the quiet hours only when Save is pressed, and says so", async () => {
     const calls = renderApp([], "/notifications", (c) => (c.url === "/api/notifications/preferences" && c.method === "GET" ? { json: prefs } : undefined), { allowed });
     await userEvent.click(await screen.findByRole("switch", { name: "Hold messages during quiet hours" }));
+    await userEvent.click(await screen.findByRole("button", { name: "From" }));
+    const dialog = await screen.findByRole("dialog", { name: "Select time" });
+    await userEvent.click(within(within(dialog).getByRole("listbox", { name: "Hour" })).getByRole("option", { name: "23" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    // nothing is sent before Save
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
-    expect(calls.find((c) => c.method === "PUT")!.body?.quietHours).toMatchObject({ enabled: true, from: "22:00", to: "07:00" });
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    expect(calls.find((c) => c.method === "PUT")!.body?.quietHours).toMatchObject({ enabled: true, from: "23:00", to: "07:00" });
+    expect(await screen.findByText("Notification settings saved.")).toBeInTheDocument();
+  });
+
+  it("shows the error when saving the quiet hours fails", async () => {
+    renderApp(
+      [],
+      "/notifications",
+      (c) => {
+        if (c.url !== "/api/notifications/preferences") return undefined;
+        return c.method === "PUT" ? { status: 500, json: { message: "down" } } : { json: prefs };
+      },
+      { allowed },
+    );
+    await userEvent.click(await screen.findByRole("switch", { name: "Hold messages during quiet hours" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getAllByRole("alert").length).toBeGreaterThan(0));
   });
 
   it("starts the Telegram link and shows the link and the code", async () => {

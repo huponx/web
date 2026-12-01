@@ -24,12 +24,42 @@ const cat = (id: string, name: string, kind = "CATEGORY_KIND_EXPENSE") => ({ id,
 const acct = (id: string, name: string, balance: string) => ({ id, name, type: "ACCOUNT_TYPE_CASH", currency: "VND", balanceMinor: balance, visibility: "ACCOUNT_VISIBILITY_PRIVATE", canWrite: true, canManage: true, version: "1" });
 
 interface Extra {
+  /** The debt d1 of the detail page. */
+  debt?: Record<string, unknown>;
   dashboard?: Record<string, unknown>;
   transactions?: unknown[];
+  /** Replaces the categories of the workspace. */
+  categories?: unknown[];
   /** The savings goals and what the account a1 carries of them. */
   savings?: { goals?: unknown[]; goal?: Record<string, unknown>; entries?: unknown[]; report?: Record<string, unknown> };
   allocation?: { allocatedMinor: string; availableMinor: string };
+  /** The credit card c1 and its installments: what the list of the card, a plan, the transfers to link and the settlement preview answer. */
+  installments?: { overview?: Record<string, unknown>; plan?: Record<string, unknown>; linkable?: unknown[]; preview?: Record<string, unknown> };
 }
+
+const card = { ...acct("c1", "Visa", "3000000"), type: "ACCOUNT_TYPE_CREDIT_CARD", liability: true, creditLimitMinor: "20000000" };
+const periodOf = (n: number, over: Record<string, unknown> = {}) => ({
+  id: `pe${n}`, planId: "p1", seq: n, dueOn: `2026-${String(n + 6).padStart(2, "0")}-15`, principalMinor: "1000000", interestMinor: "0", feeMinor: "0", amountDueMinor: "1000000", paidMinor: "0",
+  waivedMinor: "0", remainingMinor: "1000000", status: "INSTALLMENT_PERIOD_STATUS_PLANNED", ...over,
+});
+/** 6 periods: 1 paid before the app, 2 paid, 3 partly paid (3M of 5M), 4 charged and overdue, 5 and 6 planned. */
+const plan = (over: Record<string, unknown> = {}) => ({
+  id: "p1", accountId: "c1", planType: "INSTALLMENT_PLAN_TYPE_BANK_CONVERSION", name: "Laptop", currency: "VND", principalMinor: "10000000", interestTotalMinor: "600000", installmentCount: 6,
+  firstDueOn: "2026-07-15", status: "INSTALLMENT_PLAN_STATUS_ACTIVE", version: "1", progressDone: 2, remainingPrincipalMinor: "8000000", nextDueOn: "2026-09-15", nextDueMinor: "5000000", overdueCount: 1,
+  periods: [
+    periodOf(1, { status: "INSTALLMENT_PERIOD_STATUS_PAID", historical: true, remainingMinor: "0" }),
+    periodOf(2, { status: "INSTALLMENT_PERIOD_STATUS_PAID", remainingMinor: "0", paidMinor: "1000000", allocations: [{ id: "al2", periodId: "pe2", transactionId: "t5", amountMinor: "1000000" }] }),
+    periodOf(3, { status: "INSTALLMENT_PERIOD_STATUS_PARTIALLY_PAID", amountDueMinor: "5000000", paidMinor: "3000000", remainingMinor: "2000000", due: true }),
+    periodOf(4, { status: "INSTALLMENT_PERIOD_STATUS_CHARGED", overdue: true }),
+    periodOf(5),
+    periodOf(6),
+  ],
+  ...over,
+});
+const overview = (over: Record<string, unknown> = {}) => ({
+  plans: [plan()], installmentOwedMinor: "2000000", regularOwedMinor: "1000000", totalOwedMinor: "3000000", creditLimitMinor: "20000000", availableMinor: "17000000", ...over,
+});
+const purchase = { id: "t9", type: "TRANSACTION_TYPE_EXPENSE", amountMinor: "6000000", currency: "VND", occurredOn: "2026-10-01", note: "Laptop purchase", accountId: "c1", status: "TRANSACTION_STATUS_POSTED", version: "1", splits: [{ categoryId: "c-food", amountMinor: "6000000" }] };
 
 const planned = (id: string, date: string, over: Record<string, unknown> = {}) => ({
   id, type: "TRANSACTION_TYPE_EXPENSE", amountMinor: "100000", currency: "VND", occurredOn: date, note: "Rent", paidBy: "ann", createdBy: "ann", accountId: "a1",
@@ -54,10 +84,25 @@ function workspaceData(ws: string, post?: (c: Call) => Response | undefined, set
           lastPayer: "ann", currency: "VND",
         });
       case "/accounts":
-        return json({ accounts: [{ ...acct("a1", family ? "Family cash" : "Wallet", "1000000"), ...extra.allocation }], assets: [{ currency: "VND", amountMinor: "1000000" }] });
+        return json({ accounts: [{ ...acct("a1", family ? "Family cash" : "Wallet", "1000000"), ...extra.allocation }, ...(extra.installments ? [card] : [])], assets: [{ currency: "VND", amountMinor: "1000000" }] });
       case "/accounts/a1":
       case "/accounts/a1/summary":
         return json({ account: { ...acct("a1", family ? "Family cash" : "Wallet", "1000000"), ownerUserId: "ann" } });
+      case "/accounts/c1":
+      case "/accounts/c1/summary":
+        return json({ account: { ...card, ownerUserId: "ann" } });
+      case "/debts/d1":
+        return json({ debt: extra.debt ?? {} });
+      case "/debts/d1/payments":
+        return json({ payments: [] });
+      case "/installments":
+        return json(extra.installments?.overview ?? { plans: [] });
+      case "/installments/p1":
+        return json({ plan: extra.installments?.plan ?? plan() });
+      case "/installments/p1/linkable-transfers":
+        return json({ transfers: extra.installments?.linkable ?? [] });
+      case "/installments/p1/settlement-preview":
+        return json(extra.installments?.preview ?? {});
       case "/savings/goals":
         return json({ goals: extra.savings?.goals ?? [], allocated: [{ currency: "VND", amountMinor: "30000000" }], today: "2026-11-15" });
       case "/savings/goals/g1":
@@ -67,7 +112,7 @@ function workspaceData(ws: string, post?: (c: Call) => Response | undefined, set
       case "/savings/report":
         return json({ report: extra.savings?.report ?? {} });
       case "/categories":
-        return json({ categories: [cat("c-food", family ? "Groceries" : "Food"), { ...cat("c-fun", "Fun"), systemKey: "fun" }] });
+        return json({ categories: extra.categories ?? [cat("c-food", family ? "Groceries" : "Food"), { ...cat("c-fun", "Fun"), systemKey: "fun" }] });
       case "/settings":
         return json({ settings: { currency: "VND", ...settings } });
       case "/dashboard":
@@ -102,7 +147,7 @@ function Where() {
   return <span data-testid="where">{useLocation().pathname}</span>;
 }
 
-function setup(opts: { perms?: string[]; path?: string; post?: (c: Call) => Response | undefined; settings?: Record<string, unknown>; role?: string; locale?: string } & Extra = {}) {
+function setup(opts: { perms?: string[]; path?: string; post?: (c: Call) => Response | undefined; settings?: Record<string, unknown>; role?: string; locale?: string; mySettings?: string } & Extra = {}) {
   const perms = opts.perms ?? ["workspace:workspace:read", "workspace:workspace:write", "finance:ledger:read", "finance:ledger:write"];
   const me: Me = { sub: "ann", roles: ["member"], scopes: [], perms, allowed: allowedOf(perms), amr: [], csrf_token: "c", expires_at: "2030-01-01T00:00:00Z" };
   const calls: Call[] = [];
@@ -118,6 +163,10 @@ function setup(opts: { perms?: string[]; path?: string; post?: (c: Call) => Resp
       if (u.pathname === "/api/me") return new Response(JSON.stringify({ user: { name: "Ann", locale: opts.locale ?? "en", theme: "light" } }), { status: 200 });
       if (u.pathname === "/api/workspaces") return new Response(JSON.stringify({ workspaces: opts.role ? WORKSPACES.map((w) => ({ ...w, role: opts.role })) : WORKSPACES }), { status: 200 });
       if (u.pathname.startsWith("/api/workspaces/f1/members")) return new Response(JSON.stringify({ members: [{ userId: "ann", email: "ann@x.co", displayName: "Ann", role: "WORKSPACE_ROLE_OWNER" }, { userId: "bob", email: "bob@x.co", displayName: "Bob", role: "WORKSPACE_ROLE_MEMBER" }] }), { status: 200 });
+      if (u.pathname === "/api/me/settings") {
+        if (c.method === "GET") return new Response(JSON.stringify({ settingsJson: opts.mySettings }), { status: 200 });
+        return new Response("{}", { status: 200 });
+      }
       const m = /^\/api\/finance\/workspaces\/([^/]+)/.exec(u.pathname);
       if (m) return workspaceData(m[1]!, opts.post, opts.settings, opts)(c);
       return new Response("{}", { status: 200 });
@@ -306,6 +355,54 @@ describe("money app", () => {
     expect(screen.getByText("Food")).toBeTruthy();
   });
 
+  it("opens the quick add on the amount on a computer, and on no field on a phone", async () => {
+    const mq = window.matchMedia;
+    const user = userEvent.setup();
+    setup({ path: "/w/p1/dashboard" });
+    await user.click(await screen.findByTestId("quick-add"));
+    const amount = within(await screen.findByTestId("transaction-form")).getByLabelText("Amount");
+    await waitFor(() => expect(amount).toHaveFocus());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTestId("transaction-form")).toBeNull());
+    window.matchMedia = ((q: string) => ({ matches: q.includes("pointer: coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as unknown as MediaQueryList) as typeof window.matchMedia;
+    try {
+      await user.click(screen.getByTestId("quick-add"));
+      const phone = within(await screen.findByTestId("transaction-form")).getByLabelText("Amount");
+      await waitFor(() => expect(screen.getByRole("dialog")).toHaveFocus());
+      expect(phone).not.toHaveFocus();
+    } finally {
+      window.matchMedia = mq;
+    }
+  });
+
+  it("opens the new debt form on the kind of the tab", async () => {
+    setup({ path: "/w/p1/debts" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-debt"));
+    expect(await screen.findByRole("radio", { name: "I lend" })).toHaveAttribute("data-state", "on");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("tab", { name: "You owe" }));
+    await user.click(screen.getByTestId("new-debt"));
+    expect(await screen.findByRole("radio", { name: "I borrow" })).toHaveAttribute("data-state", "on");
+    expect(screen.getByRole("radio", { name: "I lend" })).toHaveAttribute("data-state", "off");
+  });
+
+  it("writes a mistake of the form under its field", async () => {
+    setup({ path: "/w/p1/dashboard" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("quick-add"));
+    const form = await screen.findByTestId("transaction-form");
+    await user.click(within(form).getByTestId("save"));
+    expect(within(within(form).getByLabelText("Amount").closest("div")!.parentElement!).getByText("Enter an amount above zero.")).toBeInTheDocument();
+    await user.type(within(form).getByLabelText("Amount"), "45k");
+    expect(within(form).queryByText("Enter an amount above zero.")).toBeNull(); // changing the field takes it away
+    await user.click(within(form).getByTestId("save"));
+    const category = within(form).getByText("Choose a category.");
+    expect(category.closest("fieldset")).not.toBeNull();
+    await user.click(within(form).getByRole("button", { name: "Food" }));
+    expect(within(form).queryByText("Choose a category.")).toBeNull();
+  });
+
   it("opens the quick add with the N key, but not while typing in a field", async () => {
     setup({ path: "/w/p1/transactions" });
     const user = userEvent.setup();
@@ -343,9 +440,37 @@ describe("money app", () => {
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/w/f1/accounts/a1"));
   });
 
+  it("changes the type of an account in the edit dialog and sends it, and tells why a used account cannot change class", async () => {
+    let tries = 0;
+    const { calls } = setup({
+      path: "/w/p1/accounts/a1",
+      post: (c) => {
+        if (c.method !== "PUT" || !c.path.endsWith("/accounts/a1")) return undefined;
+        tries++;
+        return tries === 1
+          ? new Response(JSON.stringify({ error: { code: "failed_precondition", reason: "type_class_change", message: "x" } }), { status: 400 })
+          : new Response(JSON.stringify({ account: acct("a1", "Wallet", "1000000") }), { status: 200 });
+      },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Edit account" }));
+    await user.click(await screen.findByRole("combobox", { name: "Type" }));
+    await user.click(await screen.findByRole("option", { name: "Credit card" }));
+    expect(screen.getByText(/only works while the account has no transactions/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/can be exchanged only while the account has no transactions/)).toBeTruthy();
+    expect(calls.filter((c) => c.method === "PUT")[0]!.body).toMatchObject({ type: "ACCOUNT_TYPE_CREDIT_CARD" });
+    // a label of the same class goes through
+    await user.click(screen.getByRole("combobox", { name: "Type" }));
+    await user.click(await screen.findByRole("option", { name: "Bank" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(2));
+    expect(calls.filter((c) => c.method === "PUT")[1]!.body).toMatchObject({ type: "ACCOUNT_TYPE_BANK" });
+  });
+
   // protojson leaves a false flag out (the member activity switch above): the screen reads an absent one as off
 
-  it("shows the notification switches as stored; an admin changes one and only the notifications are sent", async () => {
+  it("shows the notification switches as stored; an admin toggles one and it is stored at once", async () => {
     const { calls } = setup({
       path: "/w/f1/settings",
       settings: { notifications: { budget: true, debtDue: true, accountAccess: true } },
@@ -360,17 +485,27 @@ describe("money app", () => {
     expect(screen.getByRole("switch", { name: "Savings goals" }).getAttribute("aria-checked")).toBe("false");
     const activity = screen.getByRole("switch", { name: "Member activity" });
     expect(activity.getAttribute("aria-checked")).toBe("false");
-    const save = screen.getByRole("button", { name: "Save" });
-    expect(save).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save notifications" })).toBeNull();
     await user.click(activity);
-    // a switch is a draft: nothing is stored until Save
-    expect(calls.some((c) => c.method === "PUT")).toBe(false);
-    await user.click(save);
-    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
-    expect(await screen.findByText("Notification settings saved.")).toBeTruthy();
+    // no Save: one call per toggle, and the row says it was stored
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    await waitFor(() => expect(document.querySelectorAll('[role="status"]')).not.toHaveLength(0));
     const put = calls.find((c) => c.method === "PUT")!;
     expect(put.path).toBe("/api/finance/workspaces/f1/settings");
-    expect(put.body).toEqual({ notifications: { budget: true, debtDue: true, accountAccess: true, memberActivity: true, plannedDue: false, savings: false } });
+    expect(put.body).toEqual({ notifications: { budget: true, debtDue: true, accountAccess: true, memberActivity: true, plannedDue: false, savings: false, installments: false } });
+  });
+
+  it("puts a notification switch back and shows the error when the save fails", async () => {
+    setup({
+      path: "/w/f1/settings",
+      settings: { notifications: { budget: true } },
+      post: (c) => (c.method === "PUT" ? new Response(JSON.stringify({ message: "down" }), { status: 500 }) : undefined),
+    });
+    const user = userEvent.setup();
+    const budget = await screen.findByRole("switch", { name: "Budgets" });
+    await user.click(budget);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    expect(screen.getByRole("switch", { name: "Budgets" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("lets a plain member read the switches but not change them", async () => {
@@ -378,7 +513,7 @@ describe("money app", () => {
     const budget = await screen.findByRole("switch", { name: "Budgets" });
     expect(budget.getAttribute("aria-checked")).toBe("true");
     expect(budget).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
     expect(screen.getByText(/Only an owner or an admin/)).toBeTruthy();
     await userEvent.setup().click(budget);
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
@@ -481,11 +616,31 @@ describe("planned transactions", () => {
     expect(zone).toHaveTextContent("Asia/Ho_Chi_Minh");
     await user.click(zone);
     await user.click(await screen.findByRole("option", { name: "Europe/Paris" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save time zone" }));
     await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(await screen.findByText("Time zone saved.")).toBeTruthy();
     const puts = calls.filter((c) => c.method === "PUT");
     expect(puts).toHaveLength(1);
     expect(puts[0]!.body).toEqual({ timezone: "Europe/Paris" });
+  });
+});
+
+describe("settings panels", () => {
+  it("saves the time zone on its own Save, and a toggled notification stays stored", async () => {
+    const { calls } = setup({
+      path: "/w/p1/settings",
+      settings: { timezone: "Asia/Ho_Chi_Minh", notifications: { budget: true } },
+      post: (c) => (c.method === "PUT" ? new Response(JSON.stringify({ settings: { currency: "VND" } }), { status: 200 }) : undefined),
+    });
+    const user = userEvent.setup();
+    const debt = await screen.findByRole("switch", { name: "Debts due" });
+    await user.click(debt);
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    await user.click(screen.getByRole("combobox", { name: "Time zone" }));
+    await user.click(await screen.findByRole("option", { name: "Europe/Paris" }));
+    await user.click(screen.getByRole("button", { name: "Save time zone" }));
+    expect(await screen.findByText("Time zone saved.")).toBeTruthy();
+    expect(calls.filter((c) => c.method === "PUT").map((c) => c.body)).toEqual([{ notifications: { budget: true, debtDue: true, accountAccess: false, memberActivity: false, plannedDue: false, savings: false, installments: false } }, { timezone: "Europe/Paris" }]);
   });
 });
 
@@ -593,6 +748,26 @@ describe("savings goals", () => {
     expect(String(post.body!.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
   });
 
+  it("lands on the personal workspace after deleting a family workspace", async () => {
+    setup({ path: "/w/f1/workspace" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Delete workspace" }));
+    const buttons = await screen.findAllByRole("button", { name: "Delete workspace" });
+    await user.click(buttons[buttons.length - 1]!);
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/w/p1/dashboard"));
+    expect(screen.queryByText(/not found/i)).toBeNull();
+  });
+
+  it("lands on the personal workspace after leaving a family workspace", async () => {
+    setup({ path: "/w/f1/workspace", role: "WORKSPACE_ROLE_MEMBER" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Leave workspace" }));
+    const buttons = await screen.findAllByRole("button", { name: "Leave workspace" });
+    await user.click(buttons[buttons.length - 1]!);
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/w/p1/dashboard"));
+    expect(screen.queryByText(/not found/i)).toBeNull();
+  });
+
   it("shows what the goals claim on an account and what is left", async () => {
     setup({ path: "/w/p1/accounts", allocation: { allocatedMinor: "300000", availableMinor: "700000" } });
     const line = await screen.findByTestId("account-allocated");
@@ -630,5 +805,543 @@ describe("savings goals", () => {
     const card = await screen.findByTestId("goal-card");
     expect(within(card).getByText("Chậm kế hoạch")).toBeTruthy();
     expect(within(card).getByTestId("underfunded")).toHaveTextContent("Thiếu tiền");
+  });
+});
+
+describe("transactions page", () => {
+  it("opens the quick add on the tab of the type filter", async () => {
+    setup({ path: "/w/p1/transactions" });
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Transactions" });
+    await user.click(screen.getByRole("radio", { name: "Income" }));
+    await user.click(await screen.findByTestId("quick-add"));
+    const form = await screen.findByTestId("transaction-form");
+    expect(within(form).getByTestId("kind-income")).toHaveAttribute("data-state", "on");
+  });
+
+  const posted = (id: string, over: Record<string, unknown> = {}) => planned(id, "2026-11-10", { status: "TRANSACTION_STATUS_POSTED", ...over });
+  const kinds = [cat("c-food", "Food"), cat("c-fun", "Fun"), cat("c-pay", "Salary", "CATEGORY_KIND_INCOME")];
+
+  it("offers only the categories of the chosen type and drops one of another type", async () => {
+    const { calls } = setup({ path: "/w/p1/transactions", categories: kinds });
+    const user = userEvent.setup();
+    await screen.findByTestId("tx-list");
+    await user.click(screen.getByTestId("toggle-filters"));
+    const names = async () => {
+      await user.click(screen.getByRole("combobox", { name: "Category" }));
+      const got = (await screen.findAllByRole("option")).map((o) => o.textContent);
+      await user.keyboard("{Escape}");
+      return got;
+    };
+    expect(await names()).toEqual(["All", "Food", "Fun", "Salary"]);
+    await user.click(screen.getByRole("radio", { name: "Income" }));
+    expect(await names()).toEqual(["All", "Salary"]);
+    await user.click(screen.getByRole("radio", { name: "Expense" }));
+    expect(await names()).toEqual(["All", "Food", "Fun"]);
+    await user.click(screen.getByRole("combobox", { name: "Category" }));
+    await user.click(await screen.findByRole("option", { name: "Food" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "GET" && c.path.includes("categoryId=c-food"))).toBe(true));
+    await user.click(screen.getByRole("radio", { name: "Income" }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("All"));
+    await user.click(screen.getByRole("radio", { name: "Transfer" }));
+    expect(screen.getByRole("combobox", { name: "Category" })).toBeDisabled();
+  });
+
+  it("opens the detail of a transaction, but not from its action menu", async () => {
+    setup({ path: "/w/p1/transactions", transactions: [posted("t1", { note: "Lunch", amountMinor: "150000", splits: [{ categoryId: "c-food", amountMinor: "100000" }, { categoryId: "c-fun", amountMinor: "50000", note: "Dessert" }] })] });
+    const user = userEvent.setup();
+    const line = await screen.findByTestId("tx-line");
+    await user.click(within(line).getByTestId("tx-actions").querySelector("button") as HTMLElement);
+    expect(screen.queryByTestId("tx-detail")).toBeNull();
+    await user.keyboard("{Escape}");
+    await user.click(within(line).getByText("2 categories"));
+    const detail = await screen.findByTestId("tx-detail");
+    expect(within(detail).getByText("Lunch")).toBeTruthy();
+    expect(within(detail).getByText("Food")).toBeTruthy();
+    expect(within(detail).getByText("Fun")).toBeTruthy();
+    expect(within(detail).getByText("Dessert")).toBeTruthy();
+    expect(within(detail).getByText("Wallet")).toBeTruthy();
+  });
+});
+
+describe("privacy mask", () => {
+  const HIDE = '{"hideBalances":true}';
+
+  it("shows the numbers by default", async () => {
+    setup({ path: "/w/p1/accounts" });
+    expect(await screen.findByText("Wallet")).toBeTruthy();
+    expect(screen.queryByText("********")).toBeNull();
+    expect(screen.getAllByText(/1,000,000/).length).toBeGreaterThan(0);
+  });
+
+  it("leaves the Accounts page as it is: its balances are shown even when the setting is on", async () => {
+    setup({ path: "/w/p1/accounts", mySettings: HIDE });
+    await screen.findByText("Wallet");
+    expect(screen.queryByText("********")).toBeNull();
+    expect(screen.getAllByText(/1,000,000/).length).toBeGreaterThan(0);
+  });
+
+  it("hides the figures of the dashboard and shows them again for 5 seconds after a tap", async () => {
+    setup({ path: "/w/p1/dashboard", mySettings: HIDE });
+    await screen.findByRole("heading", { name: "Dashboard" });
+    await waitFor(() => expect(screen.getAllByText("********").length).toBeGreaterThanOrEqual(2));
+    expect(screen.queryByText(/1,000,000/)).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole("button", { name: "Show amount" })[0]!);
+    expect(screen.getAllByText(/1,000,000/).length).toBeGreaterThan(0);
+    // a second tap hides it at once
+    await user.click(screen.getByRole("button", { name: "Hide amount" }));
+    expect(screen.queryByText(/1,000,000/)).toBeNull();
+    await user.click(screen.getAllByRole("button", { name: "Show amount" })[0]!);
+    await waitFor(() => expect(screen.queryByText(/1,000,000/)).toBeNull(), { timeout: 7000 });
+  }, 12000);
+
+  it("saves the switch of the settings at once, keeping the other keys", async () => {
+    const { calls } = setup({ path: "/w/p1/settings", mySettings: '{"other":1}' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("switch", { name: /Hide balances/ }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.path === "/api/me/settings")).toBe(true));
+    const put = calls.find((c) => c.method === "PUT" && c.path === "/api/me/settings")!;
+    expect(put.body).toEqual({ app: "money", settings_json: '{"other":1,"hideBalances":true}' });
+  });
+});
+
+describe("money keyboard", () => {
+  it("saves the switch of the settings, keeping the other keys", async () => {
+    const { calls } = setup({ path: "/w/p1/settings", mySettings: '{"hideBalances":true}' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("switch", { name: /Alphanumeric keyboard/ }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.path === "/api/me/settings")).toBe(true));
+    const put = calls.find((c) => c.method === "PUT" && c.path === "/api/me/settings")!;
+    expect(put.body).toEqual({ app: "money", settings_json: '{"hideBalances":true,"moneyKeyboard":"text"}' });
+  });
+
+  it("uses the numeric keypad by default", async () => {
+    setup({ path: "/w/p1/debts" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-debt"));
+    expect(((await screen.findByLabelText("Amount")) as HTMLInputElement).inputMode).toBe("numeric");
+  });
+
+  it("uses the text keyboard in the amount fields when the setting is on", async () => {
+    setup({ path: "/w/p1/debts", mySettings: '{"moneyKeyboard":"text"}' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-debt"));
+    expect(((await screen.findByLabelText("Amount")) as HTMLInputElement).inputMode).toBe("text");
+  });
+});
+
+describe("installments", () => {
+  const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+  const posts = (calls: Call[]) => calls.filter((c) => c.method === "POST");
+
+  it("shows the installments of a card: what it owes in plans and the rest, and the active plans", async () => {
+    setup({ path: "/w/p1/accounts/c1", installments: { overview: overview() } });
+    const section = await screen.findByTestId("installments-card");
+    await waitFor(() => expect(within(section).getByTestId("owed-breakdown")).toBeTruthy());
+    const breakdown = within(section).getByTestId("owed-breakdown");
+    expect(breakdown.textContent).toMatch(/Installment owed.*2[.,]000[.,]000/);
+    expect(breakdown.textContent).toMatch(/Regular owed.*1[.,]000[.,]000/);
+    expect(breakdown.textContent).toMatch(/Total owed.*3[.,]000[.,]000/);
+    expect(breakdown.textContent).toMatch(/Available.*17[.,]000[.,]000/);
+    const row = within(section).getByTestId("plan-row");
+    expect(within(row).getByText("2/6")).toBeTruthy();
+    expect(within(row).getByText("Overdue")).toBeTruthy();
+    expect(within(row).getByRole("link", { name: "Laptop" })).toHaveAttribute("href", "/w/p1/installments/p1");
+    expect(within(section).getByRole("button", { name: "New plan" })).toBeTruthy();
+  });
+
+  it("hides the installments of a regular account, and the New plan button without the write permission", async () => {
+    setup({ path: "/w/p1/accounts/a1", installments: { overview: overview() } });
+    await screen.findByRole("heading", { name: "Wallet" });
+    expect(screen.queryByTestId("installments-card")).toBeNull();
+  });
+
+  it("does not offer New plan to someone who cannot write", async () => {
+    setup({ perms: ["workspace:workspace:read", "finance:ledger:read"], path: "/w/p1/accounts/c1", installments: { overview: overview() } });
+    await screen.findByTestId("plan-row");
+    expect(screen.queryByRole("button", { name: "New plan" })).toBeNull();
+  });
+
+  it("reads the plans of the card again when the installments change on another device", async () => {
+    FakeEventSource.all = [];
+    vi.stubGlobal("EventSource", FakeEventSource);
+    try {
+      const { calls } = setup({ path: "/w/p1/accounts/c1", installments: { overview: overview() } });
+      await screen.findByTestId("plan-row");
+      await waitFor(() => expect(FakeEventSource.all).toHaveLength(1));
+      const lists = () => calls.filter((c) => c.method === "GET" && c.path.startsWith("/api/finance/workspaces/p1/installments")).length;
+      const before = lists();
+      act(() => {
+        FakeEventSource.all[0]!.send({ ready: true });
+        FakeEventSource.all[0]!.send({ entity: "installments" });
+      });
+      await waitFor(() => expect(lists()).toBeGreaterThan(before), { timeout: 2000 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("shows a plan: a partly paid period with its progress, a period from before the app, and an overdue one", async () => {
+    setup({ path: "/w/p1/installments/p1" });
+    expect(await screen.findByRole("heading", { name: "Laptop" })).toBeTruthy();
+    expect(screen.getByTestId("plan-info")).toHaveTextContent("Bank conversion");
+    expect(screen.getByTestId("plan-info")).toHaveTextContent("2/6");
+    // the stat grid
+    expect(screen.getAllByText(/8[.,]000[.,]000/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/paid .*3[.,]000[.,]000 · remaining .*2[.,]000[.,]000/)).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Share paid" })).toBeTruthy();
+    expect(screen.getByText("Partially paid")).toBeTruthy();
+    expect(screen.getByText("Before the app")).toBeTruthy();
+    expect(screen.getAllByText("Overdue").length).toBeGreaterThan(0);
+    expect(screen.getByText("Due")).toBeTruthy();
+    // the actions of the periods and of the plan
+    expect(screen.getAllByRole("button", { name: /Record payment/ })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Mark charged" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: /Undo payment/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Early settlement" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel plan" })).toBeTruthy();
+  });
+
+  it("names the account a merchant charges, and offers Record charge for its planned periods", async () => {
+    setup({
+      path: "/w/p1/installments/p1",
+      installments: { plan: plan({ planType: "INSTALLMENT_PLAN_TYPE_MERCHANT", collectionMethod: "INSTALLMENT_COLLECTION_METHOD_MONTHLY_CHARGES", chargeAccountId: "a1" }) },
+    });
+    await screen.findByRole("heading", { name: "Laptop" });
+    expect(screen.getByTestId("plan-info")).toHaveTextContent("Merchant charges to");
+    expect(screen.getByTestId("plan-info")).toHaveTextContent("Wallet");
+    expect(screen.getAllByRole("button", { name: "Record charge" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Mark charged" })).toBeNull();
+  });
+
+  it("hides every action of a plan from someone who cannot write", async () => {
+    setup({ perms: ["workspace:workspace:read", "finance:ledger:read"], path: "/w/p1/installments/p1" });
+    await screen.findByRole("heading", { name: "Laptop" });
+    expect(screen.queryByRole("button", { name: /Record payment/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Early settlement" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel plan" })).toBeNull();
+  });
+
+  it("creates a plan from a posted expense of the card: one request with a key, minor units and the purchase", async () => {
+    const { calls } = setup({
+      path: "/w/p1/accounts/c1",
+      installments: { overview: overview({ plans: [] }) },
+      transactions: [purchase],
+      post: (c) => (c.path.endsWith("/installments") ? ok({ plan: plan() }) : undefined),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "New plan" }));
+    const form = await screen.findByTestId("plan-form");
+    await user.type(within(form).getByLabelText("Plan name"), "Laptop 6M");
+    await user.click(within(form).getByRole("combobox", { name: "Purchase" }));
+    await user.click(await screen.findByRole("option", { name: /Laptop purchase/ }));
+    // the principal follows the purchase; interest, count and the schedule
+    expect((within(form).getByLabelText("Principal") as HTMLInputElement).value).toMatch(/6[.,]?000[.,]?000|6m/i);
+    await user.type(within(form).getByLabelText("Total interest"), "600k");
+    expect(within(form).getByTestId("schedule-preview").querySelectorAll("li")).toHaveLength(6);
+    await user.click(within(form).getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    const post = posts(calls)[0]!;
+    expect(post.path).toBe("/api/finance/workspaces/p1/installments");
+    expect(post.body).toMatchObject({
+      accountId: "c1", planType: "INSTALLMENT_PLAN_TYPE_BANK_CONVERSION", name: "Laptop 6M", principalMinor: "6000000", interestTotalMinor: "600000", installmentCount: 6, originalTransactionId: "t9",
+    });
+    expect(post.body!.imported).toBeUndefined();
+    expect(String(post.body!.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("previews the schedule with the rounding on the last period", async () => {
+    setup({ path: "/w/p1/accounts/c1", installments: { overview: overview({ plans: [] }) } });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "New plan" }));
+    const form = await screen.findByTestId("plan-form");
+    await user.click(within(form).getByRole("radio", { name: "Merchant installment" }));
+    await user.click(within(form).getByRole("combobox", { name: "Merchant collects" }));
+    await user.click(await screen.findByRole("option", { name: "Monthly charges" }));
+    // monthly charges: the account the merchant debits is required (the card by default) and there is no purchase to link
+    expect(within(form).getByRole("combobox", { name: "Merchant charges to" })).toBeTruthy();
+    expect(within(form).queryByRole("combobox", { name: "Purchase" })).toBeNull();
+    await user.type(within(form).getByLabelText("Principal"), "1000");
+    await user.clear(within(form).getByLabelText("Number of periods"));
+    await user.type(within(form).getByLabelText("Number of periods"), "3");
+    const items = within(form).getByTestId("schedule-preview").querySelectorAll("li");
+    expect(items).toHaveLength(3);
+    expect(items[0]!.textContent).toMatch(/333/);
+    expect(items[2]!.textContent).toMatch(/334/);
+    expect(within(form).getByText(/takes the rounding/)).toBeTruthy();
+  });
+
+  it("pays a period with a new transfer and an allocation; the extra of the transfer is a regular repayment", async () => {
+    const { calls } = setup({ path: "/w/p1/installments/p1", post: (c) => (c.path.endsWith("/payments") ? ok({ plan: plan() }) : undefined) });
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole("button", { name: /Record payment/ }))[0]!);
+    const form = await screen.findByTestId("payment-form");
+    // the allocation is this period with its remaining
+    const row = within(form).getByTestId("allocation-row");
+    expect((within(row).getByLabelText("Amount") as HTMLInputElement).value).toMatch(/2[.,]?000[.,]?000/);
+    await user.type(within(form).getByLabelText("Transfer amount"), "5m");
+    expect(within(form).getByTestId("allocation-summary").textContent).toMatch(/Allocated .*2[.,]000[.,]000 · regular repayment .*3[.,]000[.,]000/);
+    await user.click(within(form).getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    const post = posts(calls)[0]!;
+    expect(post.path).toBe("/api/finance/workspaces/p1/installments/p1/payments");
+    // the gateway fills plan_id from the URL: a planId in the body is a "duplicate field" error
+    expect(post.body).not.toHaveProperty("planId");
+    expect(post.body).toMatchObject({ create: { fromAccountId: "a1", transferAmountMinor: "5000000" }, allocations: [{ periodId: "pe3", amountMinor: "2000000" }] });
+    expect(post.body!.existingTransactionId).toBeUndefined();
+    expect(String(post.body!.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("blocks an allocation above the remaining of the period or above the transfer", async () => {
+    const { calls } = setup({ path: "/w/p1/installments/p1" });
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole("button", { name: /Record payment/ }))[0]!);
+    const form = await screen.findByTestId("payment-form");
+    const amount = within(within(form).getByTestId("allocation-row")).getByLabelText("Amount");
+    await user.clear(amount);
+    await user.type(amount, "3m");
+    expect(await within(form).findByText(/More than the .*2[.,]000[.,]000 left/)).toBeTruthy();
+    expect(within(form).getByRole("button", { name: "Record payment" })).toBeDisabled();
+    await user.clear(amount);
+    await user.type(amount, "2m");
+    await user.type(within(form).getByLabelText("Transfer amount"), "1m");
+    expect(within(form).getByTestId("allocation-summary").textContent).toMatch(/more than the transfer/);
+    expect(within(form).getByRole("button", { name: "Record payment" })).toBeDisabled();
+    expect(posts(calls)).toHaveLength(0);
+  });
+
+  it("pays a period with a transfer that exists, up to what it has not allocated yet", async () => {
+    const { calls } = setup({
+      path: "/w/p1/installments/p1",
+      installments: { linkable: [{ transactionId: "t5", occurredOn: "2026-10-02", fromAccountId: "a1", amountMinor: "4000000", allocatedMinor: "2500000", unallocatedMinor: "1500000" }] },
+      post: (c) => (c.path.endsWith("/payments") ? ok({ plan: plan() }) : undefined),
+    });
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole("button", { name: /Record payment/ }))[0]!);
+    const form = await screen.findByTestId("payment-form");
+    await user.click(within(form).getByRole("radio", { name: "Link existing transfer" }));
+    await user.click(await within(form).findByRole("combobox", { name: "Transfer" }));
+    const option = await screen.findByRole("option");
+    expect(option.textContent).toMatch(/1[.,]500[.,]000 free/);
+    await user.click(option);
+    // the period wants 2M but the transfer has 1.5M free
+    expect(within(form).getByTestId("allocation-summary").textContent).toMatch(/more than the transfer/);
+    const amount = within(within(form).getByTestId("allocation-row")).getByLabelText("Amount");
+    await user.clear(amount);
+    await user.type(amount, "1500000");
+    await user.click(within(form).getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    const post = posts(calls)[0]!;
+    expect(post.body).toMatchObject({ existingTransactionId: "t5", allocations: [{ periodId: "pe3", amountMinor: "1500000" }] });
+    expect(post.body!.create).toBeUndefined();
+  });
+
+  it("settles early: the typed amount is checked against principal + interest + fee, and the request carries every part", async () => {
+    const { calls } = setup({
+      path: "/w/p1/installments/p1",
+      installments: { preview: { remainingPrincipalMinor: "4000000", remainingFutureInterestMinor: "300000", openPeriodCount: 4 } },
+      post: (c) => (c.path.endsWith("/settle") ? ok({ plan: plan(), settlement: { id: "s1" } }) : undefined),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Early settlement" }));
+    const form = await screen.findByTestId("settle-form");
+    const preview = await within(form).findByTestId("settle-preview");
+    await waitFor(() => expect(preview.textContent).toMatch(/Remaining principal.*4[.,]000[.,]000/));
+    expect(preview.textContent).toMatch(/Remaining future interest.*300[.,]000/);
+    // the principal is the remaining one by default
+    expect((within(form).getByLabelText("Principal settled") as HTMLInputElement).value).toMatch(/4[.,]?000[.,]?000/);
+    await user.type(within(form).getByLabelText("Interest billed"), "100k");
+    await user.type(within(form).getByLabelText("Early settlement fee"), "200k");
+    await user.type(within(form).getByLabelText("Actual settlement (bank demands)"), "4500000");
+    expect(within(form).getByTestId("settle-check").textContent).toMatch(/Does not match: principal \+ interest \+ fee = .*4[.,]300[.,]000, the bank demands .*4[.,]500[.,]000/);
+    expect(within(form).getByRole("button", { name: "Early settlement" })).toBeDisabled();
+    expect(within(form).getByTestId("settle-summary").textContent).toMatch(/Expense: interest .*100[.,]000, fee .*200[.,]000 · principal not expensed/);
+    const actual = within(form).getByLabelText("Actual settlement (bank demands)");
+    await user.clear(actual);
+    await user.type(actual, "4300000");
+    expect(within(form).getByTestId("settle-check").textContent).toMatch(/matches/);
+    expect(within(form).getByTestId("settle-transfer").textContent).toMatch(/Transfer .*4[.,]300[.,]000 from Wallet, fee .*200[.,]000 charged to card/);
+    expect(within(form).queryByTestId("settle-warning")).toBeNull();
+    await user.click(within(form).getByRole("button", { name: "Early settlement" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    const post = posts(calls)[0]!;
+    expect(post.path).toBe("/api/finance/workspaces/p1/installments/p1/settle");
+    expect(post.body).not.toHaveProperty("planId");
+    expect(post.body).toMatchObject({
+      principalSettledMinor: "4000000", interestBilledMinor: "100000", interestWaivedMinor: "0", settlementFeeMinor: "200000",
+      settlementFeeTreatment: "INSTALLMENT_FEE_TREATMENT_CHARGED_TO_CARD", actualSettlementMinor: "4300000", create: { fundingAccountId: "a1" },
+    });
+    expect(String(post.body!.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("warns that the ledger is not adjusted when less than the remaining principal is settled", async () => {
+    setup({ path: "/w/p1/installments/p1", installments: { preview: { remainingPrincipalMinor: "4000000", remainingFutureInterestMinor: "0", openPeriodCount: 4 } } });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Early settlement" }));
+    const form = await screen.findByTestId("settle-form");
+    const principal = within(form).getByLabelText("Principal settled");
+    await user.clear(principal);
+    await user.type(principal, "3m");
+    const warning = await within(form).findByTestId("settle-warning");
+    expect(warning.textContent).toMatch(/not adjusted for .*1[.,]000[.,]000/);
+    expect(within(warning).getByRole("link", { name: "Adjust the balance of the card" })).toHaveAttribute("href", "/w/p1/accounts/c1");
+  });
+
+  it("shows what a settlement left unadjusted, and offers to undo it inside the grace period", async () => {
+    setup({
+      path: "/w/p1/installments/p1",
+      installments: { plan: plan({ status: "INSTALLMENT_PLAN_STATUS_SETTLED", settlement: { id: "s1", settledOn: "2026-11-30", principalSettledMinor: "3000000", feeMinor: "200000", actualSettlementMinor: "3200000", balanceAdjustmentNeededMinor: "1000000", canUndo: true } }) },
+    });
+    const card = await screen.findByTestId("settlement-card");
+    expect(within(card).getByTestId("settlement-adjust").textContent).toMatch(/1[.,]000[.,]000/);
+    expect(screen.getByRole("button", { name: "Undo settlement" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Early settlement" })).toBeNull();
+  });
+
+  it("creates an existing card with its plans: the account first, then each plan imported", async () => {
+    const { calls } = setup({
+      path: "/w/p1/accounts",
+      post: (c) => (c.path.endsWith("/accounts") ? ok({ account: { ...card, id: "c9", name: "Old card" } }) : c.path.endsWith("/installments") ? ok({ plan: plan() }) : undefined),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-account"));
+    await user.type(await screen.findByLabelText("Name"), "Old card");
+    await user.click(screen.getByRole("combobox", { name: "Type" }));
+    await user.click(await screen.findByRole("option", { name: "Credit card" }));
+    await user.click(screen.getByRole("radio", { name: "Existing" }));
+    await user.type(await screen.findByLabelText("Amount owed now"), "10m");
+    await user.click(screen.getByTestId("add-existing-plan"));
+    const row = await screen.findByTestId("existing-plan");
+    await user.type(within(row).getByLabelText("Plan name"), "Phone");
+    await user.type(within(row).getByLabelText("Original amount"), "30m");
+    const paid = within(row).getByLabelText("Periods already paid");
+    await user.clear(paid);
+    await user.type(paid, "2");
+    // 30M - 2 x 5M = 20M left: more than the 10M the card owes
+    expect(screen.getByTestId("existing-check").textContent).toMatch(/more than/);
+    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    const original = within(row).getByLabelText("Original amount");
+    await user.clear(original);
+    await user.type(original, "6m");
+    // 6M - 2 x 1M = 4M of 10M
+    expect(screen.getByTestId("existing-check").textContent).not.toMatch(/more than/);
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(2));
+    const [account, planCall] = posts(calls);
+    expect(account!.path).toBe("/api/finance/workspaces/p1/accounts");
+    expect(account!.body).toMatchObject({ type: "ACCOUNT_TYPE_CREDIT_CARD", openingBalanceMinor: "10000000", openedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(planCall!.path).toBe("/api/finance/workspaces/p1/installments");
+    // nothing typed in "remaining": the default the form shows (6M - 2 x 1M) is what is sent, never 0
+    expect(planCall!.body).toMatchObject({ remainingPrincipalMinor: "4000000" });
+    expect(planCall!.body).toMatchObject({ accountId: "c9", imported: true, paidCount: 2, name: "Phone", principalMinor: "6000000", installmentCount: 6, planType: "INSTALLMENT_PLAN_TYPE_BANK_CONVERSION" });
+    expect(String(planCall!.body!.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("tells the user the account exists when one of its plans fails, and retries only the plans", async () => {
+    let planTries = 0;
+    const { calls } = setup({
+      path: "/w/p1/accounts",
+      post: (c) => {
+        if (c.path.endsWith("/accounts")) return ok({ account: { ...card, id: "c9", name: "Old card" } });
+        if (c.path.endsWith("/installments")) {
+          planTries++;
+          return planTries === 1
+            ? new Response(JSON.stringify({ error: { code: "invalid_argument", reason: "detail", params: { message: "the remaining principal is too small for the periods left" }, message: "x" } }), { status: 400 })
+            : ok({ plan: plan() });
+        }
+        return undefined;
+      },
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-account"));
+    await user.type(await screen.findByLabelText("Name"), "Old card");
+    await user.click(screen.getByRole("combobox", { name: "Type" }));
+    await user.click(await screen.findByRole("option", { name: "Credit card" }));
+    await user.click(screen.getByRole("radio", { name: "Existing" }));
+    await user.type(await screen.findByLabelText("Amount owed now"), "10m");
+    await user.click(screen.getByTestId("add-existing-plan"));
+    const row = await screen.findByTestId("existing-plan");
+    await user.type(within(row).getByLabelText("Plan name"), "Phone");
+    await user.type(within(row).getByLabelText("Original amount"), "6m");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    const note = await screen.findByTestId("partial-created");
+    expect(note.textContent).toMatch(/Old card.*was created/);
+    expect(note.textContent).toMatch(/Phone/);
+    // the reason of the server is shown, not the generic sentence
+    expect(await screen.findByText(/remaining principal is too small/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Retry the plans" }));
+    await waitFor(() => expect(posts(calls).filter((c) => c.path.endsWith("/installments"))).toHaveLength(2));
+    const sent = posts(calls).filter((c) => c.path.endsWith("/installments"));
+    expect(sent[0]!.body!.idempotencyKey).toBe(sent[1]!.body!.idempotencyKey);
+  });
+
+  it("calls the opening balance of an existing bank account its current balance, and sends the start date", async () => {
+    const { calls } = setup({ path: "/w/p1/accounts", post: (c) => (c.path.endsWith("/accounts") ? ok({ account: acct("a2", "Bank", "5000000") }) : undefined) });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-account"));
+    await user.type(await screen.findByLabelText("Name"), "Bank");
+    expect(screen.queryByLabelText("Current balance")).toBeNull();
+    await user.click(screen.getByRole("radio", { name: "Existing" }));
+    await user.type(await screen.findByLabelText("Current balance"), "5m");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    expect(posts(calls)[0]!.body).toMatchObject({ openingBalanceMinor: "5000000", openedOn: expect.any(String) });
+  });
+
+  it("records a debt that existed before the app: the original principal less what was paid, and an informational schedule", async () => {
+    const { calls } = setup({ path: "/w/p1/debts", post: (c) => (c.path.endsWith("/debts") ? ok({ debt: { id: "d1", counterparty: "Bob" } }) : undefined) });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-debt"));
+    await user.type(await screen.findByLabelText("Person"), "Bob");
+    await user.click(screen.getByRole("switch", { name: /Already existing/ }));
+    await user.type(await screen.findByLabelText("Original principal"), "8m");
+    await user.type(screen.getByLabelText(/(Collected|Paid back) before this app/), "3m");
+    expect(screen.getByTestId("debt-remaining").textContent).toMatch(/5/);
+    await user.click(screen.getByRole("button", { name: "Add a due date" }));
+    await user.type(await screen.findByLabelText("Principal"), "2m");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    expect(posts(calls)[0]!.body).toMatchObject({ existing: true, principalMinor: "5000000", paidBeforeMinor: "3000000", schedule: [{ principalMinor: "2000000" }] });
+  });
+
+  it("refuses an existing debt whose paid amount is not below the original principal", async () => {
+    const { calls } = setup({ path: "/w/p1/debts" });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-debt"));
+    await user.type(await screen.findByLabelText("Person"), "Bob");
+    await user.click(screen.getByRole("switch", { name: /Already existing/ }));
+    await user.type(await screen.findByLabelText("Original principal"), "5m");
+    await user.type(screen.getByLabelText(/(Collected|Paid back) before this app/), "5m");
+    expect(await screen.findByText("Must be less than the original principal.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    expect(posts(calls)).toHaveLength(0);
+  });
+
+  it("shows what was paid back before the app on the debt", async () => {
+    setup({ path: "/w/p1/debts/d1", debt: { id: "d1", kind: "DEBT_KIND_BORROW", counterparty: "Bob", currency: "VND", principalMinor: "6000000", paidBeforeMinor: "4000000", outstandingMinor: "6000000", principalPaidMinor: "0", status: "DEBT_STATUS_OPEN", version: "1", accountId: "a1" } });
+    expect(await screen.findByText("Paid back before this app")).toBeTruthy();
+    expect(screen.getByText("Original")).toBeTruthy();
+  });
+
+  it("stores the installments switch of the settings with the other notifications", async () => {
+    const { calls } = setup({
+      path: "/w/p1/settings",
+      settings: { notifications: { budget: true } },
+      post: (c) => (c.method === "PUT" ? ok({ settings: { currency: "VND" } }) : undefined),
+    });
+    const user = userEvent.setup();
+    const sw = await screen.findByRole("switch", { name: "Installments" });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    await user.click(sw);
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    expect(calls.find((c) => c.method === "PUT")!.body).toEqual({ notifications: { budget: true, debtDue: false, accountAccess: false, memberActivity: false, plannedDue: false, savings: false, installments: true } });
+  });
+
+  it("speaks Vietnamese on the plan page", async () => {
+    setup({ path: "/w/p1/installments/p1", locale: "vi" });
+    await waitFor(() => expect(i18n.resolvedLanguage).toBe("vi"));
+    expect(await screen.findByText("Trả một phần")).toBeTruthy();
+    expect(screen.getAllByText("Quá hạn").length).toBeGreaterThan(0);
   });
 });

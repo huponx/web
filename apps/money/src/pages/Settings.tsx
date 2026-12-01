@@ -1,5 +1,6 @@
-import { Button, Card, CardContent, CardHeader, CardTitle, DoneAlert, ErrorAlert, Loading, PageTitle, SelectField, SwitchRow, useAction, useLoad } from "@huponx/ui-kit";
-import { useEffect, useState } from "react";
+import { AutoSaveSwitchRow, Button, Card, CardContent, CardHeader, CardTitle, DoneAlert, ErrorAlert, Loading, PageTitle, SelectField, canonicalTimeZone, timeZoneOptions, useAction, useLoad } from "@huponx/ui-kit";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useFinanceContext } from "../context";
 import type { NotificationSettings } from "../finance";
@@ -14,56 +15,90 @@ const SWITCHES: { key: Kind; family: boolean }[] = [
   { key: "memberActivity", family: true },
   { key: "plannedDue", family: false },
   { key: "savings", family: false },
+  { key: "installments", family: false },
 ];
 
-/** The IANA time zones of the browser, the current one first when the list lacks it. */
-function timeZones(current: string): string[] {
-  const list = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
-  return list.includes(current) ? list : [current, ...list];
+/** The Save button of a panel: the accessible name says which panel; the result of the save shows in the panel. */
+function PanelSave({ act, dirty, label }: { act: ReturnType<typeof useAction>; dirty: boolean; label: string }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <ErrorAlert error={act.error} />
+      <DoneAlert watch={act.doneId}>{act.done}</DoneAlert>
+      <div className="flex justify-end">
+        <Button type="submit" busy={act.busy} disabled={!dirty} aria-label={label}>
+          {t("common.save")}
+        </Button>
+      </div>
+    </>
+  );
 }
 
-/** The notifications the workspace sends. An owner or an admin turns each kind on or off (off = never sent); the others only read. */
+/** The own privacy, the time zone and the notifications the workspace sends. The switches store at once and show it at the switch; the time zone has its own Save. An owner or an admin changes the last two (off = never sent), the others only read. */
 export function SettingsPage() {
   const { t } = useTranslation();
-  const { api, manager, family, tick } = useFinanceContext();
+  const { api, manager, family, tick, hideBalances, setHideBalances, moneyKeyboard, setMoneyKeyboard } = useFinanceContext();
   const loaded = useLoad(() => api.settings(), [api, tick]);
-  const act = useAction();
-  const [value, setValue] = useState<NotificationSettings>();
+  const zoneAct = useAction();
   const [timezone, setTimezone] = useState<string>();
+  const known = useRef<string>();
+  // what was read replaces the draft of the time zone only when it has no unsaved edit
   useEffect(() => {
-    setValue(loaded.data?.notifications);
-    setTimezone(loaded.data?.timezone);
+    const d = loaded.data;
+    if (!d) return;
+    setTimezone((cur) => (cur !== undefined && known.current !== undefined && cur !== known.current ? cur : canonicalTimeZone(d.timezone)));
+    known.current = canonicalTimeZone(d.timezone);
   }, [loaded.data]);
-  if (loaded.loading && !value) return <Loading />;
-  if (!value || !timezone) return <ErrorAlert error={loaded.error} />;
-
-  // the switches only change the draft; nothing is stored until Save
+  if (loaded.loading && !loaded.data) return <Loading />;
   const saved = loaded.data?.notifications;
-  const zoneChanged = timezone !== loaded.data?.timezone;
-  const dirty = zoneChanged || SWITCHES.some((s) => value[s.key] !== saved?.[s.key]);
-  async function save() {
-    if (!value || !timezone) return;
-    // only what changed is sent: the time zone and the switches are two parts of the same settings
-    const r = await act.run(async () => {
-      if (SWITCHES.some((s) => value[s.key] !== saved?.[s.key])) await api.updateNotifications(value);
-      if (zoneChanged) await api.updateTimezone(timezone);
-      return true;
-    }, t("settings.saved"));
-    if (r !== undefined) loaded.reload();
-  }
+  if (!saved || !timezone) return <ErrorAlert error={loaded.error} />;
+
+  const zoneDirty = timezone !== canonicalTimeZone(loaded.data?.timezone ?? "");
+  const submit = (run: () => Promise<unknown>) => (ev: FormEvent) => {
+    ev.preventDefault();
+    void run();
+  };
+  const saveZone = submit(async () => {
+    if ((await zoneAct.run(() => api.updateTimezone(timezone).then(() => true), t("settings.timezoneSaved"))) !== undefined) loaded.reload();
+  });
+  // a switch stores the saved state plus its own change, never the unsaved edit of another field
+  const saveNotification = async (key: Kind, on: boolean) => {
+    await api.updateNotifications({ ...saved, [key]: on });
+    loaded.reload();
+  };
 
   return (
     <>
       <PageTitle>{t("settings.title")}</PageTitle>
       <Card>
         <CardHeader>
-          <CardTitle>{t("settings.timezone")}</CardTitle>
-          <p className="text-sm text-muted-foreground">{t("settings.timezoneHint")}</p>
+          <CardTitle>{t("settings.privacy")}</CardTitle>
         </CardHeader>
-        <CardContent>
-          <SelectField label={t("settings.timezone")} value={timezone} onValueChange={setTimezone} disabled={!manager} options={timeZones(timezone).map((z) => ({ value: z, label: z }))} />
+        <CardContent className="flex flex-col gap-4">
+          {/* a setting of the user, not of the workspace: it is saved at once, so it has no Save */}
+          <AutoSaveSwitchRow label={t("settings.hideBalances")} hint={t("settings.hideBalancesHint")} checked={hideBalances} onSave={setHideBalances} />
         </CardContent>
       </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("settings.input")}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <AutoSaveSwitchRow label={t("settings.moneyKeyboard")} hint={t("settings.moneyKeyboardHint")} checked={moneyKeyboard === "text"} onSave={(on) => setMoneyKeyboard(on ? "text" : "numeric")} />
+        </CardContent>
+      </Card>
+      <form onSubmit={saveZone}>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("settings.timezone")}</CardTitle>
+            <p className="text-sm text-muted-foreground">{t("settings.timezoneHint")}</p>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <SelectField label={t("settings.timezone")} value={timezone} onValueChange={setTimezone} disabled={!manager} options={timeZoneOptions(timezone).map((z) => ({ value: z, label: z }))} />
+            {manager ? <PanelSave act={zoneAct} dirty={zoneDirty} label={t("settings.saveTimezone")} /> : null}
+          </CardContent>
+        </Card>
+      </form>
       <Card>
         <CardHeader>
           <CardTitle>{t("settings.notifications")}</CardTitle>
@@ -71,20 +106,11 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {SWITCHES.filter((s) => family || !s.family).map((s) => (
-            <SwitchRow key={s.key} label={t(`settings.${s.key}`)} hint={t(`settings.${s.key}Hint`)} checked={value[s.key]} disabled={!manager} onChange={(on) => setValue({ ...value, [s.key]: on })} />
+            <AutoSaveSwitchRow key={s.key} label={t(`settings.${s.key}`)} hint={t(`settings.${s.key}Hint`)} checked={saved[s.key]} disabled={!manager} onSave={(on) => saveNotification(s.key, on)} />
           ))}
           {manager ? null : <p className="text-sm text-muted-foreground">{t("settings.managerOnly")}</p>}
         </CardContent>
       </Card>
-      <ErrorAlert error={act.error} />
-      <DoneAlert watch={act.doneId}>{act.done}</DoneAlert>
-      {manager ? (
-        <div className="flex justify-end">
-          <Button busy={act.busy} disabled={!dirty} onClick={() => void save()}>
-            {t("common.save")}
-          </Button>
-        </div>
-      ) : null}
     </>
   );
 }

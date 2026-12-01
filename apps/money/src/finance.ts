@@ -6,6 +6,7 @@ import { useMemo } from "react";
 // currency of their account; they are never added across currencies.
 
 export type AccountType = "cash" | "bank" | "ewallet" | "savings" | "other" | "credit_card";
+export const ACCOUNT_TYPES: AccountType[] = ["cash", "bank", "ewallet", "savings", "other", "credit_card"];
 export type Visibility = "shared" | "private" | "restricted";
 export type TxType = "income" | "expense" | "transfer" | "refund";
 export type TxStatus = "posted" | "planned";
@@ -21,6 +22,7 @@ export interface NotificationSettings {
   memberActivity: boolean;
   plannedDue: boolean;
   savings: boolean;
+  installments: boolean;
 }
 
 export interface Settings {
@@ -129,6 +131,8 @@ export interface Debt {
   note: string;
   outstanding: number;
   principalPaid: number;
+  /** Principal paid back before the app (shown only); the original principal is principal + paidBefore. */
+  paidBefore: number;
   interest: number;
   fee: number;
   status: DebtStatus;
@@ -236,6 +240,151 @@ export interface SavingsReport {
   recent: SavingsEntry[];
 }
 
+export type PlanType = "bank_conversion" | "merchant";
+export type CollectionMethod = "full_upfront" | "monthly_charges";
+export type FeeTreatment = "charged_to_card" | "paid_from_bank" | "included_in_installment";
+export type PlanStatus = "active" | "settled" | "cancelled";
+export type PeriodStatus = "planned" | "charged" | "partially_paid" | "paid" | "waived" | "cancelled";
+
+/** The part of a transfer (bank -> card) that pays a period. */
+export interface InstallmentAllocation {
+  id: string;
+  periodId: string;
+  transactionId: string;
+  amount: number;
+}
+
+export interface InstallmentPeriod {
+  id: string;
+  planId: string;
+  seq: number;
+  dueOn: string;
+  principal: number;
+  interest: number;
+  fee: number;
+  amountDue: number;
+  paid: number;
+  waived: number;
+  /** Still to pay: only for a period that is open. */
+  remaining: number;
+  status: PeriodStatus;
+  /** Flags derived from the due date; the status stays the stored one. */
+  due: boolean;
+  overdue: boolean;
+  /** Paid before the app (an imported plan): no payment rows, no entries. */
+  historical: boolean;
+  chargedOn: string;
+  chargeTransactionId: string;
+  allocations: InstallmentAllocation[];
+}
+
+export interface InstallmentSettlement {
+  settledOn: string;
+  principalSettled: number;
+  principalWaived: number;
+  interestBilled: number;
+  interestWaived: number;
+  fee: number;
+  feeTreatment: FeeTreatment;
+  actual: number;
+  /** What a balance adjustment of the card would need: the forgiven principal is not in the ledger. */
+  balanceAdjustmentNeeded: number;
+  canUndo: boolean;
+}
+
+/** An installment plan: metadata and a schedule. It never moves a balance; only the transfers and expenses it links do. */
+export interface InstallmentPlan {
+  id: string;
+  accountId: string;
+  chargeAccountId: string;
+  planType: PlanType;
+  collectionMethod: CollectionMethod | "";
+  name: string;
+  currency: string;
+  principal: number;
+  interestTotal: number;
+  fee: number;
+  feeTreatment: FeeTreatment | "";
+  count: number;
+  firstDueOn: string;
+  originalTransactionId: string;
+  imported: boolean;
+  paidCountAtImport: number;
+  status: PlanStatus;
+  note: string;
+  version: string;
+  progressDone: number;
+  remainingPrincipal: number;
+  nextDueOn: string;
+  nextDue: number;
+  overdueCount: number;
+  periods: InstallmentPeriod[];
+  settlement?: InstallmentSettlement;
+}
+
+/** What a card owes, split into the installments and the rest (total = the balance). */
+export interface InstallmentOverview {
+  plans: InstallmentPlan[];
+  installmentOwed: number;
+  regularOwed: number;
+  totalOwed: number;
+  creditLimit: number;
+  available: number;
+  futureCommitted: number;
+}
+
+export interface LinkableTransfer {
+  transactionId: string;
+  occurredOn: string;
+  fromAccountId: string;
+  amount: number;
+  allocated: number;
+  unallocated: number;
+  note: string;
+}
+
+export interface SettlementPreview {
+  remainingPrincipal: number;
+  remainingFutureInterest: number;
+  openPeriodCount: number;
+  chargedUnpaid: number;
+}
+
+export interface NewInstallmentPlan {
+  key: string;
+  accountId: string;
+  planType: PlanType;
+  collection?: CollectionMethod;
+  chargeAccountId?: string;
+  name: string;
+  principal: number;
+  interestTotal?: number;
+  fee?: number;
+  feeTreatment?: FeeTreatment;
+  feeAccountId?: string;
+  count: number;
+  firstDueOn: string;
+  originalTransactionId?: string;
+  createPurchase?: { categoryId: string; date: string };
+  imported?: boolean;
+  paidCount?: number;
+  remainingPrincipal?: number;
+  note?: string;
+}
+
+export interface InstallmentSettle {
+  key: string;
+  settledOn: string;
+  principalSettled: number;
+  interestBilled: number;
+  interestWaived: number;
+  fee: number;
+  feeTreatment: "charged_to_card" | "paid_from_bank";
+  actual: number;
+  create?: { fundingAccountId: string; paidOn: string };
+  existingTransactionId?: string;
+}
+
 export interface Ranked {
   id: string;
   amount: number;
@@ -270,7 +419,7 @@ const money = (list: Raw[] | undefined): Money[] => (list ?? []).map((m) => ({ c
 const ranked = (list: Raw[] | undefined): Ranked[] => (list ?? []).map((r) => ({ id: r.id ?? "", amount: num(r.amountMinor) }));
 export const debt = (d: Raw): Debt => ({
   id: d.id ?? "", kind: lower(d.kind, "DEBT_KIND_") as DebtKind, counterparty: d.counterparty ?? "", currency: d.currency ?? "VND", principal: num(d.principalMinor),
-  openedOn: d.openedOn ?? "", dueOn: d.dueOn ?? "", accountId: d.accountId ?? "", note: d.note ?? "", outstanding: num(d.outstandingMinor), principalPaid: num(d.principalPaidMinor),
+  openedOn: d.openedOn ?? "", dueOn: d.dueOn ?? "", accountId: d.accountId ?? "", note: d.note ?? "", outstanding: num(d.outstandingMinor), principalPaid: num(d.principalPaidMinor), paidBefore: num(d.paidBeforeMinor),
   interest: num(d.interestMinor), fee: num(d.feeMinor), status: lower(d.status, "DEBT_STATUS_") as DebtStatus, version: String(d.version ?? "1"),
 });
 const payment = (p: Raw): DebtPayment => ({
@@ -295,6 +444,34 @@ export const savingsGoal = (g: Raw): SavingsGoal => ({
 export const savingsEntry = (e: Raw): SavingsEntry => ({
   id: e.id ?? "", goalId: e.goalId ?? "", accountId: e.accountId ?? "", accountMasked: !!e.accountMasked, kind: lower(e.kind, "SAVINGS_ENTRY_KIND_") === "withdrawal" ? "withdrawal" : "contribution",
   amount: num(e.amountMinor), currency: e.currency ?? "", occurredOn: e.occurredOn ?? "", note: e.note ?? "", createdBy: e.createdBy ?? "", createdAt: e.createdAt ?? "",
+});
+
+const feeTreatment = (v: unknown): FeeTreatment => lower(v, "INSTALLMENT_FEE_TREATMENT_") as FeeTreatment;
+const allocation = (a: Raw): InstallmentAllocation => ({ id: a.id ?? "", periodId: a.periodId ?? "", transactionId: a.transactionId ?? "", amount: num(a.amountMinor) });
+const period = (p: Raw): InstallmentPeriod => ({
+  id: p.id ?? "", planId: p.planId ?? "", seq: num(p.seq), dueOn: p.dueOn ?? "", principal: num(p.principalMinor), interest: num(p.interestMinor), fee: num(p.feeMinor),
+  amountDue: num(p.amountDueMinor), paid: num(p.paidMinor), waived: num(p.waivedMinor), remaining: num(p.remainingMinor), status: lower(p.status, "INSTALLMENT_PERIOD_STATUS_") as PeriodStatus,
+  due: !!p.due, overdue: !!p.overdue, historical: !!p.historical, chargedOn: p.chargedOn ?? "", chargeTransactionId: p.chargeTransactionId ?? "",
+  allocations: ((p.allocations ?? []) as Raw[]).map(allocation),
+});
+const settlement = (s: Raw): InstallmentSettlement => ({
+  settledOn: s.settledOn ?? "", principalSettled: num(s.principalSettledMinor), principalWaived: num(s.principalWaivedMinor), interestBilled: num(s.interestBilledMinor),
+  interestWaived: num(s.interestWaivedMinor), fee: num(s.feeMinor), feeTreatment: feeTreatment(s.feeTreatment), actual: num(s.actualSettlementMinor),
+  balanceAdjustmentNeeded: num(s.balanceAdjustmentNeededMinor), canUndo: !!s.canUndo,
+});
+export const installmentPlan = (p: Raw): InstallmentPlan => ({
+  id: p.id ?? "", accountId: p.accountId ?? "", chargeAccountId: p.chargeAccountId ?? "", planType: lower(p.planType, "INSTALLMENT_PLAN_TYPE_") as PlanType,
+  // a bank conversion has none: the server sends UNSPECIFIED, which is "no method", not a method called "unspecified"
+  collectionMethod: (lower(p.collectionMethod, "INSTALLMENT_COLLECTION_METHOD_").replace("unspecified", "")) as CollectionMethod | "", name: p.name ?? "", currency: p.currency ?? "VND",
+  principal: num(p.principalMinor), interestTotal: num(p.interestTotalMinor), fee: num(p.feeMinor), feeTreatment: p.feeTreatment ? feeTreatment(p.feeTreatment) : "",
+  count: num(p.installmentCount), firstDueOn: p.firstDueOn ?? "", originalTransactionId: p.originalTransactionId ?? "", imported: !!p.imported, paidCountAtImport: num(p.paidCountAtImport),
+  status: lower(p.status, "INSTALLMENT_PLAN_STATUS_") as PlanStatus, note: p.note ?? "", version: String(p.version ?? "1"), progressDone: num(p.progressDone),
+  remainingPrincipal: num(p.remainingPrincipalMinor), nextDueOn: p.nextDueOn ?? "", nextDue: num(p.nextDueMinor), overdueCount: num(p.overdueCount),
+  periods: ((p.periods ?? []) as Raw[]).map(period), settlement: p.settlement?.id || p.settlement?.settledOn ? settlement(p.settlement) : undefined,
+});
+const linkable = (t: Raw): LinkableTransfer => ({
+  transactionId: t.transactionId ?? "", occurredOn: t.occurredOn ?? "", fromAccountId: t.fromAccountId ?? "", amount: num(t.amountMinor), allocated: num(t.allocatedMinor),
+  unallocated: num(t.unallocatedMinor), note: t.note ?? "",
 });
 
 const accessLevel = (v: "view" | "write") => `ACCESS_LEVEL_${v.toUpperCase()}`;
@@ -351,14 +528,14 @@ export function financeApi(c: AuthClient, ws: string) {
       })),
     entries: (id: string, token: string, includeVoided: boolean) =>
       get(`/accounts/${enc(id)}/entries${q({ pageToken: token, includeVoided, pageSize: 30 })}`).then((r) => ({ items: (r.entries ?? []).map(entry) as Entry[], next: (r.nextPageToken ?? "") as string })),
-    createAccount: (a: { key: string; name: string; type: AccountType; currency?: string; opening: number; creditLimit?: number; visibility: Visibility; includeInOverview: boolean; grants?: { userId: string; level: "view" | "write" }[] }) =>
+    createAccount: (a: { key: string; name: string; type: AccountType; currency?: string; opening: number; openedOn?: string; creditLimit?: number; visibility: Visibility; includeInOverview: boolean; grants?: { userId: string; level: "view" | "write" }[] }) =>
       send("POST", "/accounts", {
-        idempotencyKey: a.key, name: a.name, type: `ACCOUNT_TYPE_${a.type.toUpperCase()}`, currency: a.currency || undefined, openingBalanceMinor: String(a.opening),
+        idempotencyKey: a.key, name: a.name, type: `ACCOUNT_TYPE_${a.type.toUpperCase()}`, currency: a.currency || undefined, openingBalanceMinor: String(a.opening), openedOn: a.openedOn || undefined,
         creditLimitMinor: a.creditLimit ? String(a.creditLimit) : undefined, visibility: `ACCOUNT_VISIBILITY_${a.visibility.toUpperCase()}`, includeInOverview: a.includeInOverview,
         grants: a.visibility === "restricted" ? (a.grants ?? []).map((g) => ({ userId: g.userId, level: accessLevel(g.level) })) : undefined,
       }).then((r) => account(r.account)),
-    updateAccount: (id: string, version: string, name: string, creditLimit: number) =>
-      send("PUT", `/accounts/${enc(id)}`, { expectedVersion: version, name, creditLimitMinor: String(creditLimit) }).then((r) => account(r.account)),
+    updateAccount: (id: string, version: string, name: string, creditLimit: number, type?: AccountType) =>
+      send("PUT", `/accounts/${enc(id)}`, { expectedVersion: version, name, creditLimitMinor: String(creditLimit), ...(type ? { type: `ACCOUNT_TYPE_${type.toUpperCase()}` } : {}) }).then((r) => account(r.account)),
     adjust: (id: string, key: string, real: number, reason: string) =>
       send("POST", `/accounts/${enc(id)}/adjust`, { idempotencyKey: key, realBalanceMinor: String(real), reason }).then((r) => account(r.account)),
     accountAccess: (id: string) =>
@@ -452,8 +629,10 @@ export function financeApi(c: AuthClient, ws: string) {
         items: (r.debts ?? []).map(debt) as Debt[], next: (r.nextPageToken ?? "") as string, receivables: money(r.receivables), payables: money(r.payables),
       })),
     debt: (id: string) => get(`/debts/${enc(id)}`).then((r) => debt(r.debt)),
-    createDebt: (d: { key: string; kind: DebtKind; counterparty: string; amount: number; accountId: string; date: string; due: string; note: string }) =>
-      send("POST", "/debts", { idempotencyKey: d.key, kind: `DEBT_KIND_${d.kind.toUpperCase()}`, counterparty: d.counterparty, principalMinor: String(d.amount), accountId: d.accountId, openedOn: d.date, dueOn: d.due || undefined, note: d.note }).then((r) => debt(r.debt)),
+    createDebt: (d: { key: string; kind: DebtKind; counterparty: string; amount: number; accountId: string; date: string; due: string; note: string; existing?: boolean; paidBefore?: number; schedule?: { dueOn: string; principal: number }[] }) =>
+      send("POST", "/debts", { idempotencyKey: d.key, kind: `DEBT_KIND_${d.kind.toUpperCase()}`, counterparty: d.counterparty, principalMinor: String(d.amount), accountId: d.accountId, openedOn: d.date, dueOn: d.due || undefined, note: d.note,
+        existing: d.existing || undefined, paidBeforeMinor: d.existing && d.paidBefore ? String(d.paidBefore) : undefined, schedule: d.existing && d.schedule?.length ? d.schedule.map((r) => ({ dueOn: r.dueOn, principalMinor: String(r.principal) })) : undefined,
+      }).then((r) => debt(r.debt)),
     updateDebt: (d: Debt, patch: { counterparty: string; due: string; note: string }) =>
       send("PUT", `/debts/${enc(d.id)}`, { expectedVersion: d.version, counterparty: patch.counterparty, dueOn: patch.due || undefined, note: patch.note }).then((r) => debt(r.debt)),
     voidDebt: (id: string) => send("POST", `/debts/${enc(id)}/void`),
@@ -464,6 +643,53 @@ export function financeApi(c: AuthClient, ws: string) {
       }).then((r) => ({ payment: payment(r.payment), debt: debt(r.debt) })),
     voidPayment: (id: string) => send("POST", `/debt-payments/${enc(id)}/void`),
     adjustDebt: (id: string, key: string, delta: number, reason: string) => send("POST", `/debts/${enc(id)}/adjust`, { idempotencyKey: key, deltaMinor: String(delta), reason }).then((r) => debt(r.debt)),
+
+    /** `accountId`: the plans of one card, with what the card owes split into installments and the rest. */
+    installmentPlans: (f: { accountId?: string; status?: PlanStatus }): Promise<InstallmentOverview> =>
+      get(`/installments${q({ accountId: f.accountId, status: f.status ? `INSTALLMENT_PLAN_STATUS_${f.status.toUpperCase()}` : undefined, pageSize: 100 })}`).then((r) => ({
+        plans: ((r.plans ?? []) as Raw[]).map(installmentPlan), installmentOwed: num(r.installmentOwedMinor), regularOwed: num(r.regularOwedMinor), totalOwed: num(r.totalOwedMinor),
+        creditLimit: num(r.creditLimitMinor), available: num(r.availableMinor), futureCommitted: num(r.futureCommittedMinor),
+      })),
+    installmentPlan: (id: string) => get(`/installments/${enc(id)}`).then((r) => installmentPlan(r.plan)),
+    createInstallmentPlan: (p: NewInstallmentPlan) =>
+      send("POST", "/installments", {
+        idempotencyKey: p.key, accountId: p.accountId, planType: `INSTALLMENT_PLAN_TYPE_${p.planType.toUpperCase()}`,
+        collectionMethod: p.planType === "merchant" && p.collection ? `INSTALLMENT_COLLECTION_METHOD_${p.collection.toUpperCase()}` : undefined,
+        chargeAccountId: p.collection === "monthly_charges" ? p.chargeAccountId || undefined : undefined, name: p.name, principalMinor: String(p.principal),
+        interestTotalMinor: String(p.interestTotal ?? 0), feeMinor: String(p.fee ?? 0), feeKind: `INSTALLMENT_FEE_KIND_${p.planType === "merchant" ? "MERCHANT" : "CONVERSION"}`,
+        feeTreatment: p.fee ? `INSTALLMENT_FEE_TREATMENT_${(p.feeTreatment ?? "charged_to_card").toUpperCase()}` : undefined, feeAccountId: p.feeAccountId || undefined,
+        installmentCount: p.count, firstDueOn: p.firstDueOn, originalTransactionId: p.originalTransactionId || undefined,
+        createPurchase: p.createPurchase ? { categoryId: p.createPurchase.categoryId, occurredOn: p.createPurchase.date } : undefined,
+        imported: p.imported || undefined, paidCount: p.imported ? p.paidCount ?? 0 : undefined, remainingPrincipalMinor: p.imported && p.remainingPrincipal ? String(p.remainingPrincipal) : undefined, note: p.note || undefined,
+      }).then((r) => installmentPlan(r.plan)),
+    updateInstallmentPlan: (p: InstallmentPlan, patch: { name: string; note: string }) =>
+      send("PUT", `/installments/${enc(p.id)}`, { expectedVersion: p.version, name: patch.name, note: patch.note }).then((r) => installmentPlan(r.plan)),
+    cancelInstallmentPlan: (id: string) => send("POST", `/installments/${enc(id)}/cancel`),
+    markInstallmentCharged: (periodId: string, chargedOn?: string) => send("POST", `/installment-periods/${enc(periodId)}/charged`, { chargedOn: chargedOn || undefined }),
+    recordInstallmentCharge: (periodId: string, c: { key: string; chargedOn: string; amount: number; categoryId: string; accountId: string; note?: string }) =>
+      send("POST", `/installment-periods/${enc(periodId)}/charge`, { idempotencyKey: c.key, chargedOn: c.chargedOn, amountMinor: String(c.amount), categoryId: c.categoryId, accountId: c.accountId, note: c.note || undefined }),
+    undoInstallmentCharge: (periodId: string) => send("POST", `/installment-periods/${enc(periodId)}/charge/undo`),
+    /** Pays periods with a new transfer (`create`) or one that exists; `allocations` is what each period gets of it. */
+    recordInstallmentPayment: (planId: string, p: { key: string; create?: { fromAccountId: string; amount: number; paidOn: string; note: string }; existingTransactionId?: string; allocations: { periodId: string; amount: number }[] }) =>
+      send("POST", `/installments/${enc(planId)}/payments`, {
+        idempotencyKey: p.key,
+        create: p.create ? { fromAccountId: p.create.fromAccountId, transferAmountMinor: String(p.create.amount), paidOn: p.create.paidOn, note: p.create.note } : undefined,
+        existingTransactionId: p.existingTransactionId || undefined, allocations: p.allocations.map((a) => ({ periodId: a.periodId, amountMinor: String(a.amount) })),
+      }).then((r) => ({ plan: installmentPlan(r.plan), unallocated: num(r.unallocatedMinor) })),
+    undoInstallmentPayment: (allocationId: string) => send("POST", `/installment-payments/${enc(allocationId)}/undo`),
+    waiveInstallment: (periodId: string) => send("POST", `/installment-periods/${enc(periodId)}/waive`),
+    linkableTransfers: (planId: string) => get(`/installments/${enc(planId)}/linkable-transfers`).then((r) => ((r.transfers ?? []) as Raw[]).map(linkable)),
+    previewInstallmentSettlement: (planId: string, settledOn: string): Promise<SettlementPreview> =>
+      get(`/installments/${enc(planId)}/settlement-preview${q({ settledOn })}`).then((r) => ({
+        remainingPrincipal: num(r.remainingPrincipalMinor), remainingFutureInterest: num(r.remainingFutureInterestMinor), openPeriodCount: num(r.openPeriodCount), chargedUnpaid: num(r.chargedUnpaidMinor),
+      })),
+    settleInstallmentPlan: (planId: string, s: InstallmentSettle) =>
+      send("POST", `/installments/${enc(planId)}/settle`, {
+        idempotencyKey: s.key, settledOn: s.settledOn, principalSettledMinor: String(s.principalSettled), interestBilledMinor: String(s.interestBilled), interestWaivedMinor: String(s.interestWaived),
+        settlementFeeMinor: String(s.fee), settlementFeeTreatment: `INSTALLMENT_FEE_TREATMENT_${s.feeTreatment.toUpperCase()}`, actualSettlementMinor: String(s.actual),
+        create: s.create ? { fundingAccountId: s.create.fundingAccountId, paidOn: s.create.paidOn } : undefined, existingTransactionId: s.existingTransactionId || undefined,
+      }).then((r) => ({ plan: installmentPlan(r.plan), settlement: settlement(r.settlement ?? {}) })),
+    undoInstallmentSettlement: (planId: string) => send("POST", `/installments/${enc(planId)}/settle/undo`),
 
     savingsGoals: (includeArchived = false) =>
       get(`/savings/goals${q({ includeArchived })}`).then((r) => ({ goals: ((r.goals ?? []) as Raw[]).map(savingsGoal), allocated: money(r.allocated), today: (r.today ?? "") as string })),
@@ -509,7 +735,7 @@ export function financeApi(c: AuthClient, ws: string) {
         return {
           currency: (r.settings?.currency ?? "VND") as string,
           timezone: (r.settings?.timezone ?? "Asia/Ho_Chi_Minh") as string,
-          notifications: { budget: !!n.budget, debtDue: !!n.debtDue, accountAccess: !!n.accountAccess, memberActivity: !!n.memberActivity, plannedDue: !!n.plannedDue, savings: !!n.savings },
+          notifications: { budget: !!n.budget, debtDue: !!n.debtDue, accountAccess: !!n.accountAccess, memberActivity: !!n.memberActivity, plannedDue: !!n.plannedDue, savings: !!n.savings, installments: !!n.installments },
         };
       }),
     /** Only the notification switches are sent: the currency stays as it is. */

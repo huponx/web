@@ -1,4 +1,4 @@
-import { Actions, Badge, Button, DataTable, ErrorAlert, Loading, MoneyField, PageTitle, ResponsiveDialog, SelectField, StatCard, StatGrid, TextField, tone, useAction, useConfirm, useLoad, formatDate, Amount } from "@huponx/ui-kit";
+import { ActionLabel, Actions, Badge, cn, ROW_ACTION, Button, DataTable, ErrorAlert, Loading, MoneyField, PageTitle, ResponsiveDialog, SelectField, StatCard, StatGrid, TextField, tone, useAction, useConfirm, useLoad, formatDate, Amount } from "@huponx/ui-kit";
 import { Ban, Scale, Wallet } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -106,7 +106,7 @@ export function DebtDetail() {
     if (!(await confirm({ message: t("debts.voidConfirm") }))) return;
     if (await act.run(() => api.voidDebt(debt.id))) {
       reload();
-      nav(`/w/${workspace.id}/debts`);
+      nav(`/w/${workspace.id}/debts?kind=${debt.kind}`);
     }
   }
   async function voidPay(id: string) {
@@ -124,7 +124,7 @@ export function DebtDetail() {
             <div className="flex items-center gap-2">
               <Badge variant={statusVariant(debt.status)}>{t(`debts.status.${debt.status}`)}</Badge>
               <Button variant="outline" size="sm" asChild>
-                <Link to={`/w/${workspace.id}/debts`}>{t("common.back")}</Link>
+                <Link to={`/w/${workspace.id}/debts?kind=${debt.kind}`}>{t("common.back")}</Link>
               </Button>
             </div>
           </>
@@ -135,7 +135,8 @@ export function DebtDetail() {
       <ErrorAlert error={act.error} />
       <StatGrid>
         {[
-          [t("debts.originalLabel"), debt.principal],
+          [t("debts.originalLabel"), debt.principal + debt.paidBefore],
+          ...(debt.paidBefore > 0 ? [[debt.kind === "lend" ? t("debts.collectedBefore") : t("debts.paidBefore"), debt.paidBefore]] : []),
           [t("debts.principalPaid"), debt.principalPaid],
           [t("debts.outstandingLabel"), debt.outstanding],
           [debt.kind === "lend" ? t("debts.interestReceived") : t("debts.interestPaid"), debt.interest + debt.fee],
@@ -148,18 +149,15 @@ export function DebtDetail() {
       {canWrite && debt.status !== "voided" ? (
         <Actions>
           {open ? (
-            <Button onClick={() => setDialog("pay")} data-testid="record-payment">
-              <Wallet aria-hidden="true" />
-              {t("debts.pay")}
+            <Button className={ROW_ACTION} title={t("debts.pay")} onClick={() => setDialog("pay")} data-testid="record-payment">
+              <ActionLabel icon={Wallet}>{t("debts.pay")}</ActionLabel>
             </Button>
           ) : null}
-          <Button variant="outline" onClick={() => setDialog("adjust")}>
-            <Scale aria-hidden="true" />
-            {t("debts.adjust")}
+          <Button variant="outline" className={ROW_ACTION} title={t("debts.adjust")} onClick={() => setDialog("adjust")}>
+            <ActionLabel icon={Scale}>{t("debts.adjust")}</ActionLabel>
           </Button>
-          <Button variant="ghost" className={tone.danger} onClick={() => void voidDebt()}>
-            <Ban aria-hidden="true" />
-            {t("debts.void")}
+          <Button variant="ghost" className={cn(tone.danger, ROW_ACTION)} title={t("debts.void")} onClick={() => void voidDebt()}>
+            <ActionLabel icon={Ban}>{t("debts.void")}</ActionLabel>
           </Button>
         </Actions>
       ) : null}
@@ -179,8 +177,7 @@ export function DebtDetail() {
                 <div className="text-xs text-muted-foreground sm:hidden">
                   {[[t("debts.principal"), p.principal], [t("debts.interest"), p.interest], [t("debts.fee"), p.fee]]
                     .filter(([, v]) => (v as number) > 0)
-                    .map(([label, v]) => `${label as string} ${money(v as number, debt.currency)}`)
-                    .join(" · ")}
+                    .map(([label, v]) => <div key={label as string}>{`${label as string} ${money(v as number, debt.currency)}`}</div>)}
                 </div>
               </div>
             ),
@@ -194,8 +191,8 @@ export function DebtDetail() {
             className: "text-right",
             cell: (p) =>
               canWrite && !p.voided ? (
-                <Button variant="ghost" size="sm" className={tone.danger} onClick={() => void voidPay(p.id)}>
-                  {t("debts.voidPayment")}
+                <Button variant="ghost" size="sm" className={cn(tone.danger, ROW_ACTION)} title={t("debts.voidPayment")} onClick={() => void voidPay(p.id)}>
+                  <ActionLabel icon={Ban}>{t("debts.voidPayment")}</ActionLabel>
                 </Button>
               ) : p.voided ? (
                 <Badge>{t("transactions.voided")}</Badge>
