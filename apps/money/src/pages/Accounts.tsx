@@ -1,20 +1,20 @@
-import { ActionLabel, Actions, Badge, Button, Card, CardContent, CardHeader, CardTitle, Collapse, ErrorAlert, MoneyField, PageTitle, ResponsiveDialog, SelectField, SwitchRow, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, ROW_ACTION, PerCurrency } from "@huponx/ui-kit";
+import { ActionLabel, Actions, Badge, Button, Card, CardContent, CardHeader, CardTitle, Collapse, DatePicker, ErrorAlert, MoneyField, PageTitle, ResponsiveDialog, SelectField, SwitchRow, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, ROW_ACTION, PerCurrency } from "@huponx/ui-kit";
 import { ArchiveRestore, Lock, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { AccessGrants, grantList } from "../components/AccessGrants";
+import { emptyExisting, ExistingPlanRows, existingRemaining, existingValid } from "../components/InstallmentParts";
+import type { ExistingPlan } from "../components/InstallmentParts";
 import type { GrantLevel } from "../components/AccessGrants";
 import { useFinanceContext } from "../context";
-import { newKey } from "../finance";
+import { ACCOUNT_TYPES, newKey } from "../finance";
 import type { Account, AccountType, Visibility } from "../finance";
-
-const TYPES: AccountType[] = ["cash", "bank", "ewallet", "savings", "other", "credit_card"];
 
 /** The form of a new account: type, currency, the opening balance (a card: the amount owed) and who may use it. */
 function AccountDialog({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
-  const { api, reload, currency, family, manager, members, userId } = useFinanceContext();
+  const { api, reload, currency, family, manager, members, userId, today, money } = useFinanceContext();
   const act = useAction();
   const [name, setName] = useState("");
   const [type, setType] = useState<AccountType>("cash");
@@ -24,11 +24,42 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
   const [visibility, setVisibility] = useState<Visibility>("private");
   const [overview, setOverview] = useState(false);
   const [levels, setLevels] = useState<Record<string, GrantLevel>>({});
+  const [existing, setExisting] = useState(false);
+  const [openedOn, setOpenedOn] = useState(today());
+  const [plans, setPlans] = useState<ExistingPlan[]>([]);
   const [key] = useState(newKey);
   const card = type === "credit_card";
+  // the plans of an existing card are what the card still owes in installments: together they cannot be more than it owes
+  const used = existing && card ? plans : [];
+  const planned = used.reduce((s, p) => s + existingRemaining(p), 0);
+  const tooMuch = planned > (opening ?? 0);
+  const future = existing && openedOn > today();
+  const plansOk = used.every(existingValid) && !tooMuch;
+  // the account is created before its plans: when a plan fails the account exists, and the user must be told so
+  const [partial, setPartial] = useState<{ name: string; plan: string } | null>(null);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const r = await act.run(() => api.createAccount({ key, name: name.trim(), type, currency: cur, opening: opening ?? 0, creditLimit: card ? (limit ?? 0) : 0, visibility, includeInOverview: overview, grants: grantList(levels) }));
+    if (!plansOk || future) return;
+    // a retry after a failed plan finds the account again by its key, and each plan by its own
+    const r = await act.run(async () => {
+      const acc = await api.createAccount({
+        key, name: name.trim(), type, currency: cur, opening: existing ? (opening ?? 0) : 0, openedOn: existing ? openedOn : undefined, creditLimit: card ? (limit ?? 0) : 0, visibility, includeInOverview: overview, grants: grantList(levels),
+      });
+      for (const p of used) {
+        try {
+          await api.createInstallmentPlan({
+            key: p.key, accountId: acc.id, planType: p.planType, collection: p.planType === "merchant" ? p.collection : undefined, chargeAccountId: p.planType === "merchant" && p.collection === "monthly_charges" ? acc.id : undefined,
+            name: p.name.trim(), principal: p.original ?? 0, count: Number(p.count), firstDueOn: p.nextDue, imported: true, paidCount: Number(p.paid), remainingPrincipal: existingRemaining(p),
+          });
+        } catch (err) {
+          setPartial({ name: acc.name, plan: p.name.trim() });
+          reload(); // the account is there: the list behind the dialog shows it
+          throw err;
+        }
+      }
+      setPartial(null);
+      return acc;
+    });
     if (r) {
       reload();
       onClose();
@@ -42,11 +73,40 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
   return (
     <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("accounts.new")}>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        {partial ? (
+          <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium" data-testid="partial-created">
+            {t("accounts.partialCreated", partial)}
+          </p>
+        ) : null}
         <ErrorAlert error={act.error} />
         <TextField label={t("accounts.name")} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoFocus />
-        <SelectField label={t("accounts.type")} value={type} onValueChange={(v) => setType(v as AccountType)} options={TYPES.map((x) => ({ value: x, label: t(`accounts.types.${x}`) }))} />
+        <SelectField label={t("accounts.type")} value={type} onValueChange={(v) => setType(v as AccountType)} options={ACCOUNT_TYPES.map((x) => ({ value: x, label: t(`accounts.types.${x}`) }))} />
         <SelectField label={t("accounts.currency")} value={cur} onValueChange={setCur} options={["VND", "USD", "EUR", "JPY", "GBP", "SGD", "AUD"].map((c) => ({ value: c, label: c }))} />
-        <MoneyField label={card ? t("accounts.owedNow") : t("accounts.opening")} value={opening} onValueChange={setOpening} currency={cur} shorthand locale={i18n.resolvedLanguage} hint={card ? t("accounts.owedHint") : undefined} />
+        <ToggleGroup type="single" value={existing ? "existing" : "new"} onValueChange={(v) => v && setExisting(v === "existing")} aria-label={t("accounts.origin")} className="self-start">
+          <ToggleGroupItem value="new" className="h-8 w-auto px-3 text-sm">{t("accounts.originNew")}</ToggleGroupItem>
+          <ToggleGroupItem value="existing" className="h-8 w-auto px-3 text-sm">{t("accounts.originExisting")}</ToggleGroupItem>
+        </ToggleGroup>
+        <p className="text-xs text-muted-foreground">{existing ? t("accounts.originExistingHint") : t("accounts.originNewHint")}</p>
+        {existing ? (
+          <>
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium">{t("accounts.startDate")}</span>
+              <DatePicker value={openedOn} onChange={(v) => setOpenedOn(v || openedOn)} max={today()} locale={i18n.resolvedLanguage} clearable={false} aria-label={t("accounts.startDate")} />
+              {future ? <p role="alert" className="text-sm font-medium text-destructive">{t("accounts.startDateFuture")}</p> : null}
+            </div>
+            <MoneyField label={card ? t("accounts.owedNow") : t("accounts.currentBalance")} value={opening} onValueChange={setOpening} currency={cur} shorthand locale={i18n.resolvedLanguage} hint={card ? t("accounts.owedHint") : t("accounts.currentBalanceHint")} />
+          </>
+        ) : null}
+        {existing && card ? (
+          <>
+            <ExistingPlanRows rows={plans} onChange={setPlans} currency={cur} firstDue={emptyExisting(today()).nextDue} />
+            {plans.length > 0 ? (
+              <p role="status" className={tooMuch ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"} data-testid="existing-check">
+                {tooMuch ? t("installments.existingTooMuch", { planned: money(planned, cur), owed: money(opening ?? 0, cur) }) : t("installments.existingSum", { planned: money(planned, cur), owed: money(opening ?? 0, cur) })}
+              </p>
+            ) : null}
+          </>
+        ) : null}
         {card ? <MoneyField label={t("accounts.limit")} value={limit} onValueChange={setLimit} currency={cur} shorthand locale={i18n.resolvedLanguage} hint={t("accounts.limitHint")} /> : null}
         {family ? (
           <div className="flex flex-col gap-2">
@@ -64,8 +124,8 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
           </div>
         ) : null}
         <Actions>
-          <Button type="submit" busy={act.busy} disabled={name.trim() === ""}>
-            {t("common.create")}
+          <Button type="submit" busy={act.busy} disabled={name.trim() === "" || !plansOk || future}>
+            {partial ? t("accounts.retryPlans") : t("common.create")}
           </Button>
         </Actions>
       </form>
@@ -101,13 +161,14 @@ function Group({ title, accounts, owed }: { title: string; accounts: Account[]; 
                   </Badge>
                 ) : null}
               </span>
-              <span className="text-xs text-muted-foreground">
-                {t(`accounts.types.${a.type}`)} · {a.currency}
-                {a.type === "credit_card" && a.creditLimit > 0 ? ` · ${t("accounts.available", { amount: money(Math.max(0, a.creditLimit - a.balance), a.currency) })}` : ""}
+              <span className="flex flex-col text-xs text-muted-foreground">
+                <span>{t(`accounts.types.${a.type}`)} · {a.currency}</span>
+                {a.type === "credit_card" && a.creditLimit > 0 ? <span>{t("accounts.available", { amount: money(Math.max(0, a.creditLimit - a.balance), a.currency) })}</span> : null}
               </span>
               {a.allocated > 0 ? (
-                <span className="text-xs text-muted-foreground" data-testid="account-allocated">
-                  {t("accounts.allocatedToGoals", { amount: money(a.allocated, a.currency) })} · {t("accounts.freeBalance", { amount: money(a.available, a.currency) })}
+                <span className="flex flex-col text-xs text-muted-foreground" data-testid="account-allocated">
+                  <span>{t("accounts.allocatedToGoals", { amount: money(a.allocated, a.currency) })}</span>
+                  <span>{t("accounts.freeBalance", { amount: money(a.available, a.currency) })}</span>
                 </span>
               ) : null}
             </div>

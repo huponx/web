@@ -1,13 +1,14 @@
 import { Can, useAuth } from "@huponx/auth-client";
 import {
+  AutoSaveSwitchRow,
   Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-  SwitchRow,
   iconTone,
+  SwitchRow,
   useAction,
   useLoad,
 } from "@huponx/ui-kit";
@@ -83,6 +84,8 @@ function Editor({
     String(initial.exportSyncMaxWords),
   );
   const [s, setS] = useState(initial);
+  // what the service holds: a switch stores this plus its own change, never the other fields of the form as typed
+  const [stored, setStored] = useState(initial);
   const a = useAction();
   const syncSizes = sizeOptions(
     EXPORT_SIZES,
@@ -121,6 +124,13 @@ function Editor({
   const on = (id: string) => s.dictionaries[id] !== false;
   const oneOn = ids.some(on);
 
+  /** Stores one switch at once and lets the form follow what the service kept; the rest of the form stays as edited. */
+  async function saveSwitch(change: Partial<DictionarySettings>) {
+    const saved = await api.updateDictionarySettings({ ...stored, ...change });
+    setStored(saved);
+    set({ allowExportDeck: saved.allowExportDeck, allowExportLink: saved.allowExportLink, removeAfterExport: saved.removeAfterExport, dictionaries: saved.dictionaries });
+  }
+
   async function submit(ev: FormEvent) {
     ev.preventDefault();
     const saved = await a.run(
@@ -138,6 +148,7 @@ function Editor({
     );
     if (saved) {
       setS(saved);
+      setStored(saved);
       setMax(String(saved.maxSavedWords));
       setKeep(String(saved.exportedRetentionHours));
       setMaxCats(String(saved.maxCategories));
@@ -242,25 +253,25 @@ function Editor({
           <CardTitle>{t("dictionary.export")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <SwitchRow
+          <AutoSaveSwitchRow
             label={t("dictionary.exportDeck")}
             hint={t("dictionary.exportDeckHint")}
             checked={s.allowExportDeck}
-            onChange={(v) => set({ allowExportDeck: v })}
+            onSave={(v) => saveSwitch({ allowExportDeck: v })}
             disabled={!canWrite}
           />
-          <SwitchRow
+          <AutoSaveSwitchRow
             label={t("dictionary.exportLink")}
             hint={t("dictionary.exportLinkHint")}
             checked={s.allowExportLink}
-            onChange={(v) => set({ allowExportLink: v })}
+            onSave={(v) => saveSwitch({ allowExportLink: v })}
             disabled={!canWrite}
           />
-          <SwitchRow
+          <AutoSaveSwitchRow
             label={t("dictionary.removeAfterExport")}
             hint={t("dictionary.removeAfterExportHint")}
             checked={s.removeAfterExport}
-            onChange={(v) => set({ removeAfterExport: v })}
+            onSave={(v) => saveSwitch({ removeAfterExport: v })}
             disabled={!canWrite}
           />
           <SelectField
@@ -325,17 +336,18 @@ function Editor({
                 {t(`lookup.groups.${g.id}`, { defaultValue: g.id })}
               </h3>
               {g.dictionaries.map((d) => (
-                <SwitchRow
+                <AutoSaveSwitchRow
                   key={d.id}
                   label={t(`lookup.dictionaries.${d.id}`, {
                     defaultValue: d.id,
                   })}
                   hint={`${d.source} → ${d.target}`}
                   checked={on(d.id)}
-                  onChange={(v) =>
-                    set({ dictionaries: { ...s.dictionaries, [d.id]: v } })
+                  onSave={(v) =>
+                    saveSwitch({ dictionaries: Object.fromEntries(ids.map((id) => [id, id === d.id ? v : stored.dictionaries[id] !== false])) })
                   }
-                  disabled={!canWrite}
+                  // at least one dictionary stays on
+                  disabled={!canWrite || (on(d.id) && ids.filter(on).length === 1)}
                 />
               ))}
             </div>

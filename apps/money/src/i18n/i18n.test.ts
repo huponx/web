@@ -1,3 +1,4 @@
+import { DEFAULT_CATEGORY_NAMES } from "@huponx/ui-kit";
 import en from "./en.json";
 import vi from "./vi.json";
 import { SYSTEM_CATEGORY_KEYS } from "../lib/systemCategories";
@@ -28,7 +29,7 @@ describe("translations", () => {
   });
 
   it("translate every system category, and only those", () => {
-    for (const l of [en, vi]) expect(Object.keys(l.defaultCategories).sort()).toEqual([...SYSTEM_CATEGORY_KEYS].sort());
+    for (const l of Object.values(DEFAULT_CATEGORY_NAMES)) expect(Object.keys(l).sort()).toEqual([...SYSTEM_CATEGORY_KEYS].sort());
   });
 
   it("keep the same placeholders and tags", () => {

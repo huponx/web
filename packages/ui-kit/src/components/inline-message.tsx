@@ -1,7 +1,9 @@
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
+import { useRef } from "react";
 import type { HTMLAttributes } from "react";
 import { cn } from "../lib/cn";
+import { useReveal } from "../lib/reveal";
 
 const inlineMessageVariants = cva("", {
   variants: {
@@ -22,5 +24,8 @@ export interface InlineMessageProps extends Omit<HTMLAttributes<HTMLParagraphEle
  * announced at once (`role="alert"`), the others politely (`role="status"`). For a notice of the page use `Alert`.
  */
 export function InlineMessage({ tone = "muted", size = "xs", className, ...props }: InlineMessageProps) {
-  return <p role={tone === "error" ? "alert" : "status"} className={cn(inlineMessageVariants({ tone, size }), className)} {...props} />;
+  const ref = useRef<HTMLParagraphElement>(null);
+  // an error is brought into view (it may be under the fold of a dialog); a new text is brought again
+  useReveal(ref, tone === "error", props.children);
+  return <p ref={ref} role={tone === "error" ? "alert" : "status"} className={cn(inlineMessageVariants({ tone, size }), className)} {...props} />;
 }

@@ -1,12 +1,11 @@
-import { Button, Card, CardContent, CardHeader, CardTitle, ErrorAlert, Loading, MonthStepper, PageTitle, Progress, progressTone, RankedBars, StatCard, StatGrid, StatGroup, useLoad, Amount, PerCurrency } from "@huponx/ui-kit";
+import { Button, Card, CardContent, CardHeader, CardTitle, ErrorAlert, Loading, MonthStepper, PageTitle, Progress, progressTone, RankedBars, StatCard, StatGrid, StatGroup, useLoad, Amount, PerCurrency, CategoryIcon } from "@huponx/ui-kit";
 import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { CategoryIcon } from "../components/CategoryIcon";
 import { CompleteDialog } from "../components/CompleteDialog";
 import { TransactionLine } from "../components/TransactionRow";
-import { useFinanceContext } from "../context";
+import { Hidden, useFinanceContext } from "../context";
 import type { BudgetLine, Ranked, Transaction } from "../finance";
 
 /** The categories or the members, biggest first, each bar relative to the total (the eight biggest). */
@@ -58,7 +57,7 @@ function BudgetBlock({ workspace, categories }: { workspace: BudgetLine; categor
 export function Dashboard() {
   const { t, i18n } = useTranslation();
   const ctx = useFinanceContext();
-  const { api, month, setMonth, workspace, family, categoryName, categoryOf, memberName, currency, money, tick, balanceLabel, canWrite, manager, userId } = ctx;
+  const { api, month, setMonth, workspace, family, categoryName, categoryOf, memberName, currency, money, tick, balanceNode, canWrite, manager, userId } = ctx;
   const d = useLoad(() => api.dashboard(month), [api, month, tick]);
   const [completing, setCompleting] = useState<Transaction>();
   if (d.loading) return <Loading />;
@@ -92,27 +91,27 @@ export function Dashboard() {
       ) : null}
       <StatGrid columns={2} className="lg:grid-cols-4">
         <StatCard label={family ? t("dashboard.familyAssets") : t("dashboard.assets")}>
-          <PerCurrency list={r.assets} />
+          <Hidden><PerCurrency list={r.assets} /></Hidden>
         </StatCard>
         <StatCard label={t("dashboard.liabilities")}>
-          <PerCurrency list={r.liabilities} />
+          <Hidden><PerCurrency list={r.liabilities} /></Hidden>
         </StatCard>
         <StatCard label={t("dashboard.netWorth")}>
-          <PerCurrency list={r.netWorth} />
+          <Hidden><PerCurrency list={r.netWorth} /></Hidden>
         </StatCard>
         <StatCard label={t("dashboard.receivablesPayables")}>
           {/* two figures under one name: each has a small name of its own, and the amount is the size of the figure of any other card */}
           <div className="flex flex-col">
             <span className="text-xs font-normal text-muted-foreground sm:text-sm">{t("dashboard.receivables")}</span>
-            <PerCurrency list={r.receivables} />
+            <Hidden><PerCurrency list={r.receivables} /></Hidden>
             <span className="mt-1.5 text-xs font-normal text-muted-foreground sm:text-sm">{t("dashboard.payables")}</span>
-            <PerCurrency list={r.payables} />
+            <Hidden><PerCurrency list={r.payables} /></Hidden>
           </div>
         </StatCard>
       </StatGrid>
       {r.privateAccounts ? (
         <p className="text-sm text-muted-foreground" data-testid="private-aggregate">
-          {t("dashboard.privateAggregate", { count: r.privateAccounts.accounts, amount: r.privateAccounts.assets.map((m) => money(m.amount, m.currency)).join(" · ") })}
+          <Hidden>{t("dashboard.privateAggregate", { count: r.privateAccounts.accounts, amount: r.privateAccounts.assets.map((m) => money(m.amount, m.currency)).join(" · ") })}</Hidden>
         </p>
       ) : null}
       <StatGroup
@@ -155,7 +154,7 @@ export function Dashboard() {
             ) : (
               <>
                 <span className="text-sm text-muted-foreground">{t("dashboard.savingsSaved")}</span>
-                <PerCurrency list={r.savingsTotal} className="text-lg font-semibold" />
+                <Hidden><PerCurrency list={r.savingsTotal} className="text-lg font-semibold" /></Hidden>
               </>
             )}
             {r.underfundedGoals > 0 ? <p className="text-sm text-destructive" data-testid="dashboard-underfunded">{t("dashboard.underfunded", { count: r.underfundedGoals })}</p> : null}
@@ -177,7 +176,7 @@ export function Dashboard() {
             {[...assetAccounts, ...cards].map((a) => (
               <Link key={a.id} to={`/w/${workspace.id}/accounts/${a.id}`} className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm hover:bg-accent">
                 <span className="truncate">{a.name}</span>
-                <span className="tabular-nums">{balanceLabel(a)}</span>
+                <span className="tabular-nums">{balanceNode(a)}</span>
               </Link>
             ))}
           </CardContent>

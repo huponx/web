@@ -168,7 +168,7 @@ function Shell() {
 export function App() {
   const { t } = useTranslation();
   // ErrorAlert shows the error the way the pages of the app do (`errorMessage`)
-  const messages = { apiError: (e: unknown) => errorMessage(e, t) };
+  const messages = { apiError: (e: unknown) => errorMessage(e, t), saving: t("common.autoSaving"), saved: t("common.autoSaved") };
   return (
     <RequireAuth
       loading={<PageMessage>{t("common.signingIn")}</PageMessage>}

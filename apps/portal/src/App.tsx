@@ -69,6 +69,8 @@ export function App() {
     invalidEmail: t("common.invalidEmail"),
     invalidFormat: t("common.invalidFormat"),
     clearField: (label: string) => t("common.clearField", { label }),
+    saving: t("common.autoSaving"),
+    saved: t("common.autoSaved"),
   };
   return (
     <RequireAuth

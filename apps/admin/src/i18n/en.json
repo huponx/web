@@ -1,5 +1,7 @@
 {
   "common": {
+    "autoSaving": "Saving…",
+    "autoSaved": "Saved",
     "loading": "Loading...",
     "signingIn": "Signing in...",
     "signingOut": "Signing out...",

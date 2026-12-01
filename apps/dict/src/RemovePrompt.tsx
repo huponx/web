@@ -7,6 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  InlineMessage,
 } from "@huponx/ui-kit";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -115,7 +116,7 @@ export function RemovePrompt() {
             {t("removePrompt.message", { count: exported })}
           </DialogDescription>
         </DialogHeader>
-        {error ? <p className="text-sm text-destructive">{errorMessage(error, t)}</p> : null}
+        {error ? <InlineMessage tone="error" size="sm">{errorMessage(error, t)}</InlineMessage> : null}
         <DialogFooter>
           <Button
             type="button"

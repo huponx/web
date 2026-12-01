@@ -1,5 +1,7 @@
 {
   "common": {
+    "autoSaving": "Đang lưu…",
+    "autoSaved": "Đã lưu",
     "loading": "Đang tải...",
     "signingIn": "Đang đăng nhập...",
     "signingOut": "Đang đăng xuất...",

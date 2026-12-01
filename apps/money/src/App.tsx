@@ -22,6 +22,7 @@ import { Categories } from "./pages/Categories";
 import { Dashboard } from "./pages/Dashboard";
 import { DebtDetail } from "./pages/DebtDetail";
 import { Debts } from "./pages/Debts";
+import { InstallmentDetail } from "./pages/InstallmentDetail";
 import { More } from "./pages/More";
 import { Reports } from "./pages/Reports";
 import { Savings } from "./pages/Savings";
@@ -138,6 +139,7 @@ function Shell() {
           <Route path="accounts/:accountId" element={<AccountDetail />} />
           <Route path="debts" element={<Debts />} />
           <Route path="debts/:debtId" element={<DebtDetail />} />
+          <Route path="installments/:planId" element={<InstallmentDetail />} />
           <Route path="budgets" element={<Budgets />} />
           <Route path="savings" element={<Savings />} />
           <Route path="savings/:goalId" element={<SavingsDetail />} />
@@ -247,6 +249,8 @@ export function App() {
     invalidEmail: t("common.invalidEmail"),
     invalidFormat: t("common.invalidFormat"),
     clearField: (label: string) => t("common.clearField", { label }),
+    saving: t("common.autoSaving"),
+    saved: t("common.autoSaved"),
     empty: t("common.empty"),
     close: t("common.close"),
     loadMore: t("common.loadMore"),

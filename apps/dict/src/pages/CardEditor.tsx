@@ -32,6 +32,9 @@ import { cardExtensions } from "./cardExtensions";
 
 const MAX_AUDIO = 500;
 
+/** The messages of the checks of `apply` that are about the text (the others are about the sounds, which are the last fields). */
+const TEXT_ERRORS = new Set(["editor.empty", "editor.tooLarge", "editor.imageUnreadable"]);
+
 export interface CardEdit {
   content: string;
   audioUk: string;
@@ -102,6 +105,8 @@ export default function CardEditor({
   const [checking, setChecking] = useState(false);
   const keepAudio = useRef(new Set<string>());
   const [error, setError] = useState<unknown>();
+  // a mistake is written next to what it is about: under the text, under the sounds, or (anything else) under the sounds too
+  const inText = error instanceof Localized && TEXT_ERRORS.has(error.key);
   const fileInput = useRef<HTMLInputElement>(null);
   // the editor is made once: its handlers read the current functions from here
   const insertFiles = useRef<(files: File[], pos?: number) => void>(
@@ -407,6 +412,7 @@ export default function CardEditor({
           </div>
           <EditorContent editor={editor} className={PROSE} />
         </div>
+        {inText ? <ErrorAlert error={error} /> : null}
         {pending > 0 ? (
           <InlineMessage>{t("editor.uploading")}</InlineMessage>
         ) : null}
@@ -431,7 +437,7 @@ export default function CardEditor({
           />
         </div>
         <p className="text-xs text-muted-foreground">{t("editor.audioHint")}</p>
-        <ErrorAlert error={error} />
+        {inText ? null : <ErrorAlert error={error} />}
       </div>
       <div
         className={

@@ -1,12 +1,10 @@
-import { CashFlowChart, Card, CardContent, CardHeader, CardTitle, DataTable, ErrorAlert, formatCompactMoney, LineChart, Loading, MonthStepper, PageTitle, RankedBars, StatCard, StatGrid, StickyBar, Tabs, TabsContent, TabsList, TabsTrigger, ToggleGroup, ToggleGroupItem, useLoad, Amount } from "@huponx/ui-kit";
+import { CashFlowChart, Card, CardContent, CardHeader, CardTitle, DataTable, ErrorAlert, formatCompactMoney, LineChart, Loading, MonthStepper, PageTitle, RankedBars, StatCard, StatGrid, StickyBar, Tabs, TabsContent, TabsList, TabsTrigger, ToggleGroup, ToggleGroupItem, useLoad, Amount, CategoryIcon, lineClasses } from "@huponx/ui-kit";
 import type { LineSeries } from "@huponx/ui-kit";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CategoryIcon } from "../components/CategoryIcon";
 import { TransactionLine } from "../components/TransactionRow";
 import { useFinanceContext } from "../context";
 import type { Ranked } from "../finance";
-import { lineClasses } from "../lib/categoryIcon";
 
 /** Bars with a share of a total: the amount and its percentage over each. */
 function Bars({ items, name, total, icon }: { items: Ranked[]; name: (id: string) => string; total: number; icon?: (id: string) => React.ReactNode }) {
