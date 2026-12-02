@@ -436,7 +436,7 @@
     "nothing": "Không có gì trong kỳ này.",
     "month": "Tháng",
     "average": "Trung bình",
-    "trendsHint": "{{count}} danh mục chi nhiều nhất, theo từng tháng."
+    "trendsHint": "{{count}} danh mục chi nhiều nhất, theo từng tháng. Chạm vào một danh mục bên dưới để hiện hoặc ẩn."
   },
   "debts": {
     "hint": "Tiền cho người khác vay và đi vay. Chỉ lãi và phí của một lần thanh toán mới là thu hay chi.",

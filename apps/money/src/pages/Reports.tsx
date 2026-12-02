@@ -19,6 +19,9 @@ function Bars({ items, name, total, icon }: { items: Ranked[]; name: (id: string
   );
 }
 
+/** How many categories the trends chart draws at first; the others are one tap away in its legend. */
+const TOP_TRENDS = 5;
+
 /** Income and expense analysis, the cash flow and the trends. No chart library: bars and tables (the CSP allows no inline style). */
 export function Reports() {
   const { t, i18n } = useTranslation();
@@ -38,7 +41,6 @@ export function Reports() {
     const months = r.data?.trendMonths ?? [];
     return [...(r.data?.trends ?? [])]
       .sort((a, b) => b.monthly.reduce((x, v) => x + v, 0) - a.monthly.reduce((x, v) => x + v, 0))
-      .slice(0, 5)
       .map((x) => {
         const tone = lineClasses(categoryOf(x.categoryId) ?? {});
         const times = seen.get(tone.line) ?? 0;
@@ -129,13 +131,14 @@ export function Reports() {
             <TabsContent value="trends">
               <Card>
                 <CardContent className="flex flex-col gap-4">
-                  <p className="text-sm text-muted-foreground">{t("reports.trendsHint", { count: Math.min(5, r.data.trends.length) })}</p>
+                  <p className="text-sm text-muted-foreground">{t("reports.trendsHint", { count: Math.min(TOP_TRENDS, r.data.trends.length) })}</p>
                   <LineChart
                     labels={r.data.trendMonths.map((m) => monthLabel(m))}
                     series={trendSeries}
                     compact={compact}
                     format={(v) => money(v)}
                     ariaLabel={t("reports.trends")}
+                    initialShown={TOP_TRENDS}
                   />
                   <div className="hidden sm:block">
                     <DataTable
