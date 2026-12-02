@@ -36,7 +36,7 @@ export const remainingAfter = (principal: number, count: number, paid: number): 
 export const isOpen = (p: InstallmentPeriod): boolean => p.remaining > 0 && (p.status === "planned" || p.status === "charged" || p.status === "partially_paid");
 
 export const periodVariant = (p: InstallmentPeriod) =>
-  p.overdue ? "destructive" : p.status === "paid" ? "success" : p.status === "waived" || p.status === "cancelled" ? "secondary" : p.status === "partially_paid" || p.due ? "warning" : "outline";
+  p.overdue ? "destructive" : p.status === "paid" ? "success" : p.status === "waived" || p.status === "cancelled" ? "outline" : p.status === "partially_paid" || p.due ? "warning" : "secondary";
 
 /** The status of a period, and the derived Due / Overdue flag next to it. */
 export function PeriodBadges({ p }: { p: InstallmentPeriod }) {

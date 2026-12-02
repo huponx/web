@@ -126,7 +126,7 @@ export function CashFlowChart({ data, compact, format, labels, ariaLabel }: { da
       {/* the month picked: its name, then the three figures side by side (name over amount), so a phone shows them on one row */}
       <div className="flex flex-col gap-1.5" aria-live="polite">
         <span className="text-sm font-medium">{a.label}</span>
-        <dl className="grid grid-cols-3 gap-3">
+        <dl className="grid grid-cols-3 gap-3 [&>*:nth-child(1)]:justify-self-start [&>*:nth-child(2)]:justify-self-center [&>*:nth-child(3)]:justify-self-end">
           <Figure swatch="bg-emerald-500 dark:bg-emerald-400" label={labels.income} value={format(a.income)} />
           <Figure swatch="bg-rose-500 dark:bg-rose-400" label={labels.expense} value={format(a.expense)} />
           <Figure swatch="border-2 border-foreground bg-background" label={labels.net} value={format(a.net)} />
@@ -136,17 +136,32 @@ export function CashFlowChart({ data, compact, format, labels, ariaLabel }: { da
   );
 }
 
-function Figure({ swatch, label, value }: { swatch: string; label: string; value: string }) {
+function Figure({ swatch, label, value, shown, onToggle }: { swatch: string; label: string; value: string; shown?: boolean; onToggle?: () => void }) {
+  const name = (
+    <>
+      <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", swatch, shown === false && "opacity-30")} />
+      <span className="truncate" title={label}>{label}</span>
+    </>
+  );
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", swatch)} />
-        <span className="truncate" title={label}>{label}</span>
+    <div className={cn("flex min-w-0 max-w-full flex-col gap-0.5 text-left", shown === false && "opacity-50")}>
+      <dt className="text-xs text-muted-foreground">
+        {onToggle ? (
+          <button type="button" aria-pressed={shown} onClick={onToggle} className="flex max-w-full items-center gap-1.5 rounded-sm text-left outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            {name}
+          </button>
+        ) : (
+          <span className="flex items-center gap-1.5">{name}</span>
+        )}
       </dt>
       <dd className="text-sm font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }
+
+// whole class names, so that the style sheet has them
+const PHONE_COLS = ["", "grid-cols-[repeat(1,auto)]", "grid-cols-[repeat(2,auto)]", "grid-cols-[repeat(3,auto)]"];
+const WIDE_COLS = ["", "sm:grid-cols-[repeat(1,auto)]", "sm:grid-cols-[repeat(2,auto)]", "sm:grid-cols-[repeat(3,auto)]", "sm:grid-cols-[repeat(4,auto)]", "sm:grid-cols-[repeat(5,auto)]"];
 
 export interface LineSeries {
   id: string;
@@ -160,16 +175,24 @@ export interface LineSeries {
   dash?: string;
 }
 
-/** One line per series over the months; the legend under it names them and, for the month picked, gives the figures. */
-export function LineChart({ labels, series, compact, format, ariaLabel }: { labels: string[]; series: LineSeries[]; compact: (v: number) => string; format: (v: number) => string; ariaLabel: string }) {
+/**
+ * One line per series over the months; the legend under it names them and, for the month picked, gives the figures.
+ * The legend lists every series and each name toggles its line; `initialShown` is how many (the first ones) are drawn at first.
+ */
+export function LineChart({ labels, series, compact, format, ariaLabel, initialShown }: { labels: string[]; series: LineSeries[]; compact: (v: number) => string; format: (v: number) => string; ariaLabel: string; initialShown?: number }) {
   const [box, width] = useWidth();
   const [picked, setPicked] = useState<number>();
+  // the series the person switched, against the default of `initialShown`
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
+  const isShown = (id: string, i: number) => (i < (initialShown ?? series.length)) !== flipped.has(id);
+  const toggle = (id: string) => setFlipped((f) => { const next = new Set(f); if (!next.delete(id)) next.add(id); return next; });
+  const drawn = series.filter((x, i) => isShown(x.id, i));
   const n = labels.length;
   const active = Math.min(picked ?? n - 1, n - 1);
   if (n === 0 || series.length === 0) return null;
   const plotW = width - MARGIN.left - MARGIN.right;
   const plotH = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const { from, to, ticks } = scaleOf(0, Math.max(...series.flatMap((s) => s.values)));
+  const { from, to, ticks } = scaleOf(0, Math.max(0, ...drawn.flatMap((s) => s.values)));
   const y = (v: number) => MARGIN.top + plotH - ((v - from) / (to - from)) * plotH;
   const pad = 12;
   const x = (i: number) => (n === 1 ? MARGIN.left + plotW / 2 : MARGIN.left + pad + ((plotW - 2 * pad) / (n - 1)) * i);
@@ -179,7 +202,7 @@ export function LineChart({ labels, series, compact, format, ariaLabel }: { labe
       <svg width={width} height={HEIGHT} role="img" aria-label={ariaLabel} className="block max-w-full">
         <Frame width={width} ticks={ticks} y={y} compact={compact}>
           <line x1={x(active)} x2={x(active)} y1={MARGIN.top} y2={MARGIN.top + plotH} className="stroke-muted-foreground/50" strokeWidth={1} strokeDasharray="3 3" />
-          {series.map((s) => (
+          {drawn.map((s) => (
             <g key={s.id}>
               {n > 1 ? <polyline points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} className={cn("fill-none", s.line)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dash} /> : null}
               {s.values.map((v, i) => (
@@ -196,9 +219,10 @@ export function LineChart({ labels, series, compact, format, ariaLabel }: { labe
       {/* the month picked: its name, then one block per category (name over amount), two or three to a row */}
       <div className="flex flex-col gap-1.5" aria-live="polite">
         <span className="text-sm font-medium">{labels[active]}</span>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3 lg:grid-cols-5">
-          {series.map((s) => (
-            <Figure key={s.id} swatch={s.swatch} label={s.label} value={format(s.values[active] ?? 0)} />
+        {/* spread over the width: the first column at the left edge, the last at the right edge, the ones between evenly; each column is as wide as its widest block, so the rows line up. A phone has up to three columns, a wider screen up to five */}
+        <dl className={cn("grid justify-between gap-x-3 gap-y-2 sm:gap-x-6", PHONE_COLS[Math.min(series.length, 3)], WIDE_COLS[Math.min(series.length, 5)])}>
+          {series.map((s, i) => (
+            <Figure key={s.id} swatch={s.swatch} label={s.label} value={format(s.values[active] ?? 0)} shown={isShown(s.id, i)} onToggle={() => toggle(s.id)} />
           ))}
         </dl>
       </div>

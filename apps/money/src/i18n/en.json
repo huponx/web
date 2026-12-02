@@ -436,7 +436,7 @@
     "nothing": "Nothing in this period.",
     "month": "Month",
     "average": "Average",
-    "trendsHint": "The {{count}} categories you spend most on, month by month."
+    "trendsHint": "The {{count}} categories you spend most on, month by month. Tap a category below to show or hide it."
   },
   "debts": {
     "hint": "Money lent to and borrowed from people. Only the interest and fee of a payment are income or expense.",

@@ -45,7 +45,7 @@ export function TransactionLine({ tx, actions, hideDate, today, onOpen }: { tx: 
               </Badge>
             ) : null}
             {planned ? (
-              <Badge variant="outline" className="gap-1" data-testid="planned-badge">
+              <Badge variant="secondary" className="gap-1" data-testid="planned-badge">
                 <CalendarClock className="size-3" aria-hidden="true" />
                 <span className="max-sm:sr-only">{t("transactions.planned")}</span>
               </Badge>
