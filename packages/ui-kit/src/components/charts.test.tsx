@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { CashFlowChart, LineChart } from "./charts";
 
 const fmt = (v: number) => `${v}`;
@@ -34,5 +35,18 @@ describe("charts", () => {
     expect(container.innerHTML).not.toContain("NaN");
     rerender(<LineChart labels={["Nov"]} series={[]} compact={fmt} format={fmt} ariaLabel="Trends" />);
     expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("draws the first series only at first and toggles the others from the legend", async () => {
+    const { container } = render(<LineChart labels={["Sep", "Oct"]} series={[{ id: "a", label: "Food", values: [1, 2], ...tone }, { id: "b", label: "Home", values: [3, 4], ...tone }]} compact={fmt} format={fmt} ariaLabel="Trends" initialShown={1} />);
+    expect(container.querySelectorAll("polyline")).toHaveLength(1);
+    const home = screen.getByRole("button", { name: "Home" });
+    expect(home).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(home);
+    expect(container.querySelectorAll("polyline")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Food" }));
+    await userEvent.click(home);
+    expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.querySelectorAll("polyline")).toHaveLength(0);
   });
 });

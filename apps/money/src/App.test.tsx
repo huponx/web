@@ -1003,6 +1003,21 @@ describe("installments", () => {
     expect(screen.getByRole("button", { name: "Cancel plan" })).toBeTruthy();
   });
 
+  it("lists the periods as cards on a narrow screen, with the same actions", async () => {
+    const query = { matches: true, addEventListener: () => undefined, removeEventListener: () => undefined };
+    vi.stubGlobal("matchMedia", () => query);
+    try {
+      setup({ path: "/w/p1/installments/p1" });
+      const list = await screen.findByTestId("periods-list");
+      expect(list.querySelectorAll("li")).toHaveLength(6);
+      expect(screen.queryByRole("table")).toBeNull();
+      expect(within(list).getAllByRole("button", { name: /Record payment/ })).toHaveLength(2);
+      expect(within(list).getByText("Partially paid")).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("names the account a merchant charges, and offers Record charge for its planned periods", async () => {
     setup({
       path: "/w/p1/installments/p1",

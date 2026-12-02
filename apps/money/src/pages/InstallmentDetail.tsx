@@ -1,6 +1,6 @@
 import { ActionLabel, Actions, Amount, Badge, Button, Card, CardContent, CardHeader, CardTitle, cn, DataTable, DatePicker, ErrorAlert, formatDate, Loading, MoneyField, PageTitle, Progress, ResponsiveDialog, ROW_ACTION, SelectField, StatCard, StatGrid, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, useConfirm, useLoad } from "@huponx/ui-kit";
 import { Ban, CircleCheck, Flag, Plus, Receipt, Undo2, Wallet, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { isOpen, PeriodBadges } from "../components/InstallmentParts";
@@ -258,11 +258,27 @@ function SettleDialog({ plan, onClose }: { plan: InstallmentPlan; onClose: () =>
 
 type Dialog = { kind: "pay" | "charge"; period: InstallmentPeriod } | { kind: "settle" };
 
+/** A narrow screen (below the `sm` breakpoint of the style sheet); it is false where the browser cannot tell. */
+function useNarrow() {
+  const query = "(max-width: 639px)";
+  const [narrow, setNarrow] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(query);
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
 /** One installment plan: where it stands, its periods and what can be done with each; a plan moves no money by itself. */
 export function InstallmentDetail() {
   const { planId = "" } = useParams();
   const { t, i18n } = useTranslation();
   const { api, tick, reload, workspace, canWrite, money, accountName } = useFinanceContext();
+  const narrow = useNarrow();
   const res = useLoad(() => api.installmentPlan(planId), [api, planId, tick]);
   const origin = res.data?.originalTransactionId;
   const purchase = useLoad(() => (origin ? api.transaction(origin).catch(() => undefined) : Promise.resolve(undefined)), [api, origin, tick]);
@@ -281,6 +297,52 @@ export function InstallmentDetail() {
     if (await act.run(() => fn().then(() => true))) reload();
   }
   const settlement = plan.settlement;
+  const amountCell = (p: InstallmentPeriod) => (
+        <div className="flex flex-col items-end gap-1">
+          <span className="font-medium tabular-nums">{money(p.amountDue, plan.currency)}</span>
+          {p.status === "partially_paid" ? (
+            <>
+              <span className="text-xs text-muted-foreground">{t("installments.partial", { paid: money(p.paid, plan.currency), remaining: money(p.remaining, plan.currency) })}</span>
+              <Progress value={p.amountDue ? (p.paid / p.amountDue) * 100 : 0} tone="success" aria-label={t("installments.paidShare")} className="h-1.5 w-24" />
+            </>
+          ) : null}
+        </div>
+      );
+  const actionsCell = (p: InstallmentPeriod) =>
+    canWrite && active ? (
+          <div className="flex flex-wrap justify-end gap-1">
+            {p.status === "planned" && upfront && !p.historical ? (
+              <Button variant="ghost" size="sm" className={ROW_ACTION} title={t("installments.markCharged")} onClick={() => void run(() => api.markInstallmentCharged(p.id))}>
+                <ActionLabel icon={CircleCheck}>{t("installments.markCharged")}</ActionLabel>
+              </Button>
+            ) : null}
+            {p.status === "planned" && monthly ? (
+              <Button variant="ghost" size="sm" className={ROW_ACTION} title={t("installments.recordCharge")} onClick={() => setDialog({ kind: "charge", period: p })}>
+                <ActionLabel icon={Receipt}>{t("installments.recordCharge")}</ActionLabel>
+              </Button>
+            ) : null}
+            {(p.status === "charged" && p.paid === 0) || (monthly && p.status === "paid" && p.chargeTransactionId !== "" && p.allocations.length === 0) ? (
+              <Button variant="ghost" size="sm" className={cn(tone.revert, ROW_ACTION)} title={t("installments.undoCharge")} onClick={() => void run(() => api.undoInstallmentCharge(p.id))}>
+                <ActionLabel icon={Undo2}>{t("installments.undoCharge")}</ActionLabel>
+              </Button>
+            ) : null}
+            {p.status === "charged" || p.status === "partially_paid" ? (
+              <Button variant="ghost" size="sm" className={ROW_ACTION} title={t("installments.pay")} onClick={() => setDialog({ kind: "pay", period: p })}>
+                <ActionLabel icon={Wallet}>{t("installments.pay")}</ActionLabel>
+              </Button>
+            ) : null}
+            {isOpen(p) ? (
+              <Button variant="ghost" size="sm" className={cn(tone.danger, ROW_ACTION)} title={t("installments.waive")} onClick={() => void run(() => api.waiveInstallment(p.id), t("installments.waiveConfirm"))}>
+                <ActionLabel icon={Ban}>{t("installments.waive")}</ActionLabel>
+              </Button>
+            ) : null}
+            {p.allocations.map((a) => (
+              <Button key={a.id} variant="ghost" size="sm" className={cn(tone.revert, ROW_ACTION)} title={t("installments.undoPayment", { amount: money(a.amount, plan.currency) })} onClick={() => void run(() => api.undoInstallmentPayment(a.id), t("installments.undoPaymentConfirm"))}>
+                <ActionLabel icon={Undo2}>{t("installments.undoPayment", { amount: money(a.amount, plan.currency) })}</ActionLabel>
+              </Button>
+            ))}
+          </div>
+        ) : null;
   return (
     <>
       {confirmDialog}
@@ -394,6 +456,29 @@ export function InstallmentDetail() {
         </Actions>
       ) : null}
       <h2 className="text-lg font-semibold">{t("installments.periods")}</h2>
+      {narrow ? (
+        // a phone has no room for a table: one card per period, the amount at the right and the actions under
+        <ul className="flex flex-col gap-2" data-testid="periods-list">
+          {plan.periods.length === 0 ? <li className="py-6 text-center text-sm text-muted-foreground">{t("installments.noPeriods")}</li> : null}
+          {plan.periods.map((p) => (
+            <li key={p.id} className="ui-glass flex flex-col gap-2 rounded-xl border bg-card p-3 shadow-(--shadow-card)">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="text-sm"><span className="font-semibold">#{p.seq}</span> · {formatDate(p.dueOn, lang)}</span>
+                  <PeriodBadges p={p} />
+                </div>
+                {amountCell(p)}
+              </div>
+              <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                {[[t("installments.principal"), p.principal], [t("installments.interest"), p.interest], [t("installments.fee"), p.fee]]
+                  .filter(([, v]) => (v as number) > 0)
+                  .map(([label, v]) => <span key={label as string}>{`${label as string} ${money(v as number, plan.currency)}`}</span>)}
+              </div>
+              {actionsCell(p)}
+            </li>
+          ))}
+        </ul>
+      ) : (
       <DataTable
         empty={t("installments.noPeriods")}
         rows={plan.periods}
@@ -419,59 +504,16 @@ export function InstallmentDetail() {
           {
             header: t("installments.amountDue"),
             className: "text-right",
-            cell: (p) => (
-              <div className="flex flex-col items-end gap-1">
-                <span className="font-medium tabular-nums">{money(p.amountDue, plan.currency)}</span>
-                {p.status === "partially_paid" ? (
-                  <>
-                    <span className="text-xs text-muted-foreground">{t("installments.partial", { paid: money(p.paid, plan.currency), remaining: money(p.remaining, plan.currency) })}</span>
-                    <Progress value={p.amountDue ? (p.paid / p.amountDue) * 100 : 0} tone="success" aria-label={t("installments.paidShare")} className="h-1.5 w-24" />
-                  </>
-                ) : null}
-              </div>
-            ),
+            cell: amountCell,
           },
           {
             header: <span className="sr-only">{t("common.actions")}</span>,
             className: "text-right",
-            cell: (p) =>
-              canWrite && active ? (
-                <div className="flex flex-wrap justify-end gap-1">
-                  {p.status === "planned" && upfront && !p.historical ? (
-                    <Button variant="ghost" size="sm" className={ROW_ACTION} title={t("installments.markCharged")} onClick={() => void run(() => api.markInstallmentCharged(p.id))}>
-                      <ActionLabel icon={CircleCheck}>{t("installments.markCharged")}</ActionLabel>
-                    </Button>
-                  ) : null}
-                  {p.status === "planned" && monthly ? (
-                    <Button variant="ghost" size="sm" className={ROW_ACTION} title={t("installments.recordCharge")} onClick={() => setDialog({ kind: "charge", period: p })}>
-                      <ActionLabel icon={Receipt}>{t("installments.recordCharge")}</ActionLabel>
-                    </Button>
-                  ) : null}
-                  {(p.status === "charged" && p.paid === 0) || (monthly && p.status === "paid" && p.chargeTransactionId !== "" && p.allocations.length === 0) ? (
-                    <Button variant="ghost" size="sm" className={cn(tone.revert, ROW_ACTION)} title={t("installments.undoCharge")} onClick={() => void run(() => api.undoInstallmentCharge(p.id))}>
-                      <ActionLabel icon={Undo2}>{t("installments.undoCharge")}</ActionLabel>
-                    </Button>
-                  ) : null}
-                  {p.status === "charged" || p.status === "partially_paid" ? (
-                    <Button variant="ghost" size="sm" className={ROW_ACTION} title={t("installments.pay")} onClick={() => setDialog({ kind: "pay", period: p })}>
-                      <ActionLabel icon={Wallet}>{t("installments.pay")}</ActionLabel>
-                    </Button>
-                  ) : null}
-                  {isOpen(p) ? (
-                    <Button variant="ghost" size="sm" className={cn(tone.danger, ROW_ACTION)} title={t("installments.waive")} onClick={() => void run(() => api.waiveInstallment(p.id), t("installments.waiveConfirm"))}>
-                      <ActionLabel icon={Ban}>{t("installments.waive")}</ActionLabel>
-                    </Button>
-                  ) : null}
-                  {p.allocations.map((a) => (
-                    <Button key={a.id} variant="ghost" size="sm" className={cn(tone.revert, ROW_ACTION)} title={t("installments.undoPayment", { amount: money(a.amount, plan.currency) })} onClick={() => void run(() => api.undoInstallmentPayment(a.id), t("installments.undoPaymentConfirm"))}>
-                      <ActionLabel icon={Undo2}>{t("installments.undoPayment", { amount: money(a.amount, plan.currency) })}</ActionLabel>
-                    </Button>
-                  ))}
-                </div>
-              ) : null,
+            cell: actionsCell,
           },
         ]}
       />
+      )}
     </>
   );
 }
