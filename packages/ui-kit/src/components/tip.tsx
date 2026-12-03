@@ -23,7 +23,9 @@ export function Tip({ label, children, wrap = false }: { label?: ReactNode; chil
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger asChild onFocus={onlyKeyboardFocus}>{wrap ? <span className="inline-flex">{children}</span> : children}</TooltipTrigger>
+        <TooltipTrigger asChild onFocus={onlyKeyboardFocus}>
+          {wrap ? <span className="inline-flex">{children}</span> : children}
+        </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
     </TooltipProvider>

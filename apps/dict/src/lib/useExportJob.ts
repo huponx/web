@@ -51,8 +51,7 @@ export function useExportJob(api: JobApi, enabled: boolean) {
     apiRef.current
       .getExport("latest")
       .then((j) => {
-        if (live && j && (exportJobActive(j) || j.id !== dismissedId()))
-          setJob(j);
+        if (live && j && (exportJobActive(j) || j.id !== dismissedId())) setJob(j);
       })
       .catch(() => undefined);
     return () => {

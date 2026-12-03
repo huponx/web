@@ -81,7 +81,13 @@ export function Budgets() {
         <MonthStepper value={month} onChange={setMonth} locale={i18n.resolvedLanguage} className="inline-flex w-auto shrink-0" labels={{ previous: t("common.previousMonth"), next: t("common.nextMonth"), thisMonth: t("common.thisMonth") }} />
       </StickyBar>
       <p className="text-sm text-muted-foreground">{family ? t("budgets.familyHint") : t("budgets.hint")}</p>
-      {past ? <p className="text-sm text-muted-foreground" role="status">{t("budgets.pastHint")}</p> : <p className="text-sm text-muted-foreground">{t("budgets.fromMonth", { month })}</p>}
+      {past ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("budgets.pastHint")}
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("budgets.fromMonth", { month })}</p>
+      )}
       <ErrorAlert error={b.error} />
       <Card>
         <CardHeader className="flex-row items-center justify-between">
@@ -97,8 +103,14 @@ export function Budgets() {
               <span className="text-sm text-muted-foreground">{t("budgets.budget")}</span>
               <BudgetCell key={`ws-${month}-${d.workspace.budget}`} line={d.workspace} month={month} readOnly={past} onSaved={reload} />
             </div>
-            <div className="flex flex-col"><span className="text-sm text-muted-foreground">{t("budgets.spent")}</span><FitText className="text-lg font-semibold tabular-nums">{money(d.workspace.spent)}</FitText></div>
-            <div className="flex flex-col"><span className="text-sm text-muted-foreground">{t("budgets.remaining")}</span><FitText className={`text-lg font-semibold tabular-nums ${d.workspace.remaining < 0 ? "text-destructive" : ""}`}>{d.workspace.hasBudget ? money(d.workspace.remaining) : "—"}</FitText></div>
+            <div className="flex flex-col">
+              <span className="text-sm text-muted-foreground">{t("budgets.spent")}</span>
+              <FitText className="text-lg font-semibold tabular-nums">{money(d.workspace.spent)}</FitText>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-sm text-muted-foreground">{t("budgets.remaining")}</span>
+              <FitText className={`text-lg font-semibold tabular-nums ${d.workspace.remaining < 0 ? "text-destructive" : ""}`}>{d.workspace.hasBudget ? money(d.workspace.remaining) : "—"}</FitText>
+            </div>
           </div>
           {d.workspace.hasBudget ? <Progress value={Math.min(100, pct)} tone={progressTone(pct)} aria-label={t("budgets.workspace")} className="h-2.5" /> : null}
           {d.workspace.hasBudget ? (
@@ -110,7 +122,11 @@ export function Budgets() {
             <p className="text-sm text-muted-foreground">{t("budgets.noWorkspaceBudget")}</p>
           )}
           {d.otherSpent.length > 0 ? <p className="text-xs text-muted-foreground">{t("budgets.otherCurrencies", { list: d.otherSpent.map((m) => money(m.amount, m.currency)).join(", ") })}</p> : null}
-          {d.workspace.hasBudget && d.workspace.remaining < 0 ? <p role="alert" className="text-sm text-destructive">{t("budgets.overWorkspace")}</p> : null}
+          {d.workspace.hasBudget && d.workspace.remaining < 0 ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t("budgets.overWorkspace")}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
       {/* one list: a card per category on a phone, a row of columns from sm up (the cells are the same, so the budget is edited in one place) */}

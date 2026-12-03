@@ -1,11 +1,12 @@
 import { AuthProvider, createClient } from "@huponx/auth-client";
 import type { Me } from "@huponx/auth-client";
-import { StyleProvider, ThemeProvider } from "@huponx/ui-kit";
+import { StyleProvider, ThemeProvider, todayIn } from "@huponx/ui-kit";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { App } from "./App";
 import i18n from "./i18n";
+import { addDays } from "./lib/evn";
 import { allowedOf } from "./test-rules";
 
 interface Call {
@@ -104,7 +105,10 @@ describe("home", () => {
 
 describe("home Dict panel", () => {
   const REVIEW = "/api/dictionary/review?group=en&limit=1";
-  const queue = (q: Record<string, unknown>) => (c: Call): Answer => (c.url === REVIEW ? { json: q } : undefined);
+  const queue =
+    (q: Record<string, unknown>) =>
+    (c: Call): Answer =>
+      c.url === REVIEW ? { json: q } : undefined;
 
   it("shows the three counts, the saved words and a start link to /review", async () => {
     const calls = renderApp(["dictionary:word:read"], "/", queue({ newCount: 3, learningCount: "2", dueCount: 12, totalCount: "40", cards: [{ word: "x" }] }));
@@ -176,14 +180,24 @@ describe("home Dict panel", () => {
 describe("home Money panel", () => {
   const WS = "/api/workspaces";
   const DASH = /^\/api\/finance\/workspaces\/p1\/dashboard\?month=\d{4}-\d{2}$/;
-  const workspaces = { workspaces: [{ id: "f1", kind: "WORKSPACE_KIND_FAMILY", name: "Home" }, { id: "p1", kind: "WORKSPACE_KIND_PERSONAL" }] };
-  const dashboard = (d: Record<string, unknown>) => (c: Call): Answer => (c.url === WS ? { json: workspaces } : DASH.test(c.url) ? { json: d } : undefined);
+  const workspaces = {
+    workspaces: [
+      { id: "f1", kind: "WORKSPACE_KIND_FAMILY", name: "Home" },
+      { id: "p1", kind: "WORKSPACE_KIND_PERSONAL" },
+    ],
+  };
+  const dashboard =
+    (d: Record<string, unknown>) =>
+    (c: Call): Answer =>
+      c.url === WS ? { json: workspaces } : DASH.test(c.url) ? { json: d } : undefined;
   const money = (amountMinor: string) => [{ currency: "VND", amountMinor }];
-  const PERMS = ["finance:ledger:read"];
+  const PERMS = ["finance:ledger:read", "workspace:workspace:read"];
 
   it("masks net worth until tapped when the user hides balances, and leaves spent and the budget alone", async () => {
-    const withSetting = (settingsJson: string) => (c: Call): Answer =>
-      c.url === "/api/me/settings?app=money" ? { json: { settingsJson } } : dashboard({ currency: "VND", netWorth: money("5000000"), expense: money("750000") })(c);
+    const withSetting =
+      (settingsJson: string) =>
+      (c: Call): Answer =>
+        c.url === "/api/me/settings?app=money" ? { json: { settingsJson } } : dashboard({ currency: "VND", netWorth: money("5000000"), expense: money("750000") })(c);
     renderApp(PERMS, "/", withSetting('{"hideBalances":true}'));
     expect(await screen.findByTestId("finance-networth")).toHaveTextContent("********");
     expect(screen.getByTestId("finance-spent")).toHaveTextContent("750,000");
@@ -205,34 +219,39 @@ describe("home Money panel", () => {
     expect(screen.queryByTestId("finance-overdue")).toBeNull();
     expect(screen.getByRole("link", { name: "Open Money" })).toHaveAttribute("href", "https://money.example.com/");
     expect(screen.getByRole("button", { name: "Add transaction" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Workspace" })).toHaveTextContent("Personal");
+    // the workspace is the one of the sidebar: the widget has no picker of its own
+    expect(screen.getByRole("heading", { name: "Hello, Ann" }).parentElement).toHaveTextContent("Workspace: Personal");
+    expect(screen.queryByRole("combobox", { name: "Workspace" })).toBeNull();
     expect(calls.filter((c) => DASH.test(c.url))).toHaveLength(1);
   });
 
-  it("switches workspace, keeps the choice for the next visit and sums up the chosen one", async () => {
-    localStorage.clear();
+  it("follows the workspace chosen in the sidebar", async () => {
     const FAM = /^\/api\/finance\/workspaces\/f1\/dashboard\?month=/;
-    const answer = (c: Call): Answer =>
-      c.url === WS ? { json: workspaces } : DASH.test(c.url) ? { json: { currency: "VND", netWorth: money("111") } } : FAM.test(c.url) ? { json: { currency: "VND", netWorth: money("222") } } : undefined;
+    const answer = (c: Call): Answer => (c.url === WS ? { json: workspaces } : DASH.test(c.url) ? { json: { currency: "VND", netWorth: money("111") } } : FAM.test(c.url) ? { json: { currency: "VND", netWorth: money("222") } } : undefined);
     renderApp(PERMS, "/", answer);
     expect(await screen.findByTestId("finance-networth")).toHaveTextContent("111");
     const user = userEvent.setup();
-    await user.click(screen.getByRole("combobox", { name: "Workspace" }));
-    await user.click(await screen.findByRole("option", { name: "Home" }));
+    await user.click(screen.getByRole("button", { name: /Switch workspace/ }));
+    await user.click(await screen.findByTestId("workspace-f1"));
     await waitFor(() => expect(screen.getByTestId("finance-networth")).toHaveTextContent("222"));
-    expect(localStorage.getItem("portal.finance.workspace")).toBe("f1");
+    expect(screen.getByRole("heading", { name: "Hello, Ann" }).parentElement).toHaveTextContent("Workspace: Home");
+    expect(localStorage.getItem("workspace:last:u1")).toBe("f1");
   });
 
-  it("opens on the workspace chosen the last time", async () => {
-    localStorage.setItem("portal.finance.workspace", "f1");
+  it("opens on the workspace used the last time", async () => {
+    localStorage.setItem("workspace:last:u1", "f1");
     renderApp(PERMS, "/", (c) => (c.url === WS ? { json: workspaces } : /workspaces\/f1\/dashboard/.test(c.url) ? { json: { currency: "VND", netWorth: money("222") } } : undefined));
     expect(await screen.findByTestId("finance-networth")).toHaveTextContent("222");
   });
 
   describe("quick add", () => {
-    const quick = { expenseCategories: [{ id: "c1", name: "Food", systemKey: "food" }], incomeCategories: [{ id: "c2", name: "Salary" }], accounts: [{ account: { id: "a1", name: "Cash", currency: "VND", balanceMinor: "1500000" }, lastUsed: true }], currency: "VND" };
-    const answer = (c: Call): Answer =>
-      c.url === WS ? { json: workspaces } : DASH.test(c.url) ? { json: { currency: "VND", netWorth: money("1") } } : c.url === "/api/finance/workspaces/p1/quick-add" ? { json: quick } : undefined;
+    const quick = {
+      expenseCategories: [{ id: "c1", name: "Food", systemKey: "food" }],
+      incomeCategories: [{ id: "c2", name: "Salary" }],
+      accounts: [{ account: { id: "a1", name: "Cash", currency: "VND", balanceMinor: "1500000" }, lastUsed: true }],
+      currency: "VND",
+    };
+    const answer = (c: Call): Answer => (c.url === WS ? { json: workspaces } : DASH.test(c.url) ? { json: { currency: "VND", netWorth: money("1") } } : c.url === "/api/finance/workspaces/p1/quick-add" ? { json: quick } : undefined);
 
     it("creates an expense with the basics and links to the full form", async () => {
       const calls = renderApp(PERMS, "/", answer);
@@ -258,7 +277,14 @@ describe("home Money panel", () => {
     });
 
     it("names a built-in category in the language of the account, a name the user gave first", async () => {
-      const named = { ...quick, expenseCategories: [{ id: "c1", name: "Food", systemKey: "food" }, { id: "c3", name: "Rent", systemKey: "home", names: { vi: "Tiền nhà" } }, { id: "c4", name: "Pets" }] };
+      const named = {
+        ...quick,
+        expenseCategories: [
+          { id: "c1", name: "Food", systemKey: "food" },
+          { id: "c3", name: "Rent", systemKey: "home", names: { vi: "Tiền nhà" } },
+          { id: "c4", name: "Pets" },
+        ],
+      };
       renderApp(PERMS, "/", (c) => (c.url === "/api/me" ? { json: { user: { ...account, locale: "vi" } } } : c.url === "/api/finance/workspaces/p1/quick-add" ? { json: named } : answer(c)));
       const user = userEvent.setup();
       await user.click(await screen.findByRole("button", { name: "Thêm giao dịch" }));
@@ -307,12 +333,6 @@ describe("home Money panel", () => {
     });
   });
 
-  it("hides the switcher when there is only one workspace", async () => {
-    renderApp(PERMS, "/", (c) => (c.url === WS ? { json: { workspaces: [{ id: "p1", kind: "WORKSPACE_KIND_PERSONAL" }] } } : DASH.test(c.url) ? { json: { currency: "VND", netWorth: money("1") } } : undefined));
-    await screen.findByTestId("finance-networth");
-    expect(screen.queryByRole("combobox", { name: "Workspace" })).toBeNull();
-  });
-
   it("says there is no budget, and warns about overdue debts only when there are some", async () => {
     renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), overdueDebts: 2 }));
     expect(await screen.findByText("No budget set for this month.")).toBeInTheDocument();
@@ -321,7 +341,7 @@ describe("home Money panel", () => {
   });
 
   it("keeps the link to the app when the numbers fail", async () => {
-    renderApp(PERMS, "/", (c) => (c.url === WS ? { status: 403, json: { message: "no" } } : undefined));
+    renderApp(PERMS, "/", (c) => (DASH.test(c.url) ? { status: 403, json: { message: "no" } } : c.url === WS ? { json: workspaces } : undefined));
     expect(await screen.findByTestId("finance-unavailable")).toHaveTextContent("The numbers could not be loaded.");
     expect(screen.getByRole("link", { name: "Open Money" })).toBeInTheDocument();
   });
@@ -410,8 +430,7 @@ describe("security", () => {
   });
 
   it("shows the wrong current password in the language of the interface", async () => {
-    const wrong = (c: Call): Answer =>
-      c.url === "/api/me/password" ? { status: 400, json: { error: { code: "invalid_argument", reason: "wrong_current_password", message: "the current password is wrong" } } } : undefined;
+    const wrong = (c: Call): Answer => (c.url === "/api/me/password" ? { status: 400, json: { error: { code: "invalid_argument", reason: "wrong_current_password", message: "the current password is wrong" } } } : undefined);
     renderApp([], "/security", wrong);
     await fill("bad", "new-password-12", "new-password-12");
     expect(await screen.findByText("The current password is wrong.")).toBeInTheDocument();
@@ -436,14 +455,10 @@ describe("security", () => {
     expect(await screen.findByText("Mật khẩu hiện tại không đúng.")).toBeInTheDocument();
   });
 
-  const mfaSetup = (verify: Answer = { json: { recoveryCodes: ["aaaa-bbbb-cccc", "dddd-eeee-ffff"] } }) => (c: Call): Answer =>
-    c.url === "/api/me/mfa" && c.method === "GET"
-      ? { json: {} }
-      : c.url === "/api/me/mfa/setup"
-        ? { json: { qr: "data:image/png;base64,AAAA", secret: "JBSWY3DP" } }
-        : c.url === "/api/me/mfa" && c.method === "POST"
-          ? verify
-          : undefined;
+  const mfaSetup =
+    (verify: Answer = { json: { recoveryCodes: ["aaaa-bbbb-cccc", "dddd-eeee-ffff"] } }) =>
+    (c: Call): Answer =>
+      c.url === "/api/me/mfa" && c.method === "GET" ? { json: {} } : c.url === "/api/me/mfa/setup" ? { json: { qr: "data:image/png;base64,AAAA", secret: "JBSWY3DP" } } : c.url === "/api/me/mfa" && c.method === "POST" ? verify : undefined;
 
   it("sets MFA up in three steps: connect the authenticator, verify it, save the recovery codes", async () => {
     const calls = renderApp([], "/security", mfaSetup());
@@ -523,12 +538,7 @@ describe("security", () => {
     expect(dialog.getByRole("heading", { name: "Verify your authenticator" })).toBeInTheDocument();
   });
 
-  const mfaOn = (c: Call): Answer =>
-    c.url === "/api/me/mfa" && c.method === "GET"
-      ? { json: { enabled: true, recoveryCodesLeft: 7 } }
-      : c.url === "/api/me/mfa/setup"
-        ? { json: { qr: "data:image/png;base64,AAAA", secret: "JBSWY3DP" } }
-        : undefined;
+  const mfaOn = (c: Call): Answer => (c.url === "/api/me/mfa" && c.method === "GET" ? { json: { enabled: true, recoveryCodesLeft: 7 } } : c.url === "/api/me/mfa/setup" ? { json: { qr: "data:image/png;base64,AAAA", secret: "JBSWY3DP" } } : undefined);
 
   /** Opens the menu of the MFA row and picks an item. */
   async function pickMfa(user: ReturnType<typeof userEvent.setup>, item: string) {
@@ -562,9 +572,7 @@ describe("security", () => {
   });
 
   it("keeps the dialog and shows the error when the re-authentication is refused", async () => {
-    renderApp([], "/security", (c) =>
-      c.url === "/api/me/mfa/disable" ? { status: 400, json: { error: { code: "invalid_argument", reason: "wrong_current_password", message: "x" } } } : mfaOn(c),
-    );
+    renderApp([], "/security", (c) => (c.url === "/api/me/mfa/disable" ? { status: 400, json: { error: { code: "invalid_argument", reason: "wrong_current_password", message: "x" } } } : mfaOn(c)));
     const user = userEvent.setup();
     const dialog = await pickMfa(user, "Disable MFA");
     await user.click(dialog.getByRole("button", { name: "Continue" }));
@@ -625,9 +633,7 @@ describe("security", () => {
   });
 
   it("keeps the dialog and shows the error when the app code is wrong while generating codes", async () => {
-    renderApp([], "/security", (c) =>
-      c.url === "/api/me/mfa/recovery-codes" ? { status: 400, json: { error: { code: "invalid_argument", reason: "invalid_mfa_code", message: "x" } } } : mfaOn(c),
-    );
+    renderApp([], "/security", (c) => (c.url === "/api/me/mfa/recovery-codes" ? { status: 400, json: { error: { code: "invalid_argument", reason: "invalid_mfa_code", message: "x" } } } : mfaOn(c)));
     const user = userEvent.setup();
     const dialog = await pickMfa(user, "Generate new recovery codes");
     await user.click(dialog.getByRole("button", { name: "Continue" }));
@@ -677,9 +683,7 @@ describe("security", () => {
   });
 
   it("hides the card when MFA is turned off on the server", async () => {
-    renderApp([], "/security", (c) =>
-      c.url === "/api/me/mfa" ? { status: 400, json: { error: { code: "failed_precondition", reason: "mfa_disabled_on_server", message: "off" } } } : undefined,
-    );
+    renderApp([], "/security", (c) => (c.url === "/api/me/mfa" ? { status: 400, json: { error: { code: "failed_precondition", reason: "mfa_disabled_on_server", message: "off" } } } : undefined));
     await screen.findByLabelText("Current password");
     await waitFor(() => expect(screen.queryByText("Multi-factor authentication")).toBeNull());
   });
@@ -728,9 +732,7 @@ describe("security: passkeys", () => {
 
   it("is not shown when the server has passkeys turned off", async () => {
     browser();
-    renderApp([], "/security", (c) =>
-      c.url === "/api/me/passkeys" ? { status: 404, json: { error: { code: "not_found", reason: "passkeys_off", message: "off" } } } : undefined,
-    );
+    renderApp([], "/security", (c) => (c.url === "/api/me/passkeys" ? { status: 404, json: { error: { code: "not_found", reason: "passkeys_off", message: "off" } } } : undefined));
     await screen.findByLabelText("Current password");
     await waitFor(() => expect(screen.queryByTestId("passkeys")).toBeNull());
   });
@@ -869,8 +871,7 @@ describe("security: sessions", () => {
     { id: "s1", ip: "10.0.0.1", browser: "Chrome", os: "macOS", device: "desktop", amr: ["pwd"], createdAt: "1792000000", lastSeenAt: String(Math.floor(Date.now() / 1000) - 300), current: true },
     { id: "s2", ip: "10.0.0.2", browser: "Safari", os: "iOS", device: "mobile", amr: ["pwd", "swk", "mfa"], createdAt: "1792000100" },
   ];
-  const security = (list = sessions) =>
-    renderApp([], "/security", (c) => (c.url === "/api/me/sessions" && c.method === "GET" ? { json: { sessions: list } } : undefined));
+  const security = (list = sessions) => renderApp([], "/security", (c) => (c.url === "/api/me/sessions" && c.method === "GET" ? { json: { sessions: list } } : undefined));
 
   it("lists the sessions and marks this device", async () => {
     security();
@@ -1059,12 +1060,7 @@ describe("notification settings", () => {
   });
 
   it("unlinks a linked Telegram chat", async () => {
-    const calls = renderApp(
-      [],
-      "/notifications",
-      (c) => (c.url === "/api/notifications/preferences" && c.method === "GET" ? { json: { ...prefs, telegram: { available: true, linked: true } } } : undefined),
-      { allowed },
-    );
+    const calls = renderApp([], "/notifications", (c) => (c.url === "/api/notifications/preferences" && c.method === "GET" ? { json: { ...prefs, telegram: { available: true, linked: true } } } : undefined), { allowed });
     expect(await screen.findByTestId("telegram-state")).toHaveTextContent("Linked");
     await userEvent.click(screen.getByRole("button", { name: "Unlink" }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url === "/api/notifications/telegram-binding")).toBe(true));
@@ -1144,7 +1140,14 @@ describe("browser notifications (Web Push)", () => {
     expect(within(dialog).getByText(/All 2 devices will stop receiving/)).toBeInTheDocument();
     expect(calls.some((c) => c.method === "DELETE")).toBe(false); // nothing before the answer
     await userEvent.click(within(dialog).getByRole("button", { name: "Turn off for all devices" }));
-    await waitFor(() => expect(calls.filter((c) => c.method === "DELETE").map((c) => c.url).sort()).toEqual([`/api/notifications/push-subscription?endpoint=${encodeURIComponent(ENDPOINT)}`, `/api/notifications/push-subscription?endpoint=${encodeURIComponent(OTHER)}`].sort()));
+    await waitFor(() =>
+      expect(
+        calls
+          .filter((c) => c.method === "DELETE")
+          .map((c) => c.url)
+          .sort(),
+      ).toEqual([`/api/notifications/push-subscription?endpoint=${encodeURIComponent(ENDPOINT)}`, `/api/notifications/push-subscription?endpoint=${encodeURIComponent(OTHER)}`].sort()),
+    );
     expect(sub.unsubscribe).toHaveBeenCalled();
     expect(await screen.findByText("Browser notifications are off for all devices.")).toBeInTheDocument();
   });
@@ -1182,11 +1185,13 @@ describe("home order", () => {
   const DICT = "https://dict.example.com/";
   const BILL = "https://bill.example.com/";
   /** An account that stores `stored` for the portal; `fail` makes the GET or PUT fail. */
-  const store = (stored: Record<string, unknown> | undefined, fail: "get" | "put" | "" = "") => (c: Call): Answer => {
-    if (c.url !== SETTINGS) return undefined;
-    if (c.method === "GET") return fail === "get" ? { status: 500, json: { message: "boom" } } : { json: { settingsJson: JSON.stringify(stored ?? {}) } };
-    return fail === "put" ? { status: 500, json: { message: "boom" } } : {};
-  };
+  const store =
+    (stored: Record<string, unknown> | undefined, fail: "get" | "put" | "" = "") =>
+    (c: Call): Answer => {
+      if (c.url !== SETTINGS) return undefined;
+      if (c.method === "GET") return fail === "get" ? { status: 500, json: { message: "boom" } } : { json: { settingsJson: JSON.stringify(stored ?? {}) } };
+      return fail === "put" ? { status: 500, json: { message: "boom" } } : {};
+    };
   const hrefs = () => screen.getAllByRole("link", { name: /^Open / }).map((a) => a.getAttribute("href"));
   const puts = (calls: Call[]) => calls.filter((c) => c.method === "PUT" && c.url === "/api/me/settings");
 
@@ -1218,6 +1223,13 @@ describe("home order", () => {
     expect(screen.queryByRole("button", { name: "Move Dict down" })).toBeNull();
   });
 
+  it("opens the customize mode of the workspace page from the profile", async () => {
+    renderApp([...PERMS, "workspace:workspace:read"], "/profile", (c) => (c.url === "/api/workspaces" ? { json: { workspaces: [{ id: "p1", kind: "WORKSPACE_KIND_PERSONAL" }] } } : store({})(c)));
+    await userEvent.click(await screen.findByRole("link", { name: "Customize" }));
+    expect(await screen.findByRole("button", { name: "Move Dict down" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  });
+
   it("moves a card, saves the merged object and announces the position", async () => {
     const calls = renderApp(PERMS, "/?customize=1", store({ other: 1, order: [DICT, BILL] }));
     expect(await screen.findByRole("button", { name: "Move Dict up" })).toBeDisabled();
@@ -1236,11 +1248,220 @@ describe("home order", () => {
     expect(hrefs()).toEqual([BILL, DICT]);
   });
 
+  it("hides a card while customizing, saves it with the order, and shows it again", async () => {
+    const calls = renderApp(PERMS, "/?customize=1", store({ other: 1, order: [DICT, BILL] }));
+    await userEvent.click(await screen.findByRole("button", { name: "Hide Dict" }));
+    // the card stays (dimmed, with its switch) while customizing, so it can be shown again
+    expect(hrefs()).toEqual([DICT, BILL]);
+    expect(screen.getByRole("button", { name: "Show Dict" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Dict is hidden")).toBeInTheDocument();
+    await waitFor(() => expect(puts(calls)).toHaveLength(1));
+    expect(puts(calls)[0]?.body).toEqual({ app: "portal", settings_json: JSON.stringify({ other: 1, order: [DICT, BILL], hidden: [DICT] }) });
+    await userEvent.click(screen.getByRole("button", { name: "Show Dict" }));
+    await waitFor(() => expect(puts(calls)).toHaveLength(2));
+    expect(JSON.parse(String(puts(calls)[1]?.body?.settings_json)).hidden).toEqual([]);
+  });
+
+  it("does not show a hidden card outside the customize mode", async () => {
+    renderApp(PERMS, "/", store({ hidden: [DICT] }));
+    await waitFor(() => expect(hrefs()).toEqual([BILL]));
+  });
+
+  it("tells that every card is hidden", async () => {
+    renderApp(PERMS, "/", store({ hidden: [DICT, BILL] }));
+    expect(await screen.findByTestId("no-apps")).toHaveTextContent("All the cards are hidden");
+  });
+
   it("speaks Vietnamese", async () => {
     renderApp(PERMS, "/", (c) => (c.url === "/api/me" ? { json: { user: { ...account, locale: "vi" } } } : store({})(c)));
     await userEvent.click(await screen.findByRole("link", { name: "Hồ sơ" }));
     await userEvent.click(await screen.findByRole("link", { name: "Tùy chỉnh" }));
-    expect(await screen.findByRole("button", { name: "Chuyển Dict xuống" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Chuyển Từ điển xuống" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Xong" })).toBeInTheDocument();
+  });
+});
+
+describe("Bill panel", () => {
+  const BILLS = JSON.stringify([{ name: "Bill", url: "https://bill.example.com", can: "billing.bills", widget: "bill-summary" }]);
+  const PERMS = ["billing:bill:read", "workspace:workspace:read"];
+  const WS = "/api/workspaces";
+  const OVERVIEW = /^\/api\/billing\/workspaces\/([^/]+)\/overview/;
+  const overview = {
+    payable: [{ currency: "VND", totalMinor: "900000", paidMinor: "300000", remainingMinor: "600000", overdueMinor: "250000", billCount: "2" }],
+    receivable: [],
+    upcoming: [
+      { id: "b1", name: "Electricity", direction: "payable", currency: "VND", remainingMinor: "600000", dueOn: "2026-12-20" },
+      { id: "b2", name: "Water", direction: "payable", currency: "VND", remainingMinor: "100000", dueOn: "2026-12-22" },
+    ],
+  };
+  const answer = (c: Call): Answer =>
+    c.url === WS
+      ? {
+          json: {
+            workspaces: [
+              { id: "p1", kind: "WORKSPACE_KIND_PERSONAL" },
+              { id: "f1", kind: "WORKSPACE_KIND_FAMILY", name: "Home" },
+            ],
+          },
+        }
+      : OVERVIEW.test(c.url)
+        ? { json: overview }
+        : undefined;
+
+  beforeEach(() => {
+    window.__env__ = { API_BASE: "https://api.example.com", APPS: BILLS };
+  });
+
+  it("shows what is left to pay and to collect, what is overdue and the next bills, linking to them", async () => {
+    const calls = renderApp(PERMS, "/", answer);
+    expect(await screen.findByTestId("bill-to-pay")).toHaveTextContent("600,000");
+    expect(screen.getByTestId("bill-to-collect")).toHaveTextContent("—");
+    expect(screen.getByTestId("bill-overdue")).toHaveTextContent("250,000");
+    const upcoming = screen.getByTestId("bill-upcoming");
+    expect(within(upcoming).getByRole("link", { name: /Electricity/ })).toHaveAttribute("href", "https://bill.example.com/w/p1/bills/b1");
+    expect(within(upcoming).getByText("Water")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See all bills" })).toHaveAttribute("href", "https://bill.example.com/w/p1/bills");
+    expect(calls.some((c) => c.url.startsWith("/api/billing/workspaces/p1/overview"))).toBe(true);
+  });
+
+  it("follows the workspace chosen in the sidebar, with no picker of its own", async () => {
+    const calls = renderApp(PERMS, "/", answer);
+    await screen.findByTestId("bill-to-pay");
+    expect(screen.queryByRole("combobox", { name: "Workspace" })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Switch workspace/ }));
+    await user.click(await screen.findByTestId("workspace-f1"));
+    await waitFor(() => expect(calls.some((c) => c.url.startsWith("/api/billing/workspaces/f1/overview"))).toBe(true));
+    expect(await screen.findByRole("link", { name: "See all bills" })).toHaveAttribute("href", "https://bill.example.com/w/f1/bills");
+  });
+
+  it("keeps the link to the app when the bills fail", async () => {
+    renderApp(PERMS, "/", (c) => (OVERVIEW.test(c.url) ? { status: 403, json: { message: "no" } } : answer(c)));
+    expect(await screen.findByTestId("bill-unavailable")).toHaveTextContent("The bills could not be loaded.");
+    expect(screen.getByRole("link", { name: "Open Bill" })).toBeInTheDocument();
+  });
+
+  it("is not shown, nor called, without the permission", async () => {
+    const calls = renderApp(["dictionary:word:read"], "/", answer);
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    expect(screen.queryByTestId("bill-panel")).toBeNull();
+    expect(calls.some((c) => c.url.startsWith("/api/billing"))).toBe(false);
+  });
+});
+
+describe("Electricity panel", () => {
+  const EVNS = JSON.stringify([{ name: "Electricity", url: "https://evn.example.com", can: "integration.use", widget: "evn-summary" }]);
+  const PERMS = ["integration:connection:use", "workspace:workspace:read"];
+  const WS = "/api/workspaces";
+  const today = todayIn("Asia/Ho_Chi_Minh");
+  const reading = (periodStart: string, quantity: number, meterId = "m1") => ({ id: `${meterId}${periodStart}`, kind: "usage", payloadJson: JSON.stringify({ meterId, granularity: "day", periodStart, quantity }) });
+  const RECORDS = /^\/api\/integration\/workspaces\/([^/]+)\/connections\/([^/]+)\/records/;
+  const answer =
+    (records: unknown[], connections: unknown[] = [{ id: "c1", providerId: "evn" }]) =>
+    (c: Call): Answer =>
+      c.url === WS
+        ? { json: { workspaces: [{ id: "p1", kind: "WORKSPACE_KIND_PERSONAL" }] } }
+        : c.url === "/api/integration/workspaces/p1/connections"
+          ? { json: { connections } }
+          : c.url === "/api/integration/providers"
+            ? {
+                json: {
+                  providers: [
+                    { id: "evn", kinds: ["usage", "invoice"] },
+                    { id: "other", kinds: ["invoice"] },
+                  ],
+                },
+              }
+            : RECORDS.test(c.url)
+              ? { json: { records } }
+              : undefined;
+
+  beforeEach(() => {
+    window.__env__ = { API_BASE: "https://api.example.com", APPS: EVNS };
+  });
+
+  it("shows today, yesterday and the month so far, adding the meters, and reads only the usage of two months", async () => {
+    const yesterday = addDays(today, -1);
+    const calls = renderApp(PERMS, "/", answer([reading(today, 3), reading(yesterday, 4), reading(yesterday, 1.5, "m2")]));
+    expect(await screen.findByTestId("evn-today")).toHaveTextContent("3 kWh");
+    expect(screen.getByTestId("evn-yesterday")).toHaveTextContent("5.5 kWh");
+    expect(screen.getByTestId("evn-month")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Electricity" })).toHaveAttribute("href", "https://evn.example.com/");
+    const read = calls.find((c) => RECORDS.test(c.url))!;
+    expect(read.url).toContain("kind=usage");
+    expect(read.url).toContain("granularity=day");
+    expect(read.url).toContain(`to=${today}`);
+  });
+
+  it("shows a dash for a day without reading", async () => {
+    renderApp(PERMS, "/", answer([reading(addDays(today, -1), 4)]));
+    expect(await screen.findByTestId("evn-today")).toHaveTextContent("—");
+  });
+
+  it("says so when the workspace has no electricity account (an account of a provider without usage does not count)", async () => {
+    const calls = renderApp(PERMS, "/", answer([], [{ id: "c9", providerId: "other" }]));
+    expect(await screen.findByTestId("evn-none")).toBeInTheDocument();
+    expect(calls.some((c) => RECORDS.test(c.url))).toBe(false);
+  });
+
+  it("keeps the link to the app when the usage cannot be read", async () => {
+    renderApp(PERMS, "/", (c) => (RECORDS.test(c.url) ? { status: 500, json: { message: "boom" } } : answer([])(c)));
+    expect(await screen.findByTestId("evn-unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Electricity" })).toBeInTheDocument();
+  });
+
+  it("is not shown, nor called, without the permission", async () => {
+    const calls = renderApp(["workspace:workspace:read"], "/", answer([]));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    expect(screen.queryByTestId("evn-panel")).toBeNull();
+    expect(calls.some((c) => c.url.startsWith("/api/integration"))).toBe(false);
+  });
+});
+
+describe("workspace", () => {
+  const WS = "/api/workspaces";
+  const PERMS = ["workspace:workspace:read"];
+  const list = {
+    workspaces: [
+      { id: "p1", kind: "WORKSPACE_KIND_PERSONAL", role: "WORKSPACE_ROLE_OWNER", memberCount: 1 },
+      { id: "f1", kind: "WORKSPACE_KIND_FAMILY", name: "Home", role: "WORKSPACE_ROLE_OWNER", memberCount: 2 },
+    ],
+  };
+  const answer = (c: Call): Answer => (c.url === WS ? { json: list } : c.url === "/api/workspaces/f1/members" ? { json: { members: [{ userId: "u1", email: "ann@example.com", role: "WORKSPACE_ROLE_OWNER" }] } } : undefined);
+
+  it("opens the workspace used last, or the personal one, from /", async () => {
+    renderApp(PERMS, "/", answer);
+    expect(await screen.findByRole("heading", { name: "Hello, Ann" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute("href", "/w/p1/workspace");
+  });
+
+  it("shows the page of the workspace of the URL, with its members", async () => {
+    renderApp(PERMS, "/w/f1/workspace", answer);
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
+    expect(await screen.findByText("ann@example.com")).toBeInTheDocument();
+    for (const home of screen.getAllByRole("link", { name: "Home" })) expect(home).toHaveAttribute("href", "/w/f1");
+  });
+
+  it("says so when the workspace is not the user's", async () => {
+    renderApp(PERMS, "/w/other", answer);
+    expect(await screen.findByText(/This workspace is not available/)).toBeInTheDocument();
+  });
+
+  it("keeps the page when the workspace is chosen outside a workspace, and only remembers it", async () => {
+    renderApp(PERMS, "/profile", answer);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Switch workspace: Personal/ }));
+    await user.click(await screen.findByTestId("workspace-f1"));
+    expect(localStorage.getItem("workspace:last:u1")).toBe("f1");
+    expect(await screen.findByRole("button", { name: /Switch workspace: Home/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toBeInTheDocument(); // still the profile
+    expect(screen.getByRole("link", { name: "Workspace" })).toHaveAttribute("href", "/w/f1/workspace");
+  });
+
+  it("has no workspace menu for a user the gateway does not let use workspaces", async () => {
+    renderApp([], "/");
+    await screen.findByRole("heading", { name: "Hello, Ann" });
+    expect(screen.queryByRole("link", { name: "Workspace" })).toBeNull();
+    expect(screen.queryByTestId("workspace-switcher")).toBeNull();
   });
 });

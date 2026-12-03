@@ -14,7 +14,10 @@
     "invalidEmail": "Enter a valid email address.",
     "invalidFormat": "Use the format shown below the field.",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "confirmTitle": "Are you sure?",
+    "confirm": "Confirm",
+    "actions": "Actions"
   },
   "shell": {
     "brand": "Portal",
@@ -50,7 +53,8 @@
     "home": "Home",
     "profile": "Profile",
     "security": "Security",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "workspace": "Workspace"
   },
   "home": {
     "greeting": "Hello, {{name}}",
@@ -72,9 +76,6 @@
       "add": "Add transaction",
       "unavailable": "The numbers could not be loaded.",
       "budgetUsed": "Budget used",
-      "workspace": "Workspace",
-      "personal": "Personal",
-      "family": "Family",
       "quick": {
         "expense": "Expense",
         "income": "Income",
@@ -100,6 +101,16 @@
       "show": "Show amount",
       "hide": "Hide amount"
     },
+    "bill": {
+      "toPay": "To pay",
+      "toCollect": "To collect",
+      "overdue": "Overdue to pay: {{amount}}",
+      "upcoming": "Due next",
+      "due": "Due {{date}}",
+      "nothingDue": "No bills are due this month.",
+      "all": "See all bills",
+      "unavailable": "The bills could not be loaded."
+    },
     "dict": {
       "new": "New",
       "learning": "Learning",
@@ -121,6 +132,27 @@
         "mo": "{{n}} mo",
         "y": "{{n}} y"
       }
+    },
+    "workspace": "Workspace: {{name}}",
+    "hide": "Hide {{name}}",
+    "show": "Show {{name}}",
+    "hiddenNow": "{{name}} is hidden",
+    "shownNow": "{{name}} is shown",
+    "allHidden": "All the cards are hidden. Use Customize on your profile to show them again.",
+    "evn": {
+      "kwh": "{{value}} kWh",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "month": "This month",
+      "lastMonth": "Last month, up to the same day: {{value}}",
+      "none": "No electricity account is linked in this workspace yet. Open the app to add one.",
+      "unavailable": "The electricity usage could not be loaded."
+    },
+    "widgets": {
+      "dict-review": "Dict",
+      "finance-summary": "Money",
+      "bill-summary": "Bill",
+      "evn-summary": "Electricity"
     }
   },
   "profile": {
@@ -365,6 +397,8 @@
       "admin": "Administration",
       "bvchain": "Attendance",
       "finance": "Money",
+      "bill": "Bills",
+      "integration": "Linked accounts",
       "workspace": "Workspace",
       "system": "System"
     },
@@ -417,6 +451,75 @@
       "disableAllMessage_other": "All {{count}} devices will stop receiving browser notifications. Each one has to turn them on again, from its own browser.",
       "disabledAll": "Browser notifications are off for all devices.",
       "denied": "The browser blocks notifications for this site. Allow them in the site settings of the browser."
+    }
+  },
+  "workspace": {
+    "switch": "Switch workspace",
+    "personal": "Personal",
+    "families": "Families",
+    "newFamily": "New family",
+    "personalName": "Personal",
+    "notFound": "This workspace is not available.",
+    "goHome": "Go to your workspace",
+    "title": "Workspace",
+    "nameLabel": "Name",
+    "rename": "Rename",
+    "renamed": "Renamed.",
+    "leave": "Leave workspace",
+    "leaveConfirm": "You will lose access to this workspace and its data.",
+    "delete": "Delete workspace",
+    "deleteConfirm": "This deletes the workspace and everything in it for every member. It cannot be undone.",
+    "personalHint": "Your personal workspace is yours alone: it cannot be shared or deleted.",
+    "members": "Members",
+    "member": "Member",
+    "email": "Email",
+    "role": "Role",
+    "makeOwner": "Make owner",
+    "makeOwnerConfirm": "Make {{name}} the owner? You become an admin.",
+    "remove": "Remove",
+    "removeConfirm": "Remove {{name}} from the workspace?",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "revoked": "Revoked",
+      "expired": "Expired"
+    },
+    "invite": {
+      "title": "Invite someone",
+      "hint": "With an email the invitation is sent to it and only the account with that email can accept it. Without one you get a link that any signed-in person can use once.",
+      "emailLabel": "Email (optional)",
+      "emailHint": "Leave empty to get a link to share yourself.",
+      "create": "Create invitation",
+      "created": "Invitation created.",
+      "createdSent": "Invitation sent to {{email}}.",
+      "linkLabel": "Invitation link",
+      "linkOnce": "Shown once: copy it now.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "pending": "Invitations",
+      "anyone": "Anyone with the link",
+      "expires": "Expires",
+      "revoke": "Revoke",
+      "revokeConfirm": "Revoke this invitation? The link stops working.",
+      "resend": "Resend",
+      "resent": "A new link was created.",
+      "none": "No invitations."
+    },
+    "join": {
+      "joining": "Joining…",
+      "joined": "You joined {{name}}.",
+      "failed": "This invitation is not available for your account.",
+      "open": "Open workspace"
+    },
+    "create": {
+      "title": "New family workspace",
+      "nameLabel": "Name",
+      "submit": "Create"
     }
   }
 }

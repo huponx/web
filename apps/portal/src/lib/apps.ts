@@ -1,4 +1,4 @@
-import { BookOpen, LayoutGrid, Receipt, Wallet } from "lucide-react";
+import { BookOpen, LayoutGrid, Receipt, Wallet, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 /** An application of the home page, from `window.__env__.APPS`. */
@@ -14,7 +14,7 @@ export interface PortalApp {
 }
 
 /** The panels an entry of APPS can ask for. */
-export const WIDGETS = ["dict-review", "finance-summary"] as const;
+export const WIDGETS = ["dict-review", "finance-summary", "bill-summary", "evn-summary"] as const;
 export type Widget = (typeof WIDGETS)[number];
 
 /** The pictures an entry of APPS can name (the CSP loads no picture from another origin, so there are no addresses). */
@@ -22,6 +22,7 @@ export const ICONS: Record<string, LucideIcon> = {
   "book-open": BookOpen,
   receipt: Receipt,
   wallet: Wallet,
+  zap: Zap,
   "layout-grid": LayoutGrid,
 };
 

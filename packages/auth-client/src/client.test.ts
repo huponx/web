@@ -151,9 +151,7 @@ describe("api", () => {
 
 describe("logout", () => {
   it("posts with the CSRF token, returns to this web app and goes to the end-session URL", async () => {
-    const { client, calls, navigated } = setup((c) =>
-      c.url.endsWith("/auth/me") ? json(200, me) : json(200, { logout_url: "https://auth.example.com/oauth2/logout?x=1" }),
-    );
+    const { client, calls, navigated } = setup((c) => (c.url.endsWith("/auth/me") ? json(200, me) : json(200, { logout_url: "https://auth.example.com/oauth2/logout?x=1" })));
     await client.logout();
     const post = calls[1]!;
     expect(post.url).toBe("https://api.example.com/auth/logout?return_to=" + encodeURIComponent("https://dict.example.com/"));

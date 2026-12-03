@@ -35,7 +35,11 @@ describe("Progress", () => {
   });
 
   it("puts children in the middle of a ring", () => {
-    render(<Progress shape="circle" value={10} aria-label="Ring">Done</Progress>);
+    render(
+      <Progress shape="circle" value={10} aria-label="Ring">
+        Done
+      </Progress>,
+    );
     expect(screen.getByText("Done")).toBeTruthy();
   });
 });

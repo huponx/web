@@ -1,5 +1,24 @@
-import { Button, cn, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DoneAlert, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorAlert, iconTone, passkeysSupported, rememberPasskey, TextField } from "@huponx/ui-kit";
-import { KeyRound, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  Button,
+  cn,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DoneAlert,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  ErrorAlert,
+  iconTone,
+  passkeysSupported,
+  rememberPasskey,
+  TextField,
+} from "@huponx/ui-kit";
+import { KeyRound, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, authApi } from "../api";
@@ -113,16 +132,7 @@ export function Passkeys({ bare, returnTo = "", onAdded }: { bare?: boolean; ret
           ? t("passkeys.deleteConfirm", { name: dialogue.passkey.name })
           : t("passkeys.deleteText", { name: dialogue.passkey.name })
         : "";
-  const submitLabel =
-    dialogue?.kind === "rename"
-      ? t("passkeys.save")
-      : step === 1
-        ? dialogue?.kind === "delete"
-          ? t("passkeys.delete")
-          : t("common.continue")
-        : dialogue?.kind === "delete"
-          ? t("passkeys.delete")
-          : t("passkeys.create");
+  const submitLabel = dialogue?.kind === "rename" ? t("passkeys.save") : step === 1 ? (dialogue?.kind === "delete" ? t("passkeys.delete") : t("common.continue")) : dialogue?.kind === "delete" ? t("passkeys.delete") : t("passkeys.create");
 
   return (
     <section className={bare ? "flex flex-col gap-3" : "flex flex-col gap-3 border-t pt-4"} data-testid="passkeys">
@@ -152,7 +162,7 @@ export function Passkeys({ bare, returnTo = "", onAdded }: { bare?: boolean; ret
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="ghost" size="icon-sm" aria-label={t("passkeys.actions", { name: p.name })}>
-                    <MoreHorizontal aria-hidden="true" />
+                    <Ellipsis aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

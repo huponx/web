@@ -1,5 +1,6 @@
 {
   "common": {
+    "more": "More",
     "autoSaving": "Saving…",
     "autoSaved": "Saved",
     "loading": "Loading...",
@@ -167,6 +168,8 @@
     "underfunded": "{{count}} goal(s) are underfunded"
   },
   "transactions": {
+    "source": "Source",
+    "sourceBill": "Bill",
     "type": "Kind",
     "member": "Member",
     "search": "Search notes",
@@ -418,7 +421,13 @@
       "fuchsia": "Fuchsia",
       "pink": "Pink",
       "rose": "Rose"
-    }
+    },
+    "system": "System",
+    "systemNote": "\"{{name}}\" is a system category shared by every workspace: only an administrator changes its name, icon and colour. You can give it a name in your own words per language, or hide it.",
+    "hide": "Hide",
+    "hideConfirm": "Hide this system category in this workspace? Past transactions keep it; it leaves the pickers and its budget ends this month. Other workspaces are not affected.",
+    "hiddenBadge": "Hidden",
+    "show": "Show"
   },
   "reports": {
     "range": "Range",
@@ -614,6 +623,7 @@
       "max_workspaces_reached": "You are in too many family workspaces.",
       "max_members_reached": "The family is full, or too many invitations were made today.",
       "owner_must_transfer": "Transfer the ownership before leaving.",
+      "bills_must_transfer": "You still own shared bills or recurring bills that are not settled. Transfer them to another member (or cancel them) before leaving.",
       "already_member": "This email is a member already.",
       "already_invited": "This email already has a pending invitation.",
       "invite_unavailable": "This invitation is not available for your account.",
@@ -715,7 +725,11 @@
     "saveTimezone": "Save time zone",
     "saveNotifications": "Save notifications",
     "installments": "Installments",
-    "installmentsHint": "When an installment period is due soon, due today or overdue."
+    "installmentsHint": "When an installment period is due soon, due today or overdue.",
+    "country": "Country",
+    "countryHint": "Its days off decide which dates count as working days, for example when an installment is moved to the next working day.",
+    "saveCountry": "Save country",
+    "countrySaved": "Country saved."
   },
   "savings": {
     "title": "Savings goals",
@@ -785,7 +799,8 @@
     "status": {
       "active": "Active",
       "completed": "Reached",
-      "archived": "Archived"
+      "archived": "Archived",
+      "used": "Used"
     },
     "analytics": {
       "allocated": "Set aside",
@@ -805,7 +820,39 @@
       "recent": "Recent activity",
       "noData": "Nothing yet."
     },
-    "all": "All of it"
+    "all": "All of it",
+    "relatedGoal": "Related saving goal",
+    "relatedGoalNone": "None",
+    "heldHere": "holds {{amount}}",
+    "useAmount": "Taken from the goal",
+    "useHint": "Records that this uses money of the goal. Nothing else is posted to the ledger.",
+    "afterUse": "After saving",
+    "afterKeep": "The goal goes on",
+    "afterUsed": "The goal is used",
+    "afterUsedRelease": "The goal is used, give back the rest ({{amount}})",
+    "afterUsedKeep": "The goal is used, keep the rest ({{amount}})",
+    "use": "Used",
+    "debtPaid": "Debt paid",
+    "unuse": "Reversed",
+    "unused": "Unused",
+    "markUsed": "Mark as used",
+    "reopen": "Reopen",
+    "markUsedTitle": "Mark the goal as used",
+    "markUsedHint": "Confirms that the money of this goal did its job (it was spent, moved or paid a debt). The history stays.",
+    "releaseRest": "Give back the rest ({{amount}})",
+    "keepRest": "Keep the rest on the goal ({{amount}})",
+    "usedCount": "Used ({{count}})",
+    "linkPayment": "Link an expense or transfer",
+    "linkTitle": "Link an expense or transfer",
+    "linkHint": "Gives money of this goal to an expense or a transfer that exists. Nothing is posted.",
+    "linkNone": "No expense or transfer of this month on an account of the goal.",
+    "linkChoose": "Expense or transfer",
+    "linkAmount": "Taken from the goal",
+    "linkedGoal": "Goal: {{name}} · {{amount}}",
+    "linkedGoalPrivate": "A savings goal · {{amount}}",
+    "usedNote": "The goal is used. Reopen it to set money aside again.",
+    "showEmptyUsed": "Show {{count}} with nothing left",
+    "hideEmptyUsed": "Hide those with nothing left"
   },
   "privacy": {
     "show": "Show amount",
@@ -965,6 +1012,14 @@
     "waive": "Waive",
     "waiveConfirm": "Waive this period? It is not owed any more.",
     "undoPayment": "Undo payment {{amount}}",
-    "undoPaymentConfirm": "Undo this payment? The period is open again."
+    "undoPaymentConfirm": "Undo this payment? The period is open again.",
+    "nextBusinessDay": "Move to the next working day",
+    "nextBusinessDayHint": "Some banks move a due date that falls on a weekend or a holiday to the next working day. Dates are moved when the plan is saved, by the calendar of the country in Settings.",
+    "nextBusinessDayEditHint": "Dates that fall on a weekend or a holiday move to the next working day. Periods that are not paid are recomputed; the paid ones keep their date.",
+    "nextBusinessDayOnConfirm": "Move the due dates that fall on a weekend or a holiday to the next working day? The periods that are not paid are recomputed.",
+    "nextBusinessDayOffConfirm": "Go back to the original due dates? The periods that are not paid are recomputed.",
+    "calendarIncomplete": "The holiday calendar of this country is not complete for these years: only weekends were moved. An administrator can add the holidays.",
+    "on": "On",
+    "off": "Off"
   }
 }

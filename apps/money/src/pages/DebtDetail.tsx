@@ -1,8 +1,33 @@
-import { ActionLabel, Actions, Badge, cn, ROW_ACTION, Button, DataTable, ErrorAlert, Loading, MoneyField, PageTitle, ResponsiveDialog, SelectField, StatCard, StatGrid, TextField, tone, useAction, useConfirm, useLoad, formatDate, Amount } from "@huponx/ui-kit";
+import {
+  ActionLabel,
+  Actions,
+  Badge,
+  cn,
+  ROW_ACTION,
+  Button,
+  DataTable,
+  ErrorAlert,
+  Loading,
+  MoneyField,
+  PageTitle,
+  ResponsiveDialog,
+  SelectField,
+  StatCard,
+  StatGrid,
+  TextField,
+  tone,
+  useAction,
+  useConfirm,
+  useLoad,
+  formatDate,
+  Amount,
+} from "@huponx/ui-kit";
 import { Ban, Scale, Wallet } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { GoalUseField, goalUseInput, NO_GOAL, SavingsUseLines } from "../components/GoalUseField";
+import type { GoalUseDraft } from "../components/GoalUseField";
 import { useFinanceContext } from "../context";
 import { newKey } from "../finance";
 import type { Debt } from "../finance";
@@ -18,13 +43,19 @@ function PaymentDialog({ debt, onClose }: { debt: Debt; onClose: () => void }) {
   const [interest, setInterest] = useState<number | null>(null);
   const [fee, setFee] = useState<number | null>(null);
   const [note, setNote] = useState("");
+  // the goal whose money pays a debt I owe (optional); the money of a goal never pays what I am owed
+  const [use, setUse] = useState<GoalUseDraft>(NO_GOAL);
   const [key] = useState(newKey);
   const total = (principal ?? 0) + (interest ?? 0) + (fee ?? 0);
   const over = (principal ?? 0) > debt.outstanding;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (total <= 0 || over || !accountId) return;
-    if (await act.run(() => api.recordPayment(debt.id, { key, accountId, date: new Date().toISOString().slice(0, 10), principal: principal ?? 0, interest: interest ?? 0, fee: fee ?? 0, note }))) {
+    if (
+      await act.run(() =>
+        api.recordPayment(debt.id, { key, accountId, date: new Date().toISOString().slice(0, 10), principal: principal ?? 0, interest: interest ?? 0, fee: fee ?? 0, note, savingsUse: debt.kind === "borrow" ? goalUseInput(use) : undefined }),
+      )
+    ) {
       reload();
       onClose();
     }
@@ -41,8 +72,11 @@ function PaymentDialog({ debt, onClose }: { debt: Debt; onClose: () => void }) {
         </Button>
         <MoneyField label={t("debts.interest")} value={interest} onValueChange={setInterest} currency={debt.currency} shorthand locale={lang} />
         <MoneyField label={t("debts.fee")} value={fee} onValueChange={setFee} currency={debt.currency} shorthand locale={lang} />
+        <GoalUseField accountId={accountId} currency={debt.currency} cost={total > 0 ? total : null} value={use} onChange={setUse} hidden={debt.kind !== "borrow"} />
         <TextField label={t("form.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-        <p role="status" className="text-sm font-medium">{t("debts.total", { amount: money(total, debt.currency) })}</p>
+        <p role="status" className="text-sm font-medium">
+          {t("debts.total", { amount: money(total, debt.currency) })}
+        </p>
         <Actions>
           <Button type="submit" busy={act.busy} disabled={total <= 0 || over || !accountId}>
             {t("debts.pay")}
@@ -74,13 +108,19 @@ function AdjustDebtDialog({ debt, onClose }: { debt: Debt; onClose: () => void }
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <ErrorAlert error={act.error} />
         <div className="flex gap-2">
-          <Button type="button" variant={raise ? "default" : "outline"} size="sm" onClick={() => setRaise(true)}>{t("debts.raise")}</Button>
-          <Button type="button" variant={!raise ? "default" : "outline"} size="sm" onClick={() => setRaise(false)}>{t("debts.lower")}</Button>
+          <Button type="button" variant={raise ? "default" : "outline"} size="sm" onClick={() => setRaise(true)}>
+            {t("debts.raise")}
+          </Button>
+          <Button type="button" variant={!raise ? "default" : "outline"} size="sm" onClick={() => setRaise(false)}>
+            {t("debts.lower")}
+          </Button>
         </div>
         <MoneyField label={t("form.amount")} value={amount} onValueChange={setAmount} currency={debt.currency} shorthand locale={i18n.resolvedLanguage} />
         <TextField label={t("accounts.reason")} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} required />
         <Actions>
-          <Button type="submit" busy={act.busy} disabled={!amount || !reason.trim()}>{t("debts.adjust")}</Button>
+          <Button type="submit" busy={act.busy} disabled={!amount || !reason.trim()}>
+            {t("debts.adjust")}
+          </Button>
         </Actions>
       </form>
     </ResponsiveDialog>
@@ -118,7 +158,8 @@ export function DebtDetail() {
       {confirmDialog}
       {dialog === "pay" ? <PaymentDialog debt={debt} onClose={() => setDialog(undefined)} /> : null}
       {dialog === "adjust" ? <AdjustDebtDialog debt={debt} onClose={() => setDialog(undefined)} /> : null}
-      <PageTitle description={debt.kind === "lend" ? t("debts.receivable") : t("debts.payable")}
+      <PageTitle
+        description={debt.kind === "lend" ? t("debts.receivable") : t("debts.payable")}
         actions={
           <>
             <div className="flex items-center gap-2">
@@ -175,10 +216,17 @@ export function DebtDetail() {
                 {formatDate(p.paidOn, i18n.resolvedLanguage)}
                 {/* a phone has no room for three more columns: the parts of the payment go under the date */}
                 <div className="text-xs text-muted-foreground sm:hidden">
-                  {[[t("debts.principal"), p.principal], [t("debts.interest"), p.interest], [t("debts.fee"), p.fee]]
+                  {[
+                    [t("debts.principal"), p.principal],
+                    [t("debts.interest"), p.interest],
+                    [t("debts.fee"), p.fee],
+                  ]
                     .filter(([, v]) => (v as number) > 0)
-                    .map(([label, v]) => <div key={label as string}>{`${label as string} ${money(v as number, debt.currency)}`}</div>)}
+                    .map(([label, v]) => (
+                      <div key={label as string}>{`${label as string} ${money(v as number, debt.currency)}`}</div>
+                    ))}
                 </div>
+                <SavingsUseLines uses={p.savingsUses} currency={debt.currency} className="text-xs text-muted-foreground" />
               </div>
             ),
           },

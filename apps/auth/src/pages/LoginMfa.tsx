@@ -17,10 +17,7 @@ export function LoginMfa() {
   const s = useSubmit();
 
   useEffect(() => {
-    authApi.checkMfa(c).then(
-      setMethods,
-      () => navigate("/login", { replace: true }),
-    );
+    authApi.checkMfa(c).then(setMethods, () => navigate("/login", { replace: true }));
   }, [c, navigate]);
 
   /** Runs a step; too many wrong tries or an expired challenge leave nothing to try here. */

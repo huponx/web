@@ -117,7 +117,13 @@ export function CashFlowChart({ data, compact, format, labels, ariaLabel }: { da
           {data.map((d, i) => (
             <circle key={i} cx={cx(i)} cy={y(d.net)} r={3} className="fill-background stroke-foreground" strokeWidth={1.5} />
           ))}
-          {xLabels(data.map((d) => d.label), cx, slot, HEIGHT - 8, width)}
+          {xLabels(
+            data.map((d) => d.label),
+            cx,
+            slot,
+            HEIGHT - 8,
+            width,
+          )}
           {data.map((_, i) => (
             <rect key={i} x={MARGIN.left + slot * i} y={MARGIN.top} width={slot} height={plotH} fill="transparent" onPointerEnter={() => setPicked(i)} onClick={() => setPicked(i)} />
           ))}
@@ -140,7 +146,9 @@ function Figure({ swatch, label, value, shown, onToggle }: { swatch: string; lab
   const name = (
     <>
       <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", swatch, shown === false && "opacity-30")} />
-      <span className="truncate" title={label}>{label}</span>
+      <span className="truncate" title={label}>
+        {label}
+      </span>
     </>
   );
   return (
@@ -184,8 +192,13 @@ export function LineChart({ labels, series, compact, format, ariaLabel, initialS
   const [picked, setPicked] = useState<number>();
   // the series the person switched, against the default of `initialShown`
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
-  const isShown = (id: string, i: number) => (i < (initialShown ?? series.length)) !== flipped.has(id);
-  const toggle = (id: string) => setFlipped((f) => { const next = new Set(f); if (!next.delete(id)) next.add(id); return next; });
+  const isShown = (id: string, i: number) => i < (initialShown ?? series.length) !== flipped.has(id);
+  const toggle = (id: string) =>
+    setFlipped((f) => {
+      const next = new Set(f);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const drawn = series.filter((x, i) => isShown(x.id, i));
   const n = labels.length;
   const active = Math.min(picked ?? n - 1, n - 1);

@@ -22,7 +22,10 @@ beforeAll(() => {
   };
 });
 
-const languages = [{ code: "en", label: "English" }, { code: "vi", label: "Tiếng Việt" }];
+const languages = [
+  { code: "en", label: "English" },
+  { code: "vi", label: "Tiếng Việt" },
+];
 const resources = {
   en: { translation: { shell: { userMenu: "User menu", portal: "Back to the portal", language: "Language", signOut: "Sign out" }, nav: { settings: "Settings" } } },
 };

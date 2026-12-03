@@ -67,11 +67,7 @@ function renderApp(route: string, answer: (c: Call) => unknown, perms: string[] 
 
 describe("users list", () => {
   it("links to the add page and to the edit page, and shows the status", async () => {
-    renderApp("/users", (c) =>
-      c.url.startsWith("/api/users?")
-        ? { users: [user(), user({ id: "u2", email: "bob@example.com", name: "", status: "USER_STATUS_PENDING", roles: [] })], nextPageToken: "" }
-        : {},
-    );
+    renderApp("/users", (c) => (c.url.startsWith("/api/users?") ? { users: [user(), user({ id: "u2", email: "bob@example.com", name: "", status: "USER_STATUS_PENDING", roles: [] })], nextPageToken: "" } : {}));
     expect(await screen.findByRole("link", { name: "Add user" })).toHaveAttribute("href", "/users/new");
     expect(await screen.findByRole("link", { name: "Manage ann@example.com" })).toHaveAttribute("href", "/users/u1");
     const rows = screen.getAllByRole("row");
@@ -87,10 +83,7 @@ describe("users list statistics and dates", () => {
         ? { total: "5", active: "3", pending: "1", disabled: "1", mfaEnabled: "2", mfaEnforced: "1", signedIn30d: "2", neverSignedIn: "2" }
         : c.url.startsWith("/api/users?")
           ? {
-              users: [
-                user({ lastLoginAt: "1700000000", createdAt: "1690000000" }),
-                user({ id: "u2", email: "bob@example.com", lastLoginAt: "0", createdAt: "1690000000" }),
-              ],
+              users: [user({ lastLoginAt: "1700000000", createdAt: "1690000000" }), user({ id: "u2", email: "bob@example.com", lastLoginAt: "0", createdAt: "1690000000" })],
               nextPageToken: "",
             }
           : {},
@@ -198,9 +191,7 @@ describe("edit user page", () => {
   });
 
   it("explains Pending and resends the welcome email", async () => {
-    const calls = renderApp("/users/u1", (c) =>
-      c.url === "/api/users/u1" ? { user: user({ status: "USER_STATUS_PENDING" }) } : c.url === "/api/roles" ? { roles: ROLES } : c.url.endsWith("/mfa") ? { mode: "optional" } : {},
-    );
+    const calls = renderApp("/users/u1", (c) => (c.url === "/api/users/u1" ? { user: user({ status: "USER_STATUS_PENDING" }) } : c.url === "/api/roles" ? { roles: ROLES } : c.url.endsWith("/mfa") ? { mode: "optional" } : {}));
     const u = userEvent.setup();
     expect(await screen.findByText(/has not set a password yet/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send password reset" })).toBeNull();
@@ -287,8 +278,7 @@ describe("clear button of every text field", () => {
 });
 
 describe("confirmation dialog", () => {
-  const edit = (c: Call): unknown =>
-    c.url === "/api/users/u1" ? { user: user({ mfaEnabled: true }) } : c.url === "/api/roles" ? { roles: ROLES } : c.url.endsWith("/mfa") ? { mode: "optional", enabled: true } : {};
+  const edit = (c: Call): unknown => (c.url === "/api/users/u1" ? { user: user({ mfaEnabled: true }) } : c.url === "/api/roles" ? { roles: ROLES } : c.url.endsWith("/mfa") ? { mode: "optional", enabled: true } : {});
 
   it("asks in the app, not in the browser, before resetting MFA, and does nothing on Cancel", async () => {
     const native = vi.spyOn(window, "confirm");
@@ -316,13 +306,10 @@ describe("confirmation dialog", () => {
 });
 
 describe("awaiting approval", () => {
-  const waiting = (c: Call) =>
-    c.url === "/api/users/u1" ? { user: user({ status: "USER_STATUS_PENDING_APPROVAL", roles: [] }) } : c.url === "/api/roles" ? { roles: ROLES } : c.url.endsWith("/mfa") ? { mode: "optional" } : {};
+  const waiting = (c: Call) => (c.url === "/api/users/u1" ? { user: user({ status: "USER_STATUS_PENDING_APPROVAL", roles: [] }) } : c.url === "/api/roles" ? { roles: ROLES } : c.url.endsWith("/mfa") ? { mode: "optional" } : {});
 
   it("filters the list by the status and shows its badge", async () => {
-    const calls = renderApp("/users?status=awaiting_approval", (c) =>
-      c.url.startsWith("/api/users?") ? { users: [user({ status: "USER_STATUS_PENDING_APPROVAL", roles: [] })], nextPageToken: "" } : {},
-    );
+    const calls = renderApp("/users?status=awaiting_approval", (c) => (c.url.startsWith("/api/users?") ? { users: [user({ status: "USER_STATUS_PENDING_APPROVAL", roles: [] })], nextPageToken: "" } : {}));
     expect(await screen.findByText("ann@example.com")).toBeTruthy();
     expect(screen.getAllByText("Awaiting approval").length).toBeGreaterThan(0);
     expect(calls.find((c) => c.url.startsWith("/api/users?") && c.url.includes("status=USER_STATUS_PENDING_APPROVAL"))).toBeTruthy();

@@ -39,7 +39,11 @@ function PermissionCatalog() {
                 cell: (p) => (
                   <>
                     <code className="break-all text-xs">{p.name}</code>
-                    {p.retired ? <Badge variant="outline" className="ml-2">{t("roles.perm.retiredBadge")}</Badge> : null}
+                    {p.retired ? (
+                      <Badge variant="outline" className="ml-2">
+                        {t("roles.perm.retiredBadge")}
+                      </Badge>
+                    ) : null}
                   </>
                 ),
               },
@@ -124,7 +128,9 @@ export function Roles() {
                           <Actions>
                             <Button asChild variant="outline" size="sm" className={ROW_ACTION}>
                               <Link to={`/roles/${encodeURIComponent(r.name)}`} aria-label={t("roles.editAria", { name: r.name })}>
-                                <ActionLabel icon={Pencil} iconClassName={iconTone.edit}>{t("roles.manage")}</ActionLabel>
+                                <ActionLabel icon={Pencil} iconClassName={iconTone.edit}>
+                                  {t("roles.manage")}
+                                </ActionLabel>
                               </Link>
                             </Button>
                             <Can route={ROUTES.createRole}>

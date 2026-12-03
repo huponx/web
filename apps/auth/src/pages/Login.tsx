@@ -76,7 +76,14 @@ export function Login() {
     // the account's choices, kept for the next visit of these pages (a choice made here is the account's now)
     if (!pickedTheme && isTheme(r.theme)) setTheme(r.theme);
     if (pickedLanguage) rememberLanguageChoice(LANGUAGE_STORAGE_KEY, language);
-    else applyAccountLocale(r.locale, language, languages.map((l) => l.code), (code) => void i18n.changeLanguage(code), LANGUAGE_STORAGE_KEY);
+    else
+      applyAccountLocale(
+        r.locale,
+        language,
+        languages.map((l) => l.code),
+        (code) => void i18n.changeLanguage(code),
+        LANGUAGE_STORAGE_KEY,
+      );
     go(r, true);
   }
 
@@ -145,16 +152,7 @@ export function Login() {
     <AuthLayout title={t("login.title")}>
       <ErrorAlert error={passkeyError ?? s.error ?? (reason ? t(`errors.code.${reason}`) : undefined)} />
       <Form onSubmit={() => void submit()}>
-        <TextField
-          label={t("common.email")}
-          type="email"
-          name="email"
-          autoComplete={showPasskey ? "username webauthn" : "username"}
-          required
-          autoFocus={!passkeyFirst}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <TextField label={t("common.email")} type="email" name="email" autoComplete={showPasskey ? "username webauthn" : "username"} required autoFocus={!passkeyFirst} value={email} onChange={(e) => setEmail(e.target.value)} />
         <TextField label={t("common.password")} type="password" name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         <SubmitButton busy={s.busy} size="lg">
           {t("login.submit")}

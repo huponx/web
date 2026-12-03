@@ -6,11 +6,7 @@ import { PLACEHOLDER_UK, PLACEHOLDER_US } from "./lib/cardHtml";
 export { PLACEHOLDER_UK, PLACEHOLDER_US } from "./lib/cardHtml";
 
 export function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export interface CardOptions {
@@ -27,33 +23,20 @@ function phoneticLine(w: Word, o: CardOptions): string {
   const parts: string[] = [];
   const uk = w.phoneticUk || (!w.phoneticUs ? w.phonetic : "");
   const us = w.phoneticUs;
-  if (uk || w.audioUk)
-    parts.push(
-      `UK ${escapeHtml(uk)}${o.placeholders && w.audioUk ? ` ${PLACEHOLDER_UK}` : ""}`.trim(),
-    );
-  if (us || w.audioUs)
-    parts.push(
-      `US ${escapeHtml(us)}${o.placeholders && w.audioUs ? ` ${PLACEHOLDER_US}` : ""}`.trim(),
-    );
+  if (uk || w.audioUk) parts.push(`UK ${escapeHtml(uk)}${o.placeholders && w.audioUk ? ` ${PLACEHOLDER_UK}` : ""}`.trim());
+  if (us || w.audioUs) parts.push(`US ${escapeHtml(us)}${o.placeholders && w.audioUs ? ` ${PLACEHOLDER_US}` : ""}`.trim());
   return parts.join(" &nbsp; ");
 }
 
 /** The back of the card (HTML, one line: it is also pasted into a tab separated import). */
-export function cardBack(
-  w: Word,
-  o: CardOptions = { placeholders: true },
-): string {
+export function cardBack(w: Word, o: CardOptions = { placeholders: true }): string {
   const html: string[] = [];
   const phon = o.phonetics === false ? "" : phoneticLine(w, o);
   if (phon) html.push(`<div>${phon}</div>`);
-  if (w.partOfSpeech.length > 0)
-    html.push(`<div><i>${w.partOfSpeech.map(escapeHtml).join(", ")}</i></div>`);
+  if (w.partOfSpeech.length > 0) html.push(`<div><i>${w.partOfSpeech.map(escapeHtml).join(", ")}</i></div>`);
   if (w.meanings.length > 0) {
     const items = w.meanings.map((m) => {
-      const ex =
-        m.examples.length > 0
-          ? `<ul>${m.examples.map((e) => `<li><i>${escapeHtml(e)}</i></li>`).join("")}</ul>`
-          : "";
+      const ex = m.examples.length > 0 ? `<ul>${m.examples.map((e) => `<li><i>${escapeHtml(e)}</i></li>`).join("")}</ul>` : "";
       return `<li>${escapeHtml(m.definition)}${ex}</li>`;
     });
     html.push(`<ol>${items.join("")}</ol>`);
@@ -74,18 +57,14 @@ export function enPart(en: Word): string {
 
 /** The part from the English-Vietnamese dictionary; with an English part before it, it leaves the phonetics out. */
 export function viPart(vi: Word, hasEn: boolean): string {
-  return cardBack(
-    vi,
-    hasEn ? { placeholders: false, phonetics: false } : { placeholders: true },
-  );
+  return cardBack(vi, hasEn ? { placeholders: false, phonetics: false } : { placeholders: true });
 }
 
 /**
  * The part of a dictionary that has no renderer of its own: the phonetics and the audio placeholders come once,
  * from the first part of the card, the parts after it leave them out.
  */
-export const genericPart: PartRenderer = (w, first) =>
-  viPart(w, !first);
+export const genericPart: PartRenderer = (w, first) => viPart(w, !first);
 
 /**
  * Renderers by dictionary id. A dictionary of the registry needs no entry here: its part is made by `genericPart`.
@@ -116,9 +95,7 @@ export function combinedCardBack(parts: CardPart[]): string {
   const out: string[] = [];
   for (const p of parts) {
     const first = out.every((h) => h === "");
-    out.push(
-      p.html ?? (p.word ? renderPart(p.id, p.word, first) : ""),
-    );
+    out.push(p.html ?? (p.word ? renderPart(p.id, p.word, first) : ""));
   }
   return joinParts(out);
 }
@@ -139,12 +116,7 @@ export function cardsText(words: Word[]): string {
 }
 
 export function cardsHtml(words: Word[]): string {
-  return words
-    .map(
-      (w) =>
-        `<div><b>${escapeHtml(w.text)}</b></div>${cardBack(w, { placeholders: false })}`,
-    )
-    .join("<hr>");
+  return words.map((w) => `<div><b>${escapeHtml(w.text)}</b></div>${cardBack(w, { placeholders: false })}`).join("<hr>");
 }
 
 /** Puts HTML and text on the clipboard together (the text alone where rich content is not allowed). */

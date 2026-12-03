@@ -26,7 +26,13 @@ describe("PerCurrency", () => {
   it("lists every currency, the default first, and never sums them", () => {
     const { container } = render(
       <MoneyFormatProvider locale="en" currency="VND">
-        <PerCurrency list={[{ currency: "USD", amount: 100 }, { currency: "VND", amount: 5000 }, { currency: "EUR", amount: 200 }]} />
+        <PerCurrency
+          list={[
+            { currency: "USD", amount: 100 },
+            { currency: "VND", amount: 5000 },
+            { currency: "EUR", amount: 200 },
+          ]}
+        />
       </MoneyFormatProvider>,
     );
     const lines = [...container.querySelectorAll("span > span")].map((s) => s.textContent);
@@ -37,7 +43,11 @@ describe("PerCurrency", () => {
   });
 
   it("shows a zero of the default currency when there is nothing", () => {
-    render(<MoneyFormatProvider locale="en" currency="VND"><PerCurrency list={[]} /></MoneyFormatProvider>);
+    render(
+      <MoneyFormatProvider locale="en" currency="VND">
+        <PerCurrency list={[]} />
+      </MoneyFormatProvider>,
+    );
     expect(screen.getByText(/₫0/)).toBeTruthy();
   });
 });

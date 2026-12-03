@@ -44,16 +44,7 @@ export function UserMfa({ user, onChanged }: { user: User; onChanged: () => void
       ) : null}
       <Can route={ROUTES.putUserMfa}>
         <Actions className="justify-start">
-          <Button
-            variant="outline"
-            busy={a.busy}
-            onClick={() =>
-              void act(
-                () => api.enforceMfa(user.id, !data?.enforced),
-                data?.enforced ? t("users.mfa.notRequired") : t("users.mfa.required"),
-              )
-            }
-          >
+          <Button variant="outline" busy={a.busy} onClick={() => void act(() => api.enforceMfa(user.id, !data?.enforced), data?.enforced ? t("users.mfa.notRequired") : t("users.mfa.required"))}>
             {data?.enforced ? t("users.mfa.stopRequire") : t("users.mfa.require")}
           </Button>
           {data?.enabled ? (

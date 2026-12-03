@@ -1,12 +1,8 @@
 import { AccountMenu, Can, HeaderNotifications, RequireAuth, useAuth } from "@huponx/auth-client";
-import {
-  AppShell, BottomNav, Button, Loading, PageMessage, systemStyleOf, ToastProvider, translateApiError, UiMessagesProvider, useSystemStyle, WorkspaceSwitcher,
-} from "@huponx/ui-kit";
+import { AppShell, BottomNav, Button, Loading, PageMessage, systemStyleOf, ToastProvider, translateApiError, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, NavItem, ShellLabels, ShellLink, SystemStyleReply } from "@huponx/ui-kit";
-import { CreateFamilyDialog, defaultWorkspace, JoinWorkspace, lastWorkspace, useWorkspace, workspaceApi, WorkspaceProvider } from "@huponx/workspace-client";
-import {
-  ArrowLeftRight, Ellipsis, Home, Landmark, LayoutDashboard, ListOrdered, PiggyBank, Plus, PlusCircle, Settings, Tags, Target, TrendingUp, HandCoins, UsersRound,
-} from "lucide-react";
+import { defaultWorkspace, JoinWorkspace, lastWorkspace, useWorkspace, workspaceApi, WorkspacePage, WorkspaceProvider, WorkspaceSidebarSwitch } from "@huponx/workspace-client";
+import { ArrowLeftRight, Ellipsis, Landmark, LayoutDashboard, ListOrdered, PiggyBank, Plus, CirclePlus, Settings, Tags, Target, TrendingUp, HandCoins, UsersRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from "react-router-dom";
@@ -29,7 +25,6 @@ import { Savings } from "./pages/Savings";
 import { SavingsDetail } from "./pages/SavingsDetail";
 import { Transactions } from "./pages/Transactions";
 import { SettingsPage } from "./pages/Settings";
-import { WorkspacePage } from "./pages/WorkspacePage";
 import { useWorkspaceLabels } from "./workspaceLabels";
 
 // NavLink of React Router fits the link of the shell
@@ -47,14 +42,13 @@ function SystemStyle() {
 /** The frame of a workspace: the switcher, the menu, the quick add, the bottom bar on a phone. */
 function Shell() {
   const { t } = useTranslation();
-  const { workspace, canWrite, reload } = useFinanceContext();
-  const ws = useWorkspace();
+  const { workspace, canWrite, reload, userId } = useFinanceContext();
   const { client } = useAuth();
   const wsApi = useMemo(() => workspaceApi(client), [client]);
   const labels = useWorkspaceLabels();
   const { pathname } = useLocation();
   const [quick, setQuick] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const go = useNavigate();
   const base = `/w/${workspace.id}`;
 
   // N opens the quick add from anywhere, unless a field has the focus
@@ -75,7 +69,7 @@ function Shell() {
   const items: NavItem[] = [
     nav("dashboard", t("nav.dashboard"), LayoutDashboard),
     nav("transactions", t("nav.transactions"), ListOrdered, true),
-    ...(canWrite ? [nav("transactions/new", t("nav.add"), PlusCircle), nav("transfer", t("nav.transfer"), ArrowLeftRight)] : []),
+    ...(canWrite ? [nav("transactions/new", t("nav.add"), CirclePlus), nav("transfer", t("nav.transfer"), ArrowLeftRight)] : []),
     nav("accounts", t("nav.accounts"), Landmark),
     nav("debts", t("nav.debts"), HandCoins),
     nav("budgets", t("nav.budgets"), PiggyBank),
@@ -89,11 +83,15 @@ function Shell() {
   const wsName = workspace.kind === "personal" ? t("workspace.personalName") : workspace.name;
   const breadcrumbs: Crumb[] = [{ label: wsName, to: `${base}/dashboard` }, ...(current ? [{ label: current.label }] : [])];
   const shellLabels: ShellLabels = {
-    navigation: t("shell.navigation"), collapse: t("shell.collapse"), expand: t("shell.expand"), openMenu: t("shell.openMenu"), closeMenu: t("shell.closeMenu"),
-    backToTop: t("shell.backToTop"), breadcrumb: t("shell.breadcrumb"), theme: { group: t("shell.theme.group"), light: t("shell.theme.light"), dark: t("shell.theme.dark"), system: t("shell.theme.system") },
+    navigation: t("shell.navigation"),
+    collapse: t("shell.collapse"),
+    expand: t("shell.expand"),
+    openMenu: t("shell.openMenu"),
+    closeMenu: t("shell.closeMenu"),
+    backToTop: t("shell.backToTop"),
+    breadcrumb: t("shell.breadcrumb"),
+    theme: { group: t("shell.theme.group"), light: t("shell.theme.light"), dark: t("shell.theme.dark"), system: t("shell.theme.system") },
   };
-  const switcherLabels = { switch: t("workspace.switch"), personal: t("workspace.personal"), families: t("workspace.families"), create: t("workspace.newFamily") };
-  const switchable = ws.workspaces.map((w) => ({ id: w.id, kind: w.kind, name: w.kind === "personal" ? t("workspace.personalName") : w.name }));
   const headerActions = (
     <div className="flex items-center gap-1">
       {canWrite ? (
@@ -118,14 +116,12 @@ function Shell() {
         labels={shellLabels}
         userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} />}
         notifications={headerActions}
-        sidebarTop={({ collapsed }) => (
-          <WorkspaceSwitcher workspaces={switchable} activeId={workspace.id} onSelect={ws.select} onCreate={() => setCreating(true)} labels={switcherLabels} collapsed={collapsed} />
-        )}
+        sidebarTop={({ collapsed }) => <WorkspaceSidebarSwitch api={wsApi} labels={labels} collapsed={collapsed} />}
         bottomBar={
           <BottomNav
             label={t("shell.navigation")}
             link={link}
-            items={[nav("dashboard", t("nav.dashboard"), Home), nav("transactions", t("nav.transactions"), ListOrdered, true), nav("reports", t("nav.reports"), TrendingUp), nav("more", t("nav.more"), Ellipsis)]}
+            items={[nav("dashboard", t("nav.dashboard"), LayoutDashboard), nav("transactions", t("nav.transactions"), ListOrdered, true), nav("reports", t("nav.reports"), TrendingUp), nav("more", t("nav.more"), Ellipsis)]}
             action={canWrite ? { label: t("form.quickTitle"), icon: Plus, onClick: () => setQuick(true), testId: "bottom-add" } : undefined}
           />
         }
@@ -145,7 +141,7 @@ function Shell() {
           <Route path="savings/:goalId" element={<SavingsDetail />} />
           <Route path="reports" element={<Reports />} />
           <Route path="categories" element={<Categories />} />
-          <Route path="workspace" element={<WorkspacePage />} />
+          <Route path="workspace" element={<WorkspacePage api={wsApi} workspace={workspace} userId={userId} labels={labels} onGone={(personalId) => go(personalId ? `/w/${personalId}/dashboard` : "/")} />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="more" element={<More />} />
           <Route index element={<Navigate to="dashboard" replace />} />
@@ -153,17 +149,6 @@ function Shell() {
         </Routes>
       </AppShell>
       {canWrite ? <QuickAdd open={quick} onOpenChange={setQuick} /> : null}
-      <CreateFamilyDialog
-        api={wsApi}
-        labels={labels}
-        open={creating}
-        onClose={() => setCreating(false)}
-        onCreated={(w) => {
-          setCreating(false);
-          ws.reload();
-          ws.select(w.id);
-        }}
-      />
     </ToastProvider>
   );
 }
@@ -177,7 +162,10 @@ function WorkspaceRoute() {
   if (!active) {
     return (
       <PageMessage>
-        {error ? t("common.somethingWrong") : t("workspace.notFound")} <NavLink to="/" className="underline">{t("workspace.goHome")}</NavLink>
+        {error ? t("common.somethingWrong") : t("workspace.notFound")}{" "}
+        <NavLink to="/" className="underline">
+          {t("workspace.goHome")}
+        </NavLink>
       </PageMessage>
     );
   }

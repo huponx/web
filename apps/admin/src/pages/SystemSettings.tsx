@@ -1,20 +1,4 @@
-import {
-  AutoSaveSwitchRow,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  DEFAULT_UI_PALETTE,
-  UI_PALETTES,
-  UI_STYLES,
-  cn,
-  isUIPalette,
-  useAction,
-  useTheme,
-  useUIStyle,
-} from "@huponx/ui-kit";
+import { AutoSaveSwitchRow, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DEFAULT_UI_PALETTE, UI_PALETTES, UI_STYLES, cn, isUIPalette, useAction, useTheme, useUIStyle } from "@huponx/ui-kit";
 import type { UIPalette, UIStyle } from "@huponx/ui-kit";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,10 +14,7 @@ function StylePreview({ value, palette }: { value: UIStyle; palette: UIPalette }
     <div
       data-style={value}
       data-palette={palette}
-      className={cn(
-        "pointer-events-none flex h-20 w-full flex-col justify-between overflow-hidden rounded-md border bg-(--page-bg) bg-(image:--page-image) p-2 text-foreground",
-        resolved === "dark" && "dark",
-      )}
+      className={cn("pointer-events-none flex h-20 w-full flex-col justify-between overflow-hidden rounded-md border bg-(--page-bg) bg-(image:--page-image) p-2 text-foreground", resolved === "dark" && "dark")}
       aria-hidden="true"
     >
       <div className="ui-glass h-7 rounded-(--radius) border bg-card shadow-(--shadow-card)" />
@@ -103,10 +84,7 @@ function SystemStyle() {
               aria-checked={picked === s}
               data-testid={`ui-style-${s}`}
               onClick={() => setPicked(s)}
-              className={cn(
-                "flex flex-col gap-2 rounded-lg border p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                picked === s && "border-primary ring-2 ring-primary/40",
-              )}
+              className={cn("flex flex-col gap-2 rounded-lg border p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50", picked === s && "border-primary ring-2 ring-primary/40")}
             >
               <StylePreview value={s} palette={palettes[s]} />
               <span className="px-1 text-sm font-medium">{t(`systemSettings.uiStyle.${s}.name`)}</span>

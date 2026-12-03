@@ -2,7 +2,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Chooser } from "./chooser";
 
 describe("Chooser", () => {
-  const options = [{ key: "", label: "Default", render: "D" }, { key: "red", label: "Red", render: "R" }, { key: "blue", label: "Blue", render: "B" }];
+  const options = [
+    { key: "", label: "Default", render: "D" },
+    { key: "red", label: "Red", render: "R" },
+    { key: "blue", label: "Blue", render: "B" },
+  ];
 
   it("shows the chosen tile as checked and reports a choice", () => {
     const onChange = vi.fn();

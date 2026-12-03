@@ -3,3 +3,5 @@
 
 /* Tailwind scans the kit as well (its components are TypeScript source compiled by this app). */
 @source "../../../packages/ui-kit/src";
+/* and the screens of the workspace client: classes used only there (like sm:items-end) would not be generated otherwise */
+@source "../../../packages/workspace-client/src";

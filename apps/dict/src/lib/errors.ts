@@ -61,14 +61,8 @@ export function errorMessage(e: unknown, t: TFunction): string {
     case "CATEGORY_EXISTS":
       return t("errors.categoryExists");
   }
-  if (e instanceof AudioError)
-    return t(
-      e.problem === "tooLarge" ? "errors.audioTooLarge" : "errors.audioFormat",
-    );
-  if (e instanceof ImageError)
-    return t(
-      e.problem === "tooLarge" ? "errors.imageTooLarge" : "errors.imageFormat",
-    );
+  if (e instanceof AudioError) return t(e.problem === "tooLarge" ? "errors.audioTooLarge" : "errors.audioFormat");
+  if (e instanceof ImageError) return t(e.problem === "tooLarge" ? "errors.imageTooLarge" : "errors.imageFormat");
   if (e instanceof ApiError) {
     return translateApiError(e, { t, exists: (k) => i18n.exists(k) }, t("common.somethingWrong")) ?? "";
   }

@@ -27,10 +27,7 @@ export const PROBE_TIMEOUT_MS = 8000;
  * audio, refused), "unknown" nothing was heard in time. A media element is not held back by CORS, so this works for
  * any host; it reads the headers of the file, not all of it.
  */
-export function probeAudio(
-  url: string,
-  timeoutMs = PROBE_TIMEOUT_MS,
-): Promise<boolean | "unknown"> {
+export function probeAudio(url: string, timeoutMs = PROBE_TIMEOUT_MS): Promise<boolean | "unknown"> {
   if (typeof Audio === "undefined") return Promise.resolve("unknown");
   return new Promise((resolve) => {
     const a = new Audio();

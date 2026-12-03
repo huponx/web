@@ -3,6 +3,8 @@ import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState }
 import type { ComponentProps, ElementRef } from "react";
 import { cn } from "../../lib/cn";
 
+type Box = { left: number; width: number; top?: number; height?: number };
+
 export function Tabs({ className, ...props }: ComponentProps<typeof TabsPrimitive.Root>) {
   return <TabsPrimitive.Root className={cn("flex flex-col gap-4", className)} {...props} />;
 }
@@ -11,21 +13,22 @@ export function Tabs({ className, ...props }: ComponentProps<typeof TabsPrimitiv
  * The row of tabs. The highlight of the active tab is one element that slides to the tab that became
  * active (measured from the trigger, so tabs of any width work).
  */
-export const TabsList = forwardRef<ElementRef<typeof TabsPrimitive.List>, ComponentProps<typeof TabsPrimitive.List>>(function TabsList(
-  { className, children, ...props },
-  ref,
-) {
+export const TabsList = forwardRef<ElementRef<typeof TabsPrimitive.List>, ComponentProps<typeof TabsPrimitive.List>>(function TabsList({ className, children, ...props }, ref) {
   const list = useRef<HTMLDivElement | null>(null);
-  const [box, setBox] = useState<{ left: number; width: number } | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  // tabs on several rows: a pill (fully rounded) as tall as two rows cuts the corners of the highlight, so the corners are softer
+  const wrapped = box?.top !== undefined;
 
   // what is drawn now: `measure` runs after every render, and a state update of an unchanged value (even through an updater
   // function) can still schedule one more render, so it would never settle; only a different measure sets the state
-  const drawn = useRef<{ left: number; width: number } | null>(null);
+  const drawn = useRef<Box | null>(null);
   const measure = useCallback(() => {
     const active = list.current?.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
-    const next = !active || active.offsetWidth === 0 ? null : { left: active.offsetLeft, width: active.offsetWidth };
+    // tabs that wrap onto several rows (a phone) get a highlight of the size of the tab, not of the whole list
+    const rows = new Set(Array.from(list.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [], (t) => t.offsetTop));
+    const next: Box | null = !active || active.offsetWidth === 0 ? null : { left: active.offsetLeft, width: active.offsetWidth, ...(rows.size > 1 ? { top: active.offsetTop, height: active.offsetHeight } : {}) };
     const was = drawn.current;
-    if (was === next || (was && next && was.left === next.left && was.width === next.width)) return;
+    if (was === next || (was && next && was.left === next.left && was.width === next.width && was.top === next.top && was.height === next.height)) return;
     drawn.current = next;
     setBox(next);
   }, []);
@@ -52,15 +55,22 @@ export const TabsList = forwardRef<ElementRef<typeof TabsPrimitive.List>, Compon
         if (typeof ref === "function") ref(node);
         else if (ref) ref.current = node;
       }}
-      className={cn("relative inline-flex w-fit items-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground glass:rounded-full mono:gap-4 mono:rounded-none mono:border-b mono:bg-transparent mono:p-0", className)}
+      className={cn("relative inline-flex w-fit items-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground glass:rounded-full mono:gap-4 mono:rounded-none mono:border-b mono:bg-transparent mono:p-0", wrapped && "glass:rounded-2xl", className)}
       {...props}
     >
       {box ? (
         <span
           aria-hidden="true"
           data-testid="tabs-indicator"
-          style={{ width: box.width, transform: `translateX(${box.left}px)` }}
-          className="absolute top-1 bottom-1 left-0 rounded-md bg-background shadow-xs glass:rounded-full glass:bg-card mono:top-auto mono:bottom-0 mono:h-0.5 mono:rounded-none mono:bg-foreground mono:shadow-none transition-[transform,width] duration-300 ease-out motion-reduce:transition-none"
+          style={{
+            width: box.width,
+            transform: `translate(${box.left}px, ${box.top ?? 0}px)`,
+            ...(box.top === undefined ? {} : { top: 0, bottom: "auto", height: box.height }),
+          }}
+          className={cn(
+            "absolute top-1 bottom-1 left-0 rounded-md bg-background shadow-xs glass:rounded-full glass:bg-card mono:top-auto mono:bottom-0 mono:h-0.5 mono:rounded-none mono:bg-foreground mono:shadow-none transition-[transform,width,height] duration-300 ease-out motion-reduce:transition-none",
+            wrapped && "glass:rounded-xl",
+          )}
         />
       ) : null}
       {children}

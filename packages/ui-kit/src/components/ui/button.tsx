@@ -41,10 +41,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, Va
 }
 
 /** forwardRef: a Button is often the trigger of a tooltip or a menu (`asChild`), which needs the element. */
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant, size, asChild = false, busy, disabled, type = "button", title, children, ...props },
-  ref,
-) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ className, variant, size, asChild = false, busy, disabled, type = "button", title, children, ...props }, ref) {
   // the spinner is delayed and kept a minimum time (no flicker on a fast call); the label stays in place, only hidden,
   // so the button never changes size
   const spinner = useBusySpinner(busy);
@@ -58,17 +55,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // a title shows as the tooltip of the kit, not the one of the browser
   return (
     <Tip label={title} wrap={Boolean(disabled || busy)}>
-    <button
-      {...props}
-      ref={ref}
-      type={type}
-      className={cn(buttonVariants({ variant, size, className }))}
-      disabled={disabled || busy}
-      aria-busy={busy || undefined}
-    >
-      {spinner ? <Loader2 className="absolute animate-spin" aria-hidden="true" /> : null}
-      <span className={cn("inline-flex items-center justify-center gap-[inherit]", spinner && "invisible")}>{children}</span>
-    </button>
+      <button {...props} ref={ref} type={type} className={cn(buttonVariants({ variant, size, className }))} disabled={disabled || busy} aria-busy={busy || undefined}>
+        {spinner ? <Loader2 className="absolute animate-spin" aria-hidden="true" /> : null}
+        <span className={cn("inline-flex items-center justify-center gap-[inherit]", spinner && "invisible")}>{children}</span>
+      </button>
     </Tip>
   );
 });

@@ -1,0 +1,12 @@
+**/dist/**
+**/node_modules/**
+**/coverage/**
+**/playwright-report/**
+**/test-results/**
+pnpm-lock.yaml
+.memsearch/
+charts/
+build/
+*.md
+*.yaml
+*.yml

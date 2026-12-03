@@ -37,47 +37,25 @@ export function ExportJobPanel({
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-medium">
             {t(`saved.job.${job.status}`, { name: job.deckName ?? "" })}
-            {groups.length > 1 ? (
-              <span className="ml-2 text-xs font-normal text-muted-foreground">
-                {groupLabel(t, job.group)}
-              </span>
-            ) : null}
+            {groups.length > 1 ? <span className="ml-2 text-xs font-normal text-muted-foreground">{groupLabel(t, job.group)}</span> : null}
           </p>
           {active ? (
             <Button variant="outline" size="sm" onClick={onCancel}>
               {t("common.cancel")}
             </Button>
           ) : (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("common.close")}
-              onClick={onDismiss}
-            >
+            <Button variant="ghost" size="icon" aria-label={t("common.close")} onClick={onDismiss}>
               <X />
             </Button>
           )}
         </div>
         {active ? (
           <>
-            <Progress
-              value={built}
-              max={Math.max(total, 1)}
-              tone="primary"
-              className="h-1.5"
-            />
-            <p className="text-sm text-muted-foreground">
-              {job.status === "queued" || total === 0
-                ? t("saved.job.preparing")
-                : t("saved.job.progress", { built, total })}
-            </p>
+            <Progress value={built} max={Math.max(total, 1)} tone="primary" className="h-1.5" />
+            <p className="text-sm text-muted-foreground">{job.status === "queued" || total === 0 ? t("saved.job.preparing") : t("saved.job.progress", { built, total })}</p>
           </>
         ) : null}
-        <Collapse>{job.status === "failed" ? (
-          <Alert variant="destructive">
-            {t("saved.job.failedWhy", { error: job.error ?? "" })}
-          </Alert>
-        ) : null}</Collapse>
+        <Collapse>{job.status === "failed" ? <Alert variant="destructive">{t("saved.job.failedWhy", { error: job.error ?? "" })}</Alert> : null}</Collapse>
         {parts.length > 0 ? (
           <ul className="space-y-1">
             {parts.map((p) => (
@@ -90,33 +68,12 @@ export function ExportJobPanel({
                     })}
                   </span>
                   <div className="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="icon-sm"
-                      className={tone.copy}
-                      aria-label={t("saved.job.copyLink")}
-                      title={t("saved.job.copyLink")}
-                      disabled={busyPart === p.n}
-                      onClick={() => onCopyLink(p.n)}
-                    >
-                      {copied === p.n ? (
-                        <Check aria-hidden="true" className={iconTone.ok} />
-                      ) : (
-                        <Link2 aria-hidden="true" />
-                      )}
+                    <Button variant="outline" size="icon-sm" className={tone.copy} aria-label={t("saved.job.copyLink")} title={t("saved.job.copyLink")} disabled={busyPart === p.n} onClick={() => onCopyLink(p.n)}>
+                      {copied === p.n ? <Check aria-hidden="true" className={iconTone.ok} /> : <Link2 aria-hidden="true" />}
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="max-sm:size-8 max-sm:px-0"
-                      title={t("saved.job.download")}
-                      disabled={busyPart === p.n}
-                      onClick={() => onDownload(p.n)}
-                    >
+                    <Button variant="outline" size="sm" className="max-sm:size-8 max-sm:px-0" title={t("saved.job.download")} disabled={busyPart === p.n} onClick={() => onDownload(p.n)}>
                       <Download aria-hidden="true" />
-                      <span className="max-sm:sr-only">
-                        {t("saved.job.download")}
-                      </span>
+                      <span className="max-sm:sr-only">{t("saved.job.download")}</span>
                     </Button>
                   </div>
                 </div>

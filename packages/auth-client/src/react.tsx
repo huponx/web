@@ -2,11 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import type { AuthClient, Me } from "./client";
 
-export type AuthState =
-  | { status: "loading" }
-  | { status: "authenticated"; user: Me }
-  | { status: "unauthenticated" }
-  | { status: "error"; error: Error };
+export type AuthState = { status: "loading" } | { status: "authenticated"; user: Me } | { status: "unauthenticated" } | { status: "error"; error: Error };
 
 export interface Auth {
   client: AuthClient;
@@ -110,9 +106,7 @@ export function RequireAuth({ children, loading = null, signingOut, error }: Req
 
   if (status === "authenticated") return <>{children}</>;
   if (status === "error" || looped) {
-    const message = looped
-      ? "The session cookie was not kept after sign in. Check that the browser accepts cookies from the API address."
-      : (auth.error?.message ?? "The service is unavailable.");
+    const message = looped ? "The session cookie was not kept after sign in. Check that the browser accepts cookies from the API address." : (auth.error?.message ?? "The service is unavailable.");
     return <>{error ? error({ message, retry: auth.reload }) : message}</>;
   }
   return <>{signingOut !== undefined && client.signedOut() ? signingOut : loading}</>;

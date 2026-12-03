@@ -3,11 +3,7 @@ import vi from "./vi.json";
 import i18n, { languages } from "./index";
 
 function flat(obj: Record<string, unknown>, prefix = ""): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(obj).flatMap(([k, v]) =>
-      typeof v === "object" && v !== null ? Object.entries(flat(v as Record<string, unknown>, `${prefix}${k}.`)) : [[`${prefix}${k}`, String(v)]],
-    ),
-  );
+  return Object.fromEntries(Object.entries(obj).flatMap(([k, v]) => (typeof v === "object" && v !== null ? Object.entries(flat(v as Record<string, unknown>, `${prefix}${k}.`)) : [[`${prefix}${k}`, String(v)]])));
 }
 
 /** Placeholders like {{count}} of a text. */

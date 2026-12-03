@@ -1,12 +1,5 @@
 import { AutoAlert, Badge, Button, Card, CardContent, CardHeader, CardTitle, iconTone, tone } from "@huponx/ui-kit";
-import {
-  Bookmark,
-  BookmarkCheck,
-  Check,
-  Copy,
-  Pencil,
-  Undo2,
-} from "lucide-react";
+import { Bookmark, BookmarkCheck, Check, Copy, Pencil, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,23 +44,7 @@ export interface WordCardProps {
 }
 
 /** One entry: headword, pronunciations, parts of speech, numbered meanings with examples. */
-export function WordCard({
-  word,
-  canSave,
-  saving,
-  alreadySaved,
-  notice,
-  onSave,
-  onCopy,
-  copied,
-  override,
-  onApply,
-  onRevert,
-  initial,
-  onEditing,
-  manual = false,
-  categorySlot,
-}: WordCardProps) {
+export function WordCard({ word, canSave, saving, alreadySaved, notice, onSave, onCopy, copied, override, onApply, onRevert, initial, onEditing, manual = false, categorySlot }: WordCardProps) {
   const { t } = useTranslation();
   // the editor takes the place of the entry inside the card; Save waits until the edit is applied or dropped
   const [editing, setEditingState] = useState(manual && !override);
@@ -103,46 +80,17 @@ export function WordCard({
         <div className="flex gap-1">
           {canSave && !editing ? categorySlot : null}
           {canSave && !editing ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              className={tone.edit}
-              aria-label={t("lookup.edit")}
-              title={t("lookup.edit")}
-              onClick={() => setEditing(true)}
-              {...preloadOn}
-            >
+            <Button type="button" variant="outline" size="icon-sm" className={tone.edit} aria-label={t("lookup.edit")} title={t("lookup.edit")} onClick={() => setEditing(true)} {...preloadOn}>
               <Pencil aria-hidden="true" />
             </Button>
           ) : null}
           {override && !editing ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              className={tone.revert}
-              aria-label={t("lookup.revert")}
-              title={t("lookup.revert")}
-              onClick={() => onRevert(word)}
-            >
+            <Button type="button" variant="outline" size="icon-sm" className={tone.revert} aria-label={t("lookup.revert")} title={t("lookup.revert")} onClick={() => onRevert(word)}>
               <Undo2 aria-hidden="true" />
             </Button>
           ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className={tone.copy}
-            aria-label={t("lookup.copyResult")}
-            title={t("lookup.copyResult")}
-            onClick={() => onCopy(word)}
-          >
-            {copied ? (
-              <Check aria-hidden="true" className={iconTone.ok} />
-            ) : (
-              <Copy aria-hidden="true" />
-            )}
+          <Button type="button" variant="outline" size="icon-sm" className={tone.copy} aria-label={t("lookup.copyResult")} title={t("lookup.copyResult")} onClick={() => onCopy(word)}>
+            {copied ? <Check aria-hidden="true" className={iconTone.ok} /> : <Copy aria-hidden="true" />}
           </Button>
           {canSave ? (
             <Button
@@ -151,26 +99,17 @@ export function WordCard({
               variant={alreadySaved ? "destructive" : "default"}
               busy={saving}
               disabled={editing}
-              aria-label={
-                alreadySaved ? t("lookup.saveOverride") : t("lookup.save")
-              }
+              aria-label={alreadySaved ? t("lookup.saveOverride") : t("lookup.save")}
               title={alreadySaved ? t("lookup.saveOverride") : t("lookup.save")}
               onClick={() => onSave(word)}
             >
-              {alreadySaved ? (
-                <BookmarkCheck aria-hidden="true" />
-              ) : (
-                <Bookmark aria-hidden="true" />
-              )}
+              {alreadySaved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
             </Button>
           ) : null}
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        <AutoAlert
-          variant={notice?.kind === "success" ? "success" : "destructive"}
-          watch={notice}
-        >
+        <AutoAlert variant={notice?.kind === "success" ? "success" : "destructive"} watch={notice}>
           {notice ? errorMessage(notice.text, t) : null}
         </AutoAlert>
         {editing ? (
@@ -190,8 +129,7 @@ export function WordCard({
           />
         ) : override ? (
           <>
-            {(override.audioUk && !hasAudioSlot(override.content, "uk")) ||
-            (override.audioUs && !hasAudioSlot(override.content, "us")) ? (
+            {(override.audioUk && !hasAudioSlot(override.content, "uk")) || (override.audioUs && !hasAudioSlot(override.content, "us")) ? (
               <div className="flex flex-wrap items-center gap-x-4 text-muted-foreground">
                 {override.audioUk && !hasAudioSlot(override.content, "uk") ? (
                   <span className="inline-flex items-center">
@@ -207,11 +145,7 @@ export function WordCard({
                 ) : null}
               </div>
             ) : null}
-            <CardBody
-              content={override.content}
-              audioUk={override.audioUk}
-              audioUs={override.audioUs}
-            />
+            <CardBody content={override.content} audioUk={override.audioUk} audioUs={override.audioUs} />
           </>
         ) : (
           <>
@@ -231,9 +165,7 @@ export function WordCard({
                 ) : null}
               </div>
             ) : null}
-            {word.partOfSpeech.length > 0 ? (
-              <p className="italic">{word.partOfSpeech.join(", ")}</p>
-            ) : null}
+            {word.partOfSpeech.length > 0 ? <p className="italic">{word.partOfSpeech.join(", ")}</p> : null}
             {word.meanings.length === 0 ? (
               <p className="text-muted-foreground">{t("lookup.noMeanings")}</p>
             ) : (

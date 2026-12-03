@@ -26,9 +26,7 @@ describe("useExportJob", () => {
       .mockResolvedValueOnce(job("running", 2)) // "latest" on load
       .mockResolvedValueOnce(job("running", 6))
       .mockResolvedValueOnce(job("done", 10));
-    const { result } = renderHook(() =>
-      useExportJob({ getExport, cancelExport: vi.fn() }, true),
-    );
+    const { result } = renderHook(() => useExportJob({ getExport, cancelExport: vi.fn() }, true));
     await act(async () => {});
     expect(result.current.job?.built).toBe(2);
     await act(() => vi.advanceTimersByTimeAsync(EXPORT_POLL_MS));
@@ -66,16 +64,12 @@ describe("useExportJob", () => {
   it("does nothing when it is not enabled, and cancel takes the answer", async () => {
     const getExport = vi.fn();
     const cancelExport = vi.fn().mockResolvedValue(job("cancelled", 4));
-    const off = renderHook(() =>
-      useExportJob({ getExport, cancelExport }, false),
-    );
+    const off = renderHook(() => useExportJob({ getExport, cancelExport }, false));
     await act(async () => {});
     expect(getExport).not.toHaveBeenCalled();
     expect(off.result.current.job).toBeUndefined();
 
-    const { result } = renderHook(() =>
-      useExportJob({ getExport, cancelExport }, false),
-    );
+    const { result } = renderHook(() => useExportJob({ getExport, cancelExport }, false));
     act(() => result.current.set(job("running", 1)));
     await act(() => result.current.cancel());
     expect(cancelExport).toHaveBeenCalledWith("j1");

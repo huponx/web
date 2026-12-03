@@ -165,6 +165,6 @@ describe("bellLabels", () => {
     const labels = bellLabels(t);
     expect(labels.title).toBe("notifications.title");
     expect(labels.unread(3)).toBe("notifications.unread:3");
-    expect(Object.values({ ...labels, unread: "" }).every((v) => typeof v === "string" && v.startsWith("notifications.") || v === "")).toBe(true);
+    expect(Object.values({ ...labels, unread: "" }).every((v) => (typeof v === "string" && v.startsWith("notifications.")) || v === "")).toBe(true);
   });
 });

@@ -51,7 +51,10 @@ const credential = { id: "cred", rawId: new ArrayBuffer(1), type: "public-key", 
 function browser(o: { get?: unknown; create?: unknown; conditional?: boolean } = {}) {
   const get = o.get ?? vi.fn().mockResolvedValue(credential);
   const create = o.create ?? vi.fn().mockResolvedValue(credential);
-  vi.stubGlobal("PublicKeyCredential", Object.assign(function () {}, { isConditionalMediationAvailable: () => Promise.resolve(o.conditional === true) }));
+  vi.stubGlobal(
+    "PublicKeyCredential",
+    Object.assign(function () {}, { isConditionalMediationAvailable: () => Promise.resolve(o.conditional === true) }),
+  );
   Object.defineProperty(navigator, "credentials", { value: { get, create }, configurable: true });
   return { get: get as ReturnType<typeof vi.fn>, create: create as ReturnType<typeof vi.fn> };
 }

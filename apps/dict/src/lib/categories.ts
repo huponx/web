@@ -56,19 +56,9 @@ function write(name: string, value: string): void {
  * The category filter of a page ("" = all, UNCATEGORIZED, or a category id), remembered per page. A remembered
  * category that is gone counts as "all" once the categories are loaded.
  */
-export function usePersistedCategory(
-  name: "saved" | "export" | "review",
-  categories: Category[],
-  loaded: boolean,
-) {
+export function usePersistedCategory(name: "saved" | "export" | "review", categories: Category[], loaded: boolean) {
   const [stored, setStored] = useState(() => read(name));
-  const value =
-    stored === "" ||
-    stored === UNCATEGORIZED ||
-    !loaded ||
-    categories.some((c) => c.id === stored)
-      ? stored
-      : "";
+  const value = stored === "" || stored === UNCATEGORIZED || !loaded || categories.some((c) => c.id === stored) ? stored : "";
   const set = useCallback(
     (v: string) => {
       setStored(v);
@@ -82,12 +72,8 @@ export function usePersistedCategory(
 /** The categories the user picked last on the lookup page (ids, only the ones that still exist are used). */
 export function readLookupCategories(): string[] {
   try {
-    const v: unknown = JSON.parse(
-      window.localStorage.getItem(KEY + "lookup") ?? "[]",
-    );
-    return Array.isArray(v)
-      ? v.filter((x): x is string => typeof x === "string")
-      : [];
+    const v: unknown = JSON.parse(window.localStorage.getItem(KEY + "lookup") ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
   } catch {
     return [];
   }

@@ -1,5 +1,6 @@
 {
   "common": {
+    "more": "Thêm",
     "autoSaving": "Đang lưu…",
     "autoSaved": "Đã lưu",
     "loading": "Đang tải...",
@@ -79,7 +80,7 @@
     "workspace": "Workspace",
     "settings": "Cài đặt",
     "more": "Thêm",
-    "savings": "Tiết kiệm"
+    "savings": "Mục tiêu"
   },
   "form": {
     "kind": "Loại",
@@ -167,6 +168,8 @@
     "underfunded": "{{count}} mục tiêu đang thiếu tiền"
   },
   "transactions": {
+    "source": "Nguồn",
+    "sourceBill": "Hóa đơn",
     "type": "Loại",
     "member": "Thành viên",
     "search": "Tìm trong ghi chú",
@@ -418,7 +421,13 @@
       "fuchsia": "Hồng tím",
       "pink": "Hồng",
       "rose": "Hồng đậm"
-    }
+    },
+    "system": "Hệ thống",
+    "systemNote": "\"{{name}}\" là danh mục hệ thống dùng chung cho mọi workspace: chỉ quản trị viên đổi được tên, biểu tượng và màu. Bạn có thể đặt tên riêng theo từng ngôn ngữ hoặc ẩn nó đi.",
+    "hide": "Ẩn",
+    "hideConfirm": "Ẩn danh mục hệ thống này trong workspace này? Giao dịch cũ vẫn giữ danh mục; nó biến khỏi danh sách chọn và ngân sách của nó kết thúc từ tháng này. Workspace khác không bị ảnh hưởng.",
+    "hiddenBadge": "Đã ẩn",
+    "show": "Hiện"
   },
   "reports": {
     "range": "Khoảng thời gian",
@@ -614,6 +623,7 @@
       "max_workspaces_reached": "Bạn đã ở trong quá nhiều workspace gia đình.",
       "max_members_reached": "Gia đình đã đầy, hoặc hôm nay đã tạo quá nhiều lời mời.",
       "owner_must_transfer": "Hãy chuyển quyền chủ nhóm trước khi rời.",
+      "bills_must_transfer": "Bạn còn hóa đơn hoặc hóa đơn định kỳ chung chưa xử lý. Hãy chuyển cho thành viên khác (hoặc hủy) trước khi rời.",
       "already_member": "Email này đã là thành viên.",
       "already_invited": "Email này đã có lời mời đang chờ.",
       "invite_unavailable": "Lời mời này không dùng được cho tài khoản của bạn.",
@@ -715,7 +725,11 @@
     "saveTimezone": "Lưu múi giờ",
     "saveNotifications": "Lưu thông báo",
     "installments": "Trả góp",
-    "installmentsHint": "Khi một kỳ trả góp sắp đến hạn, đến hạn hôm nay hoặc quá hạn."
+    "installmentsHint": "Khi một kỳ trả góp sắp đến hạn, đến hạn hôm nay hoặc quá hạn.",
+    "country": "Quốc gia",
+    "countryHint": "Ngày nghỉ của quốc gia quyết định ngày nào là ngày làm việc, ví dụ khi kỳ trả góp được dời sang ngày làm việc kế tiếp.",
+    "saveCountry": "Lưu quốc gia",
+    "countrySaved": "Đã lưu quốc gia."
   },
   "savings": {
     "title": "Mục tiêu tiết kiệm",
@@ -785,7 +799,8 @@
     "status": {
       "active": "Đang chạy",
       "completed": "Đã đạt",
-      "archived": "Đã lưu trữ"
+      "archived": "Đã lưu trữ",
+      "used": "Đã dùng"
     },
     "analytics": {
       "allocated": "Đã dành",
@@ -805,7 +820,39 @@
       "recent": "Hoạt động gần đây",
       "noData": "Chưa có gì."
     },
-    "all": "Tất cả"
+    "all": "Tất cả",
+    "relatedGoal": "Mục tiêu tiết kiệm liên quan",
+    "relatedGoalNone": "Không",
+    "heldHere": "đang giữ {{amount}}",
+    "useAmount": "Lấy từ mục tiêu",
+    "useHint": "Ghi nhận khoản này dùng tiền của mục tiêu. Không ghi thêm gì vào sổ.",
+    "afterUse": "Sau khi lưu",
+    "afterKeep": "Mục tiêu tiếp tục",
+    "afterUsed": "Mục tiêu đã dùng xong",
+    "afterUsedRelease": "Đã dùng xong, trả lại phần còn lại ({{amount}})",
+    "afterUsedKeep": "Đã dùng xong, giữ phần còn lại ({{amount}})",
+    "use": "Đã dùng",
+    "debtPaid": "Trả nợ",
+    "unuse": "Hoàn lại",
+    "unused": "Chưa dùng",
+    "markUsed": "Đánh dấu đã dùng",
+    "reopen": "Mở lại",
+    "markUsedTitle": "Đánh dấu mục tiêu đã dùng",
+    "markUsedHint": "Xác nhận tiền của mục tiêu này đã làm xong việc (đã chi, chuyển đi hoặc trả nợ). Lịch sử vẫn giữ nguyên.",
+    "releaseRest": "Trả lại phần còn lại ({{amount}})",
+    "keepRest": "Giữ phần còn lại trong mục tiêu ({{amount}})",
+    "usedCount": "Đã dùng ({{count}})",
+    "linkPayment": "Gắn khoản chi hoặc chuyển khoản",
+    "linkTitle": "Gắn khoản chi hoặc chuyển khoản",
+    "linkHint": "Cho một khoản chi hoặc chuyển khoản đã có dùng tiền của mục tiêu này. Không ghi thêm gì vào sổ.",
+    "linkNone": "Tháng này chưa có khoản chi hay chuyển khoản nào trên tài khoản của mục tiêu.",
+    "linkChoose": "Khoản chi hoặc chuyển khoản",
+    "linkAmount": "Lấy từ mục tiêu",
+    "linkedGoal": "Mục tiêu: {{name}} · {{amount}}",
+    "linkedGoalPrivate": "Một mục tiêu tiết kiệm · {{amount}}",
+    "usedNote": "Mục tiêu đã dùng xong. Mở lại để tiếp tục dành tiền.",
+    "showEmptyUsed": "Hiện {{count}} mục tiêu không còn tiền",
+    "hideEmptyUsed": "Ẩn các mục tiêu không còn tiền"
   },
   "privacy": {
     "show": "Hiện số tiền",
@@ -965,6 +1012,14 @@
     "waive": "Miễn",
     "waiveConfirm": "Miễn kỳ này? Kỳ này không còn phải trả.",
     "undoPayment": "Hoàn tác khoản trả {{amount}}",
-    "undoPaymentConfirm": "Hoàn tác khoản trả này? Kỳ sẽ mở lại."
+    "undoPaymentConfirm": "Hoàn tác khoản trả này? Kỳ sẽ mở lại.",
+    "nextBusinessDay": "Dời sang ngày làm việc kế tiếp",
+    "nextBusinessDayHint": "Một số ngân hàng dời hạn rơi vào cuối tuần hoặc ngày lễ sang ngày làm việc kế tiếp. Ngày được dời khi lưu kế hoạch, theo lịch của quốc gia chọn trong Cài đặt.",
+    "nextBusinessDayEditHint": "Ngày rơi vào cuối tuần hoặc ngày lễ sẽ dời sang ngày làm việc kế tiếp. Các kỳ chưa trả được tính lại; kỳ đã trả giữ nguyên ngày.",
+    "nextBusinessDayOnConfirm": "Dời các hạn rơi vào cuối tuần hoặc ngày lễ sang ngày làm việc kế tiếp? Các kỳ chưa trả sẽ được tính lại.",
+    "nextBusinessDayOffConfirm": "Quay về ngày đến hạn gốc? Các kỳ chưa trả sẽ được tính lại.",
+    "calendarIncomplete": "Lịch nghỉ lễ của quốc gia này chưa đầy đủ cho các năm này: mới chỉ dời theo cuối tuần. Quản trị viên có thể bổ sung ngày lễ.",
+    "on": "Bật",
+    "off": "Tắt"
   }
 }

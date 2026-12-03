@@ -2,8 +2,7 @@
 export const MAX_AUDIO_BYTES = 400 * 1024;
 
 /** Extensions and types of the files the service takes (it checks the bytes, not these). */
-export const AUDIO_ACCEPT =
-  ".mp3,.ogg,.wav,.m4a,audio/mpeg,audio/ogg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a";
+export const AUDIO_ACCEPT = ".mp3,.ogg,.wav,.m4a,audio/mpeg,audio/ogg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a";
 
 const EXTENSION = /\.(mp3|ogg|oga|wav|m4a)$/i;
 const TYPE = /^audio\/(mpeg|mp3|ogg|wav|x-wav|wave|mp4|x-m4a|m4a)$/i;
@@ -17,8 +16,7 @@ export class AudioError extends Error {
 }
 
 /** An uploaded file is kept in the card as `dictaud:<uuid>` (the id UploadAudio returned). */
-export const AUDIO_REF =
-  /^dictaud:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export const AUDIO_REF = /^dictaud:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export function isAudioRef(value: string): boolean {
   return AUDIO_REF.test(value);
@@ -42,11 +40,8 @@ function toBase64(blob: Blob): Promise<string> {
 }
 
 /** Checks the kind (by type or extension) and the size of the file and reads it: {contentType, data (base64)}. */
-export async function readAudio(
-  file: File,
-): Promise<{ contentType: string; data: string }> {
-  if (!TYPE.test(file.type) && !EXTENSION.test(file.name))
-    throw new AudioError("format");
+export async function readAudio(file: File): Promise<{ contentType: string; data: string }> {
+  if (!TYPE.test(file.type) && !EXTENSION.test(file.name)) throw new AudioError("format");
   if (file.size > MAX_AUDIO_BYTES) throw new AudioError("tooLarge");
   return { contentType: file.type, data: await toBase64(file) };
 }

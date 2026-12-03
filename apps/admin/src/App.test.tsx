@@ -31,13 +31,7 @@ const EN_GROUPS = [
   },
 ];
 
-function renderApp(
-  perms: string[],
-  route = "/",
-  answer: (c: Call) => unknown = () => ({}),
-  profile: Partial<Me> = {},
-  groups: unknown[] = EN_GROUPS,
-) {
+function renderApp(perms: string[], route = "/", answer: (c: Call) => unknown = () => ({}), profile: Partial<Me> = {}, groups: unknown[] = EN_GROUPS) {
   const calls: Call[] = [];
   const me: Me = {
     sub: "ann",
@@ -54,8 +48,7 @@ function renderApp(
     apiBase: "https://api.example.com",
     fetch: async (url, init) => {
       const u = String(url);
-      if (u.endsWith("/auth/me"))
-        return new Response(JSON.stringify(me), { status: 200 });
+      if (u.endsWith("/auth/me")) return new Response(JSON.stringify(me), { status: 200 });
       // the system style is read at start-up by every user; it is not a call the tests count
       if (u.endsWith("/api/ui-style") && (init?.method ?? "GET") === "GET")
         return new Response(
@@ -66,8 +59,7 @@ function renderApp(
           { status: 200 },
         );
       // the registry of the dictionaries is read by the dictionary page; it is not a call the tests count
-      if (u.endsWith("/api/dictionary/dictionaries"))
-        return new Response(JSON.stringify({ groups }), { status: 200 });
+      if (u.endsWith("/api/dictionary/dictionaries")) return new Response(JSON.stringify({ groups }), { status: 200 });
       const call = {
         method: init?.method ?? "GET",
         url: u,
@@ -108,55 +100,36 @@ describe("user menu", () => {
       PORTAL_URL: "https://example.com",
     };
     renderApp([]);
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: "User menu" }));
-    expect(
-      await screen.findByRole("menuitem", { name: "Back to the portal" }),
-    ).toHaveAttribute("href", "https://example.com/");
+    await userEvent.setup().click(await screen.findByRole("button", { name: "User menu" }));
+    expect(await screen.findByRole("menuitem", { name: "Back to the portal" })).toHaveAttribute("href", "https://example.com/");
   });
 
   it("has no such item without PORTAL_URL", async () => {
     renderApp([]);
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: "User menu" }));
+    await userEvent.setup().click(await screen.findByRole("button", { name: "User menu" }));
     await screen.findByRole("menuitem", { name: "Sign out" });
-    expect(
-      screen.queryByRole("menuitem", { name: "Back to the portal" }),
-    ).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Back to the portal" })).toBeNull();
   });
 });
 
 describe("admin menu", () => {
   it("shows only the pages the user may use", async () => {
     renderApp(["identity:role:read", "identity:mfa:read"]);
-    expect(
-      await screen.findByRole("link", { name: "Roles & Permissions" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Roles & Permissions" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Users" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Clients" })).toBeNull();
-    expect(
-      screen.queryByRole("link", { name: "Exchange policies" }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "Exchange policies" })).toBeNull();
   });
 
   it("refuses a page typed in the address bar without its permission", async () => {
     const calls = renderApp([], "/clients");
-    expect(
-      await screen.findByText("You are not allowed to see this page."),
-    ).toBeTruthy();
+    expect(await screen.findByText("You are not allowed to see this page.")).toBeTruthy();
     expect(calls.filter((c) => !c.url.endsWith("/api/me"))).toHaveLength(0); // the header reads only the own profile
   });
 
   it("shows everything with identity:*", async () => {
     renderApp(["identity:*"]);
-    for (const n of [
-      "Users",
-      "Roles & Permissions",
-      "Clients",
-      "Exchange policies",
-    ]) {
+    for (const n of ["Users", "Roles & Permissions", "Clients", "Exchange policies"]) {
       expect(await screen.findByRole("link", { name: n })).toBeTruthy();
     }
   });
@@ -174,10 +147,7 @@ describe("shell", () => {
     renderApp(["identity:role:read"], "/roles", () => ({ roles: [] }));
     const crumb = await screen.findByRole("navigation", { name: "Breadcrumb" });
     expect(within(crumb).getByRole("link", { name: "Home" })).toBeTruthy();
-    expect(within(crumb).getByText("Roles & Permissions")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(within(crumb).getByText("Roles & Permissions")).toHaveAttribute("aria-current", "page");
   });
 
   it("redirects /session to Settings", async () => {
@@ -186,9 +156,7 @@ describe("shell", () => {
       amr: ["pwd"],
       expires_at: "2030-01-01T00:00:00Z",
     }));
-    expect(
-      await screen.findByRole("heading", { name: "Settings" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
   });
 
   it("collapses the sidebar to icons and remembers it", async () => {
@@ -200,9 +168,7 @@ describe("shell", () => {
     expect(sidebar).toHaveAttribute("data-collapsed", "true");
     expect(window.localStorage.getItem("sidebar-collapsed")).toBe("1");
     // collapsed: icons only, the name stays as the accessible name
-    expect(
-      within(sidebar).getByRole("link", { name: "Settings" }),
-    ).toBeTruthy();
+    expect(within(sidebar).getByRole("link", { name: "Settings" })).toBeTruthy();
   });
 
   it("switches the theme and remembers it", async () => {
@@ -224,25 +190,12 @@ describe("shell", () => {
   it("takes the theme of the account, and saves a change of the switch to the account", async () => {
     const user = userEvent.setup();
     window.localStorage.removeItem("theme");
-    const calls = renderApp([], "/", (c) =>
-      c.method === "GET" && c.url.endsWith("/api/me")
-        ? { user: { name: "Ann", theme: "light" } }
-        : { user: {} },
-    );
+    const calls = renderApp([], "/", (c) => (c.method === "GET" && c.url.endsWith("/api/me") ? { user: { name: "Ann", theme: "light" } } : { user: {} }));
     const sw = await screen.findByTestId("theme-switch");
     await vi.waitFor(() => expect(sw).toHaveAttribute("data-theme", "light")); // the account says light, this browser had nothing
     expect(calls.some((c) => c.method === "PUT")).toBe(false); // applying the account is not a change to save
     await user.click(sw); // light -> dark
-    await vi.waitFor(() =>
-      expect(
-        calls.some(
-          (c) =>
-            c.method === "PUT" &&
-            c.url.endsWith("/api/me") &&
-            c.body?.includes('"theme":"dark"'),
-        ),
-      ).toBe(true),
-    );
+    await vi.waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.url.endsWith("/api/me") && c.body?.includes('"theme":"dark"'))).toBe(true));
   });
 
   it("shows the name of the user next to the avatar, and only the actions in the menu", async () => {
@@ -271,11 +224,7 @@ describe("shell", () => {
 
   it("falls back to the e-mail, then to the id, when there is no name", async () => {
     renderApp([], "/", () => ({}), { sub: "u-1", email: "admin@example.com" });
-    expect(
-      within(await screen.findByTestId("user-menu")).getByText(
-        "admin@example.com",
-      ),
-    ).toBeTruthy();
+    expect(within(await screen.findByTestId("user-menu")).getByText("admin@example.com")).toBeTruthy();
   });
 
   it("switches the language from the avatar menu", async () => {
@@ -286,9 +235,7 @@ describe("shell", () => {
     const vi = await screen.findByRole("menuitemradio", { name: "Tiếng Việt" });
     vi.focus();
     await user.keyboard("{Enter}");
-    expect(
-      await screen.findByRole("link", { name: "Vai trò & Quyền" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Vai trò & Quyền" })).toBeTruthy();
     expect(document.documentElement.lang).toBe("vi");
   });
 });
@@ -316,22 +263,16 @@ describe("roles page", () => {
     },
   ];
   const answer = (c: Call) => {
-    if (/\/api\/permissions(\?|$)/.test(c.url) && c.method === "GET")
-      return catalog;
-    if (/\/api\/roles(\?|$)/.test(c.url) && c.method === "GET")
-      return { roles };
-    if (c.url.endsWith("/api/roles") && c.method === "POST")
-      return { role: { name: "support" } };
-    if (/\/api\/permissions\//.test(c.url) && c.method === "PUT")
-      return { permission: { name: "identity:user:write", description: "x" } };
+    if (/\/api\/permissions(\?|$)/.test(c.url) && c.method === "GET") return catalog;
+    if (/\/api\/roles(\?|$)/.test(c.url) && c.method === "GET") return { roles };
+    if (c.url.endsWith("/api/roles") && c.method === "POST") return { role: { name: "support" } };
+    if (/\/api\/permissions\//.test(c.url) && c.method === "PUT") return { permission: { name: "identity:user:write", description: "x" } };
     return {};
   };
 
   it("has no Add role button without identity:role:write", async () => {
     renderApp(["identity:role:read"], "/roles", answer);
-    expect(
-      await screen.findByText("admin", { selector: "strong" }),
-    ).toBeTruthy();
+    expect(await screen.findByText("admin", { selector: "strong" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Add role/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
   });
@@ -345,27 +286,21 @@ describe("roles page", () => {
         name: "Delete admin",
       })) as HTMLButtonElement,
     ).toHaveProperty("disabled", true);
-    expect(
-      screen.getByRole("link", { name: "Manage support" }).getAttribute("href"),
-    ).toBe("/roles/support");
+    expect(screen.getByRole("link", { name: "Manage support" }).getAttribute("href")).toBe("/roles/support");
     await user.click(screen.getByRole("button", { name: "Delete support" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Delete",
       }),
     );
-    expect(calls.find((c) => c.method === "DELETE")?.url).toBe(
-      "https://api.example.com/api/roles/support",
-    );
+    expect(calls.find((c) => c.method === "DELETE")?.url).toBe("https://api.example.com/api/roles/support");
     expect(await screen.findByText("Role support deleted.")).toBeTruthy();
   });
 
   it("shows a notice on the list after a role is deleted from its edit page", async () => {
     renderApp(["identity:role:*"], "/roles/support", answer);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Delete role" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Delete role" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Delete",
@@ -378,10 +313,7 @@ describe("roles page", () => {
     const calls = renderApp(["identity:role:*"], "/roles/new", answer);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Name"), "support");
-    await user.type(
-      screen.getByLabelText("Permissions"),
-      "identity:user:read bill:*",
-    );
+    await user.type(screen.getByLabelText("Permissions"), "identity:user:read bill:*");
     await user.click(screen.getByRole("button", { name: "Create role" }));
     const post = calls.find((c) => c.method === "POST");
     expect(post?.url).toBe("https://api.example.com/api/roles");
@@ -398,34 +330,22 @@ describe("roles page", () => {
   it("shows a required field in the style of the app, not the bubble of the browser", async () => {
     const calls = renderApp(["identity:role:*"], "/roles/new", answer);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Create role" }),
-    );
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "This field is required.",
-    );
+    await user.click(await screen.findByRole("button", { name: "Create role" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("This field is required.");
     expect(calls.find((c) => c.method === "POST")).toBeUndefined();
     await user.type(screen.getByLabelText("Name"), "a");
     expect(screen.queryByText("This field is required.")).toBeNull();
   });
 
   it("picks the permissions of a new role from the catalog, grouped", async () => {
-    const calls = renderApp(
-      ["identity:role:*", "identity:permission:read"],
-      "/roles/new",
-      answer,
-    );
+    const calls = renderApp(["identity:role:*", "identity:permission:read"], "/roles/new", answer);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Name"), "support");
     const group = await screen.findByRole("group", { name: "identity:user" });
     expect(within(group).getAllByRole("checkbox")).toHaveLength(2);
     expect(screen.getByRole("group", { name: "Wildcards" })).toBeTruthy();
-    await user.click(
-      within(group).getByRole("checkbox", { name: "identity:user:read" }),
-    );
-    await user.click(
-      screen.getByRole("checkbox", { name: "identity:role:read" }),
-    );
+    await user.click(within(group).getByRole("checkbox", { name: "identity:user:read" }));
+    await user.click(screen.getByRole("checkbox", { name: "identity:role:read" }));
     await user.click(screen.getByRole("button", { name: "Create role" }));
     const post = calls.find((c) => c.method === "POST");
     expect(JSON.parse(post!.body!)).toEqual({
@@ -438,59 +358,40 @@ describe("roles page", () => {
   });
 
   it("groups the permissions by service: the first is open, the others collapse and expand", async () => {
-    renderApp(
-      ["identity:role:*", "identity:permission:read"],
-      "/roles/new",
-      (c) =>
-        c.url.endsWith("/api/permissions")
-          ? {
-              permissions: [
-                ...catalog.permissions,
-                {
-                  name: "bill:invoice:read",
-                  description: "Invoices",
-                  roleCount: "0",
-                },
-              ],
-            }
-          : answer(c),
+    renderApp(["identity:role:*", "identity:permission:read"], "/roles/new", (c) =>
+      c.url.endsWith("/api/permissions")
+        ? {
+            permissions: [
+              ...catalog.permissions,
+              {
+                name: "bill:invoice:read",
+                description: "Invoices",
+                roleCount: "0",
+              },
+            ],
+          }
+        : answer(c),
     );
     const user = userEvent.setup();
     const bill = await screen.findByRole("button", { name: /^bill/ });
     const identity = screen.getByRole("button", { name: /^identity/ });
     expect(bill.getAttribute("aria-expanded")).toBe("true"); // first in order
     expect(identity.getAttribute("aria-expanded")).toBe("false");
-    expect(
-      screen.queryByRole("checkbox", { name: "identity:user:read" }),
-    ).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "identity:user:read" })).toBeNull();
     await user.click(identity);
-    expect(
-      screen.getByRole("checkbox", { name: "identity:user:read" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "identity:user:read" })).toBeTruthy();
     await user.click(bill);
-    expect(
-      screen.queryByRole("checkbox", { name: "bill:invoice:read" }),
-    ).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "bill:invoice:read" })).toBeNull();
   });
 
   it("edits a role: the name is fixed, description and permissions are saved", async () => {
-    const calls = renderApp(
-      ["identity:role:*", "identity:permission:read"],
-      "/roles/support",
-      answer,
-    );
+    const calls = renderApp(["identity:role:*", "identity:permission:read"], "/roles/support", answer);
     const user = userEvent.setup();
     const name = (await screen.findByLabelText("Name")) as HTMLInputElement;
     expect(name.disabled).toBe(true);
     expect(name.value).toBe("support");
-    expect(
-      (
-        await screen.findByRole("checkbox", { name: "identity:user:read" })
-      ).getAttribute("data-state"),
-    ).toBe("checked");
-    await user.click(
-      screen.getByRole("checkbox", { name: "identity:user:write" }),
-    );
+    expect((await screen.findByRole("checkbox", { name: "identity:user:read" })).getAttribute("data-state")).toBe("checked");
+    await user.click(screen.getByRole("checkbox", { name: "identity:user:write" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     const put = calls.find((c) => c.method === "PUT");
     expect(put?.url).toBe("https://api.example.com/api/roles/support");
@@ -503,17 +404,13 @@ describe("roles page", () => {
   it("deletes a role from its page when nobody holds it", async () => {
     const calls = renderApp(["identity:role:*"], "/roles/support", answer);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Delete role" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Delete role" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Delete",
       }),
     );
-    expect(calls.find((c) => c.method === "DELETE")?.url).toBe(
-      "https://api.example.com/api/roles/support",
-    );
+    expect(calls.find((c) => c.method === "DELETE")?.url).toBe("https://api.example.com/api/roles/support");
   });
 
   it("refuses to delete a role that is held", async () => {
@@ -529,32 +426,15 @@ describe("roles page", () => {
   });
 
   it("searches roles and permissions in the backend", async () => {
-    const calls = renderApp(
-      ["identity:role:*", "identity:permission:read"],
-      "/roles",
-      answer,
-    );
+    const calls = renderApp(["identity:role:*", "identity:permission:read"], "/roles", answer);
     const user = userEvent.setup();
-    await user.type(
-      await screen.findByLabelText("Search", { exact: true }),
-      "help",
-    );
+    await user.type(await screen.findByLabelText("Search", { exact: true }), "help");
     await user.click(screen.getByRole("button", { name: "Search" }));
-    await vi.waitFor(() =>
-      expect(
-        calls.some((c) => c.url.endsWith("/api/roles?query=help&page_size=25")),
-      ).toBe(true),
-    );
+    await vi.waitFor(() => expect(calls.some((c) => c.url.endsWith("/api/roles?query=help&page_size=25"))).toBe(true));
     await user.click(screen.getByRole("tab", { name: "Permissions" }));
     await user.type(await screen.findByLabelText("Search permissions"), "user");
     await user.click(screen.getByRole("button", { name: "Search" }));
-    await vi.waitFor(() =>
-      expect(
-        calls.some((c) =>
-          c.url.endsWith("/api/permissions?query=user&page_size=25"),
-        ),
-      ).toBe(true),
-    );
+    await vi.waitFor(() => expect(calls.some((c) => c.url.endsWith("/api/permissions?query=user&page_size=25"))).toBe(true));
   });
 
   it("hides the Permissions tab without identity:permission:read", async () => {
@@ -564,35 +444,32 @@ describe("roles page", () => {
   });
 
   it("shows the catalog read only, with the service, the wildcards and the retired ones", async () => {
-    const calls = renderApp(
-      ["identity:role:read", "identity:permission:read"],
-      "/roles",
-      (c) =>
-        /\/api\/permissions(\?|$)/.test(c.url) && c.method === "GET"
-          ? {
-              permissions: [
-                {
-                  name: "*",
-                  description: "Everything",
-                  roleCount: "1",
-                  wildcard: true,
-                },
-                {
-                  name: "identity:user:read",
-                  description: "Read users",
-                  roleCount: "1",
-                  service: "identity",
-                },
-                {
-                  name: "identity:user:purge",
-                  description: "Purge",
-                  roleCount: "1",
-                  service: "identity",
-                  retired: true,
-                },
-              ],
-            }
-          : answer(c),
+    const calls = renderApp(["identity:role:read", "identity:permission:read"], "/roles", (c) =>
+      /\/api\/permissions(\?|$)/.test(c.url) && c.method === "GET"
+        ? {
+            permissions: [
+              {
+                name: "*",
+                description: "Everything",
+                roleCount: "1",
+                wildcard: true,
+              },
+              {
+                name: "identity:user:read",
+                description: "Read users",
+                roleCount: "1",
+                service: "identity",
+              },
+              {
+                name: "identity:user:purge",
+                description: "Purge",
+                roleCount: "1",
+                service: "identity",
+                retired: true,
+              },
+            ],
+          }
+        : answer(c),
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole("tab", { name: "Permissions" }));
@@ -600,68 +477,56 @@ describe("roles page", () => {
     expect(screen.getByText("wildcard")).toBeTruthy();
     expect(screen.getByText("retired")).toBeTruthy();
     // nothing to add, edit or delete: the services declare the permissions
-    expect(
-      screen.queryByRole("button", { name: /add permission/i }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /^(edit|delete) /i }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /add permission/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^(edit|delete) /i })).toBeNull();
     expect(calls.some((c) => c.method !== "GET")).toBe(false);
   });
 
   it("offers no retired permission in the role editor and shows the retired grants of the role so they can be removed", async () => {
-    const calls = renderApp(
-      ["identity:role:*", "identity:permission:read"],
-      "/roles/support",
-      (c) => {
-        if (/\/api\/permissions(\?|$)/.test(c.url) && c.method === "GET")
-          return {
-            permissions: [
-              {
-                name: "identity:user:read",
-                description: "Read users",
-                service: "identity",
-              },
-              {
-                name: "identity:user:write",
-                description: "Change users",
-                service: "identity",
-              },
-              {
-                name: "identity:user:purge",
-                description: "Purge",
-                service: "identity",
-                retired: true,
-              },
-            ],
-          };
-        if (/\/api\/roles(\?|$)/.test(c.url) && c.method === "GET")
-          return {
-            roles: [
-              {
-                name: "support",
-                description: "Helpdesk",
-                permissions: ["identity:user:purge", "identity:user:read"],
-                retiredPermissions: ["identity:user:purge"],
-                assignedCount: "0",
-              },
-            ],
-          };
-        return {};
-      },
-    );
+    const calls = renderApp(["identity:role:*", "identity:permission:read"], "/roles/support", (c) => {
+      if (/\/api\/permissions(\?|$)/.test(c.url) && c.method === "GET")
+        return {
+          permissions: [
+            {
+              name: "identity:user:read",
+              description: "Read users",
+              service: "identity",
+            },
+            {
+              name: "identity:user:write",
+              description: "Change users",
+              service: "identity",
+            },
+            {
+              name: "identity:user:purge",
+              description: "Purge",
+              service: "identity",
+              retired: true,
+            },
+          ],
+        };
+      if (/\/api\/roles(\?|$)/.test(c.url) && c.method === "GET")
+        return {
+          roles: [
+            {
+              name: "support",
+              description: "Helpdesk",
+              permissions: ["identity:user:purge", "identity:user:read"],
+              retiredPermissions: ["identity:user:purge"],
+              assignedCount: "0",
+            },
+          ],
+        };
+      return {};
+    });
     const user = userEvent.setup();
     const retired = await screen.findByRole("checkbox", {
       name: /identity:user:purge/,
     });
     expect(retired.getAttribute("data-state")).toBe("checked");
-    expect(
-      screen.getByRole("checkbox", { name: "identity:user:write" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "identity:user:write" })).toBeTruthy();
     // the retired permission appears once, in its own group
-    expect(
-      screen.getAllByRole("checkbox", { name: /identity:user:purge/ }),
-    ).toHaveLength(1);
+    expect(screen.getAllByRole("checkbox", { name: /identity:user:purge/ })).toHaveLength(1);
     await user.click(retired);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     const put = calls.find((c) => c.method === "PUT");
@@ -701,10 +566,8 @@ describe("clients pages", () => {
     },
   ];
   const answer = (c: Call) => {
-    if (/\/api\/clients(\?|$)/.test(c.url) && c.method === "GET")
-      return { clients };
-    if (c.url.endsWith("/api/clients") && c.method === "POST")
-      return { client: { clientId: "new" }, clientSecret: "s3cret" };
+    if (/\/api\/clients(\?|$)/.test(c.url) && c.method === "GET") return { clients };
+    if (c.url.endsWith("/api/clients") && c.method === "POST") return { client: { clientId: "new" }, clientSecret: "s3cret" };
     if (c.url.endsWith("/api/roles") && c.method === "GET")
       return {
         roles: [{ name: "support", description: "Helpdesk", permissions: [] }],
@@ -716,36 +579,22 @@ describe("clients pages", () => {
   it("pages the clients by token: Load more appends the next page and disappears on the last one", async () => {
     const calls = renderApp(["identity:client:read"], "/clients", (c) => {
       if (!/\/api\/clients\?/.test(c.url)) return answer(c);
-      return c.url.includes("page_token=t2")
-        ? { clients: [{ ...clients[0], clientId: "second", name: "Second" }] }
-        : { clients: [clients[0]], nextPageToken: "t2" };
+      return c.url.includes("page_token=t2") ? { clients: [{ ...clients[0], clientId: "second", name: "Second" }] } : { clients: [clients[0]], nextPageToken: "t2" };
     });
     const user = userEvent.setup();
     expect(await screen.findByText("web", { selector: "strong" })).toBeTruthy();
-    expect(calls.some((c) => c.url.endsWith("/api/clients?page_size=25"))).toBe(
-      true,
-    );
+    expect(calls.some((c) => c.url.endsWith("/api/clients?page_size=25"))).toBe(true);
     await user.click(screen.getByRole("button", { name: "Load more" }));
-    expect(
-      await screen.findByText("second", { selector: "strong" }),
-    ).toBeTruthy();
+    expect(await screen.findByText("second", { selector: "strong" })).toBeTruthy();
     expect(screen.getByText("web", { selector: "strong" })).toBeTruthy();
-    expect(
-      calls.some((c) =>
-        c.url.endsWith("/api/clients?page_size=25&page_token=t2"),
-      ),
-    ).toBe(true);
+    expect(calls.some((c) => c.url.endsWith("/api/clients?page_size=25&page_token=t2"))).toBe(true);
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("lists clients with a Manage link and the Add button only with write", async () => {
     renderApp(["identity:client:read"], "/clients", answer);
     expect(await screen.findByText("web", { selector: "strong" })).toBeTruthy();
-    expect(
-      screen
-        .getByRole("link", { name: "Manage client web" })
-        .getAttribute("href"),
-    ).toBe("/clients/web");
+    expect(screen.getByRole("link", { name: "Manage client web" }).getAttribute("href")).toBe("/clients/web");
     expect(screen.getByText("Disabled")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Add client" })).toBeNull();
   });
@@ -753,38 +602,17 @@ describe("clients pages", () => {
   it("searches the clients in the backend", async () => {
     const calls = renderApp(["identity:client:read"], "/clients", answer);
     const user = userEvent.setup();
-    await user.type(
-      await screen.findByLabelText("Search", { exact: true }),
-      "support",
-    );
+    await user.type(await screen.findByLabelText("Search", { exact: true }), "support");
     await user.click(screen.getByRole("button", { name: "Search" }));
-    await vi.waitFor(() =>
-      expect(
-        calls.some((c) =>
-          c.url.endsWith("/api/clients?query=support&page_size=25"),
-        ),
-      ).toBe(true),
-    );
+    await vi.waitFor(() => expect(calls.some((c) => c.url.endsWith("/api/clients?query=support&page_size=25"))).toBe(true));
     await user.click(screen.getByRole("combobox", { name: "Type" }));
     await user.click(await screen.findByRole("option", { name: "public" }));
     await user.click(screen.getByRole("button", { name: "Search" }));
-    await vi.waitFor(() =>
-      expect(
-        calls.some((c) =>
-          c.url.endsWith(
-            "/api/clients?query=support&type=CLIENT_TYPE_PUBLIC&page_size=25",
-          ),
-        ),
-      ).toBe(true),
-    );
+    await vi.waitFor(() => expect(calls.some((c) => c.url.endsWith("/api/clients?query=support&type=CLIENT_TYPE_PUBLIC&page_size=25"))).toBe(true));
   });
 
   it("adds a client and shows the secret once", async () => {
-    const calls = renderApp(
-      ["identity:client:*", "identity:role:read"],
-      "/clients/new",
-      answer,
-    );
+    const calls = renderApp(["identity:client:*", "identity:role:read"], "/clients/new", answer);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Client id"), "new");
     await user.type(screen.getByLabelText(/Resource/), "api");
@@ -799,9 +627,7 @@ describe("clients pages", () => {
         roles: ["support"],
       },
     });
-    expect((await screen.findByTestId("client-secret")).textContent).toBe(
-      "s3cret",
-    );
+    expect((await screen.findByTestId("client-secret")).textContent).toBe("s3cret");
   });
 
   it("picks grants from cards and scopes from suggestions; a public client cannot pick client_credentials", async () => {
@@ -809,19 +635,13 @@ describe("clients pages", () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Client id"), "new");
     await user.type(screen.getByLabelText(/Resource/), "api");
-    await user.click(
-      screen.getByRole("checkbox", { name: "client_credentials" }),
-    );
+    await user.click(screen.getByRole("checkbox", { name: "client_credentials" }));
     await user.click(screen.getByRole("button", { name: "openid" }));
     await user.click(screen.getByRole("button", { name: "email" }));
     await user.click(screen.getByRole("button", { name: "Create client" }));
     const post = calls.find((c) => c.method === "POST");
     expect(JSON.parse(post!.body!).client).toMatchObject({
-      allowed_grants: [
-        "authorization_code",
-        "refresh_token",
-        "client_credentials",
-      ],
+      allowed_grants: ["authorization_code", "refresh_token", "client_credentials"],
       allowed_scopes: ["openid", "email"],
     });
   });
@@ -829,9 +649,7 @@ describe("clients pages", () => {
   it("drops the grants a public client cannot use", async () => {
     renderApp(["identity:client:*"], "/clients/new", answer);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("checkbox", { name: "client_credentials" }),
-    );
+    await user.click(await screen.findByRole("checkbox", { name: "client_credentials" }));
     await user.click(screen.getByRole("combobox", { name: "Type" }));
     await user.click(await screen.findByRole("option", { name: /public/ }));
     const cc = screen.getByRole("checkbox", { name: "client_credentials" });
@@ -842,26 +660,15 @@ describe("clients pages", () => {
   it("shows a required field inline", async () => {
     const calls = renderApp(["identity:client:*"], "/clients/new", answer);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Create client" }),
-    );
-    expect(
-      (await screen.findAllByText("This field is required.")).length,
-    ).toBeGreaterThan(0);
+    await user.click(await screen.findByRole("button", { name: "Create client" }));
+    expect((await screen.findAllByText("This field is required.")).length).toBeGreaterThan(0);
     expect(calls.find((c) => c.method === "POST")).toBeUndefined();
   });
 
   it("edits a client: id and type are fixed and the change is sent with PUT", async () => {
-    const calls = renderApp(
-      ["identity:client:*", "identity:role:read"],
-      "/clients/web",
-      answer,
-    );
+    const calls = renderApp(["identity:client:*", "identity:role:read"], "/clients/web", answer);
     const user = userEvent.setup();
-    expect(
-      ((await screen.findByLabelText("Client id")) as HTMLInputElement)
-        .disabled,
-    ).toBe(true);
+    expect(((await screen.findByLabelText("Client id")) as HTMLInputElement).disabled).toBe(true);
     await user.clear(screen.getByLabelText("Name"));
     await user.type(screen.getByLabelText("Name"), "Renamed");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -892,9 +699,7 @@ describe("clients pages", () => {
   it("deletes a disabled client only after its id is typed", async () => {
     const calls = renderApp(["identity:client:*"], "/clients/svc", answer);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Delete client" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Delete client" }));
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", {
       name: "Delete client",
@@ -902,26 +707,20 @@ describe("clients pages", () => {
     expect(confirm.disabled).toBe(true);
     await user.type(within(dialog).getByLabelText(/Type svc/), "svc");
     await user.click(confirm);
-    expect(calls.find((c) => c.method === "DELETE")?.url).toBe(
-      "https://api.example.com/api/clients/svc",
-    );
+    expect(calls.find((c) => c.method === "DELETE")?.url).toBe("https://api.example.com/api/clients/svc");
   });
 
   it("rotates the secret only after a confirmation, then shows it once", async () => {
     const calls = renderApp(["identity:client:*"], "/clients/svc", answer);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Rotate secret" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Rotate secret" }));
     expect(calls.find((c) => c.url.endsWith("/rotate-secret"))).toBeUndefined();
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Rotate secret",
       }),
     );
-    expect((await screen.findByTestId("client-secret")).textContent).toBe(
-      "rotated",
-    );
+    expect((await screen.findByTestId("client-secret")).textContent).toBe("rotated");
   });
 });
 
@@ -941,29 +740,19 @@ describe("exchange policies pages", () => {
     },
   ];
   const answer = (c: Call) => {
-    if (c.url.includes("/api/exchange-policies") && c.method === "GET")
-      return { policies };
-    if (c.url.endsWith("/api/clients"))
-      return { clients: [{ clientId: "svc", name: "Service" }] };
+    if (c.url.includes("/api/exchange-policies") && c.method === "GET") return { policies };
+    if (c.url.endsWith("/api/clients")) return { clients: [{ clientId: "svc", name: "Service" }] };
     return {};
   };
 
   it("lists policies with Manage and Delete; Add and Delete only with write", async () => {
     renderApp(["identity:exchange:read"], "/exchange", answer);
-    expect(
-      (await screen.findAllByText("svc", { selector: "strong" })).length,
-    ).toBe(2);
+    expect((await screen.findAllByText("svc", { selector: "strong" })).length).toBe(2);
     const links = screen.getAllByRole("link", { name: /^Manage the policy/ });
-    expect(links[0]?.getAttribute("href")).toBe(
-      "/exchange/edit?client=svc&audience=identity",
-    );
-    expect(links[1]?.getAttribute("href")).toBe(
-      "/exchange/edit?client=svc&audience=https%3A%2F%2Fapi%2Fx%3Ay",
-    );
+    expect(links[0]?.getAttribute("href")).toBe("/exchange/edit?client=svc&audience=identity");
+    expect(links[1]?.getAttribute("href")).toBe("/exchange/edit?client=svc&audience=https%3A%2F%2Fapi%2Fx%3Ay");
     expect(screen.queryByRole("link", { name: "Add policy" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: /^Delete the policy/ }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Delete the policy/ })).toBeNull();
   });
 
   it("searches in the backend by text and by audience", async () => {
@@ -971,30 +760,15 @@ describe("exchange policies pages", () => {
     const user = userEvent.setup();
     await screen.findAllByText("svc", { selector: "strong" });
     await user.type(screen.getByLabelText("Search", { exact: true }), "open");
-    await user.type(
-      screen.getByLabelText("Audience", { exact: true }),
-      "ident",
-    );
+    await user.type(screen.getByLabelText("Audience", { exact: true }), "ident");
     await user.click(screen.getByRole("button", { name: "Search" }));
-    await vi.waitFor(() =>
-      expect(
-        calls.some((c) =>
-          c.url.endsWith(
-            "/api/exchange-policies?query=open&audience=ident&page_size=25",
-          ),
-        ),
-      ).toBe(true),
-    );
+    await vi.waitFor(() => expect(calls.some((c) => c.url.endsWith("/api/exchange-policies?query=open&audience=ident&page_size=25"))).toBe(true));
   });
 
   it("deletes a policy from the list after a confirmation", async () => {
     const calls = renderApp(["identity:exchange:*"], "/exchange", answer);
     const user = userEvent.setup();
-    await user.click(
-      (
-        await screen.findAllByRole("button", { name: /^Delete the policy/ })
-      )[0]!,
-    );
+    await user.click((await screen.findAllByRole("button", { name: /^Delete the policy/ }))[0]!);
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", {
         name: "Delete",
@@ -1013,22 +787,19 @@ describe("exchange policies pages", () => {
   });
 
   it("adds a policy and lands on its edit page", async () => {
-    const calls = renderApp(
-      ["identity:exchange:*", "identity:client:read"],
-      "/exchange/new",
-      (c) =>
-        c.url.includes("/api/exchange-policies") && c.method === "GET"
-          ? {
-              policies: [
-                {
-                  clientId: "svc",
-                  audience: "bill",
-                  maxScope: "openid",
-                  maxChainDepth: 1,
-                },
-              ],
-            }
-          : answer(c),
+    const calls = renderApp(["identity:exchange:*", "identity:client:read"], "/exchange/new", (c) =>
+      c.url.includes("/api/exchange-policies") && c.method === "GET"
+        ? {
+            policies: [
+              {
+                clientId: "svc",
+                audience: "bill",
+                maxScope: "openid",
+                maxChainDepth: 1,
+              },
+            ],
+          }
+        : answer(c),
     );
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Client id"), "svc");
@@ -1051,29 +822,16 @@ describe("exchange policies pages", () => {
   it("shows a required field inline", async () => {
     const calls = renderApp(["identity:exchange:*"], "/exchange/new", answer);
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Save policy" }),
-    );
-    expect(
-      (await screen.findAllByText("This field is required.")).length,
-    ).toBeGreaterThan(0);
+    await user.click(await screen.findByRole("button", { name: "Save policy" }));
+    expect((await screen.findAllByText("This field is required.")).length).toBeGreaterThan(0);
     expect(calls.find((c) => c.method === "PUT")).toBeUndefined();
   });
 
   it("edits a policy: client and audience are fixed, the limits are saved", async () => {
-    const calls = renderApp(
-      ["identity:exchange:*"],
-      "/exchange/edit?client=svc&audience=identity",
-      answer,
-    );
+    const calls = renderApp(["identity:exchange:*"], "/exchange/edit?client=svc&audience=identity", answer);
     const user = userEvent.setup();
-    expect(
-      ((await screen.findByLabelText("Client id")) as HTMLInputElement)
-        .disabled,
-    ).toBe(true);
-    expect(
-      (screen.getByLabelText("Audience") as HTMLInputElement).disabled,
-    ).toBe(true);
+    expect(((await screen.findByLabelText("Client id")) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Audience") as HTMLInputElement).disabled).toBe(true);
     await user.clear(screen.getByLabelText("Max chain depth"));
     await user.type(screen.getByLabelText("Max chain depth"), "3");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -1090,14 +848,8 @@ describe("exchange policies pages", () => {
   });
 
   it("says so when the policy does not exist", async () => {
-    renderApp(
-      ["identity:exchange:*"],
-      "/exchange/edit?client=svc&audience=nope",
-      answer,
-    );
-    expect(
-      await screen.findByText("There is no policy of svc for nope."),
-    ).toBeTruthy();
+    renderApp(["identity:exchange:*"], "/exchange/edit?client=svc&audience=nope", answer);
+    expect(await screen.findByText("There is no policy of svc for nope.")).toBeTruthy();
   });
 });
 
@@ -1112,8 +864,7 @@ describe("home", () => {
         createdThisMonth: "5",
       };
     if (c.url.includes("/api/roles")) return { roles: [], total: "7" };
-    if (c.url.includes("/api/permissions"))
-      return { permissions: [], total: "25" };
+    if (c.url.includes("/api/permissions")) return { permissions: [], total: "25" };
     if (c.url.endsWith("/api/system/status"))
       return {
         apps: [
@@ -1137,33 +888,16 @@ describe("home", () => {
 
   it("greets by name and shows the numbers with their context", async () => {
     renderApp(["*"], "/", answer, { name: "Ann Admin" });
-    expect(
-      await screen.findByRole("heading", { name: "Hello, Ann Admin" }),
-    ).toBeTruthy();
-    expect((await screen.findByTestId("stat-users-value")).textContent).toBe(
-      "40",
-    );
-    expect(screen.getByTestId("stat-users-hint").textContent).toBe(
-      "+5 this month",
-    );
+    expect(await screen.findByRole("heading", { name: "Hello, Ann Admin" })).toBeTruthy();
+    expect((await screen.findByTestId("stat-users-value")).textContent).toBe("40");
+    expect(screen.getByTestId("stat-users-hint").textContent).toBe("+5 this month");
     expect(screen.getByTestId("stat-active-value").textContent).toBe("30");
-    expect(screen.getByTestId("stat-active-hint").textContent).toBe(
-      "75% of all users",
-    );
+    expect(screen.getByTestId("stat-active-hint").textContent).toBe("75% of all users");
     expect(await screen.findByTestId("stat-roles-value")).toBeTruthy();
     expect(screen.getByTestId("stat-roles-value").textContent).toBe("7");
-    expect(
-      await within(screen.getByTestId("stat-roles")).findByText(
-        "25 permissions",
-      ),
-    ).toBeTruthy();
+    expect(await within(screen.getByTestId("stat-roles")).findByText("25 permissions")).toBeTruthy();
     expect(screen.getByTestId("stat-pending-value").textContent).toBe("6");
-    expect(
-      screen
-        .getByTestId("stat-pending")
-        .querySelector("a")
-        ?.getAttribute("href"),
-    ).toBe("/users?status=pending");
+    expect(screen.getByTestId("stat-pending").querySelector("a")?.getAttribute("href")).toBe("/users?status=pending");
     expect(screen.queryByText(/^[0-9a-f]{8}-/)).toBeNull(); // no raw user id
   });
 
@@ -1173,80 +907,43 @@ describe("home", () => {
       active: "0",
       pending: "0",
     }));
-    expect((await screen.findByTestId("stat-active-hint")).textContent).toBe(
-      "0% of all users",
-    );
+    expect((await screen.findByTestId("stat-active-hint")).textContent).toBe("0% of all users");
   });
 
   it("shows a card, a quick action and the system status only to a user who may use them", async () => {
-    const calls = renderApp(
-      ["identity:user:read", "identity:role:write"],
-      "/",
-      answer,
-    );
+    const calls = renderApp(["identity:user:read", "identity:role:write"], "/", answer);
     expect(await screen.findByTestId("stat-users")).toBeTruthy();
     expect(screen.queryByTestId("stat-roles")).toBeNull();
     expect(screen.queryByTestId("system-status")).toBeNull();
-    expect(screen.getByTestId("quick-create-role").getAttribute("href")).toBe(
-      "/roles/new",
-    );
+    expect(screen.getByTestId("quick-create-role").getAttribute("href")).toBe("/roles/new");
     expect(screen.queryByTestId("quick-add-user")).toBeNull();
-    expect(
-      calls.some(
-        (c) =>
-          c.url.includes("/api/roles") || c.url.includes("/api/system/status"),
-      ),
-    ).toBe(false);
+    expect(calls.some((c) => c.url.includes("/api/roles") || c.url.includes("/api/system/status"))).toBe(false);
   });
 
   it("links the quick actions to the forms", async () => {
     renderApp(["*"], "/", answer);
-    expect(
-      (await screen.findByTestId("quick-add-user")).getAttribute("href"),
-    ).toBe("/users/new");
-    expect(screen.getByTestId("quick-add-client").getAttribute("href")).toBe(
-      "/clients/new",
-    );
-    expect(screen.getByTestId("quick-add-exchange").getAttribute("href")).toBe(
-      "/exchange/new",
-    );
+    expect((await screen.findByTestId("quick-add-user")).getAttribute("href")).toBe("/users/new");
+    expect(screen.getByTestId("quick-add-client").getAttribute("href")).toBe("/clients/new");
+    expect(screen.getByTestId("quick-add-exchange").getAttribute("href")).toBe("/exchange/new");
   });
 
   it("summarises the applications of the system status", async () => {
     renderApp(["system:status:read"], "/", answer);
-    expect((await screen.findByTestId("system-summary")).textContent).toBe(
-      "System status of 2 applications",
-    );
+    expect((await screen.findByTestId("system-summary")).textContent).toBe("System status of 2 applications");
     // one chip per health status that occurs (Healthy always), each with its own colour, and the out of sync count
-    expect(
-      screen.getByTestId("health-count-Healthy").getAttribute("data-count"),
-    ).toBe("1");
-    expect(
-      screen.getByTestId("health-count-Degraded").getAttribute("data-count"),
-    ).toBe("1");
+    expect(screen.getByTestId("health-count-Healthy").getAttribute("data-count")).toBe("1");
+    expect(screen.getByTestId("health-count-Degraded").getAttribute("data-count")).toBe("1");
     expect(screen.queryByTestId("health-count-Unknown")).toBeNull();
-    expect(screen.getByTestId("health-count-Healthy").className).toContain(
-      "emerald",
-    );
-    expect(screen.getByTestId("health-count-Degraded").className).toContain(
-      "red",
-    );
-    expect(screen.getByTestId("out-of-sync-count").textContent).toBe(
-      "1 out of sync",
-    );
+    expect(screen.getByTestId("health-count-Healthy").className).toContain("emerald");
+    expect(screen.getByTestId("health-count-Degraded").className).toContain("red");
+    expect(screen.getByTestId("out-of-sync-count").textContent).toBe("1 out of sync");
     const rows = screen.getAllByTestId("system-app");
     expect(rows).toHaveLength(2);
-    expect(
-      within(rows[0]!).getByTestId("health-badge").getAttribute("data-health"),
-    ).toBe("Healthy");
-    expect(
-      within(rows[1]!).getByTestId("health-badge").getAttribute("data-health"),
-    ).toBe("Degraded");
+    expect(within(rows[0]!).getByTestId("health-badge").getAttribute("data-health")).toBe("Healthy");
+    expect(within(rows[1]!).getByTestId("health-badge").getAttribute("data-health")).toBe("Degraded");
     expect(within(rows[1]!).getByText("Out of sync")).toBeTruthy();
     // a chart version is shown whole, a git commit is shortened to 7 characters
-    expect(
-      within(rows[0]!).getByText("v2026.11.5-release-463f6d9"),
-    ).toBeTruthy();
+    expect(within(rows[0]!).getByText("v2026.11.5-release-463f6d9")).toBeTruthy();
     expect(within(rows[1]!).getByText("b5a535e")).toBeTruthy();
   });
 });
@@ -1276,16 +973,11 @@ describe("dictionary settings page", () => {
     imageUserQuotaCeiling: "1073741824",
     audioUserQuotaCeiling: "1073741824",
   };
-  const answer = (c: Call) =>
-    c.url.endsWith("/api/dictionary/settings") && c.method === "GET"
-      ? { settings }
-      : { settings };
+  const answer = (c: Call) => (c.url.endsWith("/api/dictionary/settings") && c.method === "GET" ? { settings } : { settings });
 
   it("is in the menu only with dictionary:settings:read", async () => {
     renderApp(["dictionary:settings:read"], "/", answer);
-    expect(
-      await screen.findByRole("link", { name: "Dictionary" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Dictionary" })).toBeTruthy();
   });
 
   it("is hidden without the permission", async () => {
@@ -1296,40 +988,30 @@ describe("dictionary settings page", () => {
 
   it("asks for the cleanup, follows it and shows what it deleted", async () => {
     let run: Record<string, unknown> = {};
-    const calls = renderApp(
-      ["dictionary:settings:*"],
-      "/dictionary",
-      (c: Call) => {
-        if (!c.url.endsWith("/api/dictionary/cleanup")) return answer(c);
-        if (c.method === "POST") {
-          run = { status: "pending", requestedAt: "1000" };
-          // the worker picks it up and finishes while the page waits
-          setTimeout(
-            () =>
-              (run = {
-                status: "done",
-                words: "3",
-                images: 2,
-                audio: 1,
-                orphanImages: 4,
-              }),
-            100,
-          );
-        }
-        return { run };
-      },
-    );
+    const calls = renderApp(["dictionary:settings:*"], "/dictionary", (c: Call) => {
+      if (!c.url.endsWith("/api/dictionary/cleanup")) return answer(c);
+      if (c.method === "POST") {
+        run = { status: "pending", requestedAt: "1000" };
+        // the worker picks it up and finishes while the page waits
+        setTimeout(
+          () =>
+            (run = {
+              status: "done",
+              words: "3",
+              images: 2,
+              audio: 1,
+              orphanImages: 4,
+            }),
+          100,
+        );
+      }
+      return { run };
+    });
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Run cleanup now" }),
-    );
-    const post = calls.find(
-      (c) => c.method === "POST" && c.url.endsWith("/api/dictionary/cleanup"),
-    );
+    await user.click(await screen.findByRole("button", { name: "Run cleanup now" }));
+    const post = calls.find((c) => c.method === "POST" && c.url.endsWith("/api/dictionary/cleanup"));
     expect(post!.url).toBe("https://api.example.com/api/dictionary/cleanup");
-    expect(
-      await screen.findByText("Waiting for the worker to pick it up…"),
-    ).toBeTruthy();
+    expect(await screen.findByText("Waiting for the worker to pick it up…")).toBeTruthy();
     // the button waits while the request is not done
     expect(
       (
@@ -1338,26 +1020,16 @@ describe("dictionary settings page", () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
-    expect(
-      await screen.findByText(
-        "Last cleanup done: 3 words, 2 images, 1 audio files, 4 orphan images and 0 orphan audio files deleted.",
-        {},
-        { timeout: 5000 },
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText("Last cleanup done: 3 words, 2 images, 1 audio files, 4 orphan images and 0 orphan audio files deleted.", {}, { timeout: 5000 })).toBeTruthy();
   }, 10000);
 
   it("forces the cleanup past the retention only after a confirmation, once", async () => {
     let run: Record<string, unknown> = {};
-    const calls = renderApp(
-      ["dictionary:settings:*"],
-      "/dictionary",
-      (c: Call) => {
-        if (!c.url.endsWith("/api/dictionary/cleanup")) return answer(c);
-        if (c.method === "POST") run = { status: "pending", requestedAt: "1000", force: true };
-        return { run };
-      },
-    );
+    const calls = renderApp(["dictionary:settings:*"], "/dictionary", (c: Call) => {
+      if (!c.url.endsWith("/api/dictionary/cleanup")) return answer(c);
+      if (c.method === "POST") run = { status: "pending", requestedAt: "1000", force: true };
+      return { run };
+    });
     const user = userEvent.setup();
     const post = () => calls.filter((c) => c.method === "POST" && c.url.endsWith("/api/dictionary/cleanup"));
     await user.click(await screen.findByRole("switch", { name: "Force: do not wait for the retention" }));
@@ -1376,17 +1048,9 @@ describe("dictionary settings page", () => {
   });
 
   it("shows the state of the cleanup but no button with only the read permission", async () => {
-    renderApp(["dictionary:settings:read"], "/dictionary", (c: Call) =>
-      c.url.endsWith("/api/dictionary/cleanup")
-        ? { run: { status: "failed", error: "disk full" } }
-        : answer(c),
-    );
-    expect(
-      await screen.findByText("The last cleanup failed: disk full"),
-    ).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Run cleanup now" }),
-    ).toBeNull();
+    renderApp(["dictionary:settings:read"], "/dictionary", (c: Call) => (c.url.endsWith("/api/dictionary/cleanup") ? { run: { status: "failed", error: "disk full" } } : answer(c)));
+    expect(await screen.findByText("The last cleanup failed: disk full")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Run cleanup now" })).toBeNull();
   });
 
   it("saves the changed values", async () => {
@@ -1432,19 +1096,16 @@ describe("dictionary settings page", () => {
   });
 
   it("offers the export sizes up to the ceiling and saves the chosen ones", async () => {
-    const calls = renderApp(
-      ["dictionary:settings:*"],
-      "/dictionary",
-      (c: Call) =>
-        c.method === "GET"
-          ? {
-              settings: {
-                ...settings,
-                exportMaxBytesCeiling: 6 * 1024 * 1024,
-                exportPartMaxBytesCeiling: 25 * 1024 * 1024,
-              },
-            }
-          : { settings },
+    const calls = renderApp(["dictionary:settings:*"], "/dictionary", (c: Call) =>
+      c.method === "GET"
+        ? {
+            settings: {
+              ...settings,
+              exportMaxBytesCeiling: 6 * 1024 * 1024,
+              exportPartMaxBytesCeiling: 25 * 1024 * 1024,
+            },
+          }
+        : { settings },
     );
     const user = userEvent.setup();
     // the sizes of one export: the choices stop at the ceiling (6 MiB), the current 3 MiB is selected
@@ -1453,18 +1114,14 @@ describe("dictionary settings page", () => {
     });
     expect(sync.textContent).toContain("3 MiB");
     await user.click(sync);
-    expect(
-      (await screen.findAllByRole("option")).map((o) => o.textContent),
-    ).toEqual(["1 MiB", "3 MiB", "6 MiB"]);
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["1 MiB", "3 MiB", "6 MiB"]);
     await user.click(screen.getByRole("option", { name: "6 MiB" }));
 
     const part = screen.getByRole("combobox", {
       name: "Max size of an export part",
     });
     await user.click(part);
-    expect(
-      (await screen.findAllByRole("option")).map((o) => o.textContent),
-    ).toEqual(["3 MiB", "6 MiB", "10 MiB", "25 MiB"]);
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["3 MiB", "6 MiB", "10 MiB", "25 MiB"]);
     await user.click(screen.getByRole("option", { name: "25 MiB" }));
 
     await user.click(screen.getByRole("button", { name: "Save settings" }));
@@ -1474,19 +1131,16 @@ describe("dictionary settings page", () => {
   });
 
   it("offers the storage sizes up to the ceiling and saves the chosen ones", async () => {
-    const calls = renderApp(
-      ["dictionary:settings:*"],
-      "/dictionary",
-      (c: Call) =>
-        c.method === "GET"
-          ? {
-              settings: {
-                ...settings,
-                maxContentBytesCeiling: 128 * 1024,
-                imageUserQuotaCeiling: String(50 * 1024 * 1024),
-              },
-            }
-          : { settings },
+    const calls = renderApp(["dictionary:settings:*"], "/dictionary", (c: Call) =>
+      c.method === "GET"
+        ? {
+            settings: {
+              ...settings,
+              maxContentBytesCeiling: 128 * 1024,
+              imageUserQuotaCeiling: String(50 * 1024 * 1024),
+            },
+          }
+        : { settings },
     );
     const user = userEvent.setup();
     const content = await screen.findByRole("combobox", {
@@ -1494,9 +1148,7 @@ describe("dictionary settings page", () => {
     });
     expect(content.textContent).toContain("64 KiB");
     await user.click(content);
-    expect(
-      (await screen.findAllByRole("option")).map((o) => o.textContent),
-    ).toEqual(["16 KiB", "32 KiB", "64 KiB", "128 KiB"]);
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["16 KiB", "32 KiB", "64 KiB", "128 KiB"]);
     await user.click(screen.getByRole("option", { name: "128 KiB" }));
 
     const image = screen.getByRole("combobox", {
@@ -1504,9 +1156,7 @@ describe("dictionary settings page", () => {
     });
     expect(image.textContent).toContain("20 MiB");
     await user.click(image);
-    expect(
-      (await screen.findAllByRole("option")).map((o) => o.textContent),
-    ).toEqual(["1 MiB", "5 MiB", "10 MiB", "20 MiB", "50 MiB"]);
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["1 MiB", "5 MiB", "10 MiB", "20 MiB", "50 MiB"]);
     await user.click(screen.getByRole("option", { name: "50 MiB" }));
 
     const quota = screen.getByRole("combobox", {
@@ -1635,9 +1285,7 @@ describe("system style card", () => {
 
   it("has a menu item and a page only with identity:settings:write", async () => {
     renderApp(["identity:role:read"], "/system");
-    expect(
-      await screen.findByText("You are not allowed to see this page."),
-    ).toBeTruthy();
+    expect(await screen.findByText("You are not allowed to see this page.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "System settings" })).toBeNull();
   });
 
@@ -1649,17 +1297,13 @@ describe("system style card", () => {
     const user = userEvent.setup();
     expect(await screen.findByTestId("ui-style-card")).toBeTruthy();
     await user.click(screen.getByTestId("ui-style-mono"));
-    expect(
-      screen.getByTestId("ui-style-mono").getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByTestId("ui-style-mono").getAttribute("aria-checked")).toBe("true");
     await user.click(
       within(screen.getByTestId("ui-style-card")).getByRole("button", {
         name: "Save style",
       }),
     );
-    const put = calls.find(
-      (c) => c.method === "PUT" && c.url.endsWith("/api/ui-style"),
-    );
+    const put = calls.find((c) => c.method === "PUT" && c.url.endsWith("/api/ui-style"));
     expect(JSON.parse(put!.body!)).toEqual({
       ui_style: "mono",
       ui_palettes: { saas: "aurora", glass: "ocean", mono: "aurora" },
@@ -1677,51 +1321,32 @@ describe("system style card", () => {
     expect(await screen.findByTestId("ui-style-card")).toBeTruthy();
     // glass has the ocean palette from the system value
     await user.click(screen.getByTestId("ui-style-glass"));
-    await vi.waitFor(() =>
-      expect(
-        screen.getByTestId("ui-palette-ocean").getAttribute("aria-checked"),
-      ).toBe("true"),
-    );
+    await vi.waitFor(() => expect(screen.getByTestId("ui-palette-ocean").getAttribute("aria-checked")).toBe("true"));
     await user.click(screen.getByTestId("ui-palette-sunset"));
-    expect(
-      screen.getByTestId("ui-palette-sunset").getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByTestId("ui-palette-sunset").getAttribute("aria-checked")).toBe("true");
     // another style shows its own palette, and glass keeps the pick
     await user.click(screen.getByTestId("ui-style-saas"));
-    expect(
-      screen.getByTestId("ui-palette-aurora").getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByTestId("ui-palette-aurora").getAttribute("aria-checked")).toBe("true");
     await user.click(screen.getByTestId("ui-style-glass"));
-    expect(
-      screen.getByTestId("ui-palette-sunset").getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByTestId("ui-palette-sunset").getAttribute("aria-checked")).toBe("true");
     await user.click(
       within(screen.getByTestId("ui-style-card")).getByRole("button", {
         name: "Save style",
       }),
     );
-    const put = calls.find(
-      (c) => c.method === "PUT" && c.url.endsWith("/api/ui-style"),
-    );
+    const put = calls.find((c) => c.method === "PUT" && c.url.endsWith("/api/ui-style"));
     expect(JSON.parse(put!.body!)).toEqual({
       ui_style: "glass",
       ui_palettes: { saas: "aurora", glass: "sunset", mono: "aurora" },
     });
-    await vi.waitFor(() =>
-      expect(document.documentElement.dataset.palette).toBe("sunset"),
-    );
+    await vi.waitFor(() => expect(document.documentElement.dataset.palette).toBe("sunset"));
   });
 });
 
 describe("registration settings card", () => {
   it("shows the stored switch, and saves the new value", async () => {
-    const calls = renderApp(
-      ["identity:settings:write", "identity:settings:read"],
-      "/system",
-      (c) =>
-        c.url.endsWith("/api/registration-settings") && c.method === "GET"
-          ? { requiresApproval: true, registrationEnabled: true }
-          : { requiresApproval: false, registrationEnabled: true },
+    const calls = renderApp(["identity:settings:write", "identity:settings:read"], "/system", (c) =>
+      c.url.endsWith("/api/registration-settings") && c.method === "GET" ? { requiresApproval: true, registrationEnabled: true } : { requiresApproval: false, registrationEnabled: true },
     );
     const user = userEvent.setup();
     const card = await screen.findByTestId("registration-card");
@@ -1730,28 +1355,15 @@ describe("registration settings card", () => {
     });
     await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("true"));
     await user.click(sw);
-    await waitFor(() =>
-      expect(
-        calls.find((c) => c.method === "PUT" && c.url.endsWith("/api/registration-settings")),
-      ).toBeTruthy(),
-    );
-    const put = calls.find(
-      (c) => c.method === "PUT" && c.url.endsWith("/api/registration-settings"),
-    );
+    await waitFor(() => expect(calls.find((c) => c.method === "PUT" && c.url.endsWith("/api/registration-settings"))).toBeTruthy());
+    const put = calls.find((c) => c.method === "PUT" && c.url.endsWith("/api/registration-settings"));
     expect(JSON.parse(put!.body!)).toEqual({ requires_approval: false });
     expect(within(card).queryByRole("button", { name: "Save" })).toBeNull();
     await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
   });
 
   it("says so when registration is turned off on the server", async () => {
-    renderApp(
-      ["identity:settings:write", "identity:settings:read"],
-      "/system",
-      (c) =>
-        c.url.endsWith("/api/registration-settings")
-          ? { requiresApproval: true }
-          : {},
-    );
+    renderApp(["identity:settings:write", "identity:settings:read"], "/system", (c) => (c.url.endsWith("/api/registration-settings") ? { requiresApproval: true } : {}));
     expect(await screen.findByText(/turned off on the server/)).toBeTruthy();
   });
 });
@@ -1798,64 +1410,34 @@ describe("dictionary storage of a user", () => {
           : {};
 
   it("shows what the user stores against the limit and sets an own limit", async () => {
-    const calls = renderApp(
-      ["identity:user:read", "dictionary:settings:*"],
-      "/users/u1",
-      answer,
-    );
+    const calls = renderApp(["identity:user:read", "dictionary:settings:*"], "/users/u1", answer);
     const u = userEvent.setup();
     const image = await screen.findByTestId("quota-image");
-    expect(within(image).getByTestId("quota-image-usage").textContent).toBe(
-      "3 MiB of 20 MiB (default)",
-    );
-    expect(screen.getByTestId("quota-content-usage").textContent).toBe(
-      "12 KiB of 256 MiB (default)",
-    );
+    expect(within(image).getByTestId("quota-image-usage").textContent).toBe("3 MiB of 20 MiB (default)");
+    expect(screen.getByTestId("quota-content-usage").textContent).toBe("12 KiB of 256 MiB (default)");
     await u.type(within(image).getByLabelText("Own limit (MiB)"), "50");
     await u.click(screen.getByRole("button", { name: "Save limits" }));
-    const put = calls.find(
-      (c) => c.method === "PUT" && c.url.endsWith("/quota"),
-    );
-    expect(put!.url).toBe(
-      "https://api.example.com/api/dictionary/users/u1/quota",
-    );
+    const put = calls.find((c) => c.method === "PUT" && c.url.endsWith("/quota"));
+    expect(put!.url).toBe("https://api.example.com/api/dictionary/users/u1/quota");
     expect(JSON.parse(put!.body!)).toEqual({
       quotas: { content: 0, image: 50 * MIB, audio: 0 },
     });
     expect(await screen.findByText("Storage limits saved.")).toBeTruthy();
-    expect(screen.getByTestId("quota-image-usage").textContent).toContain(
-      "(own limit)",
-    );
+    expect(screen.getByTestId("quota-image-usage").textContent).toContain("(own limit)");
   });
 
   it("recalculates the storage of the user and shows what changed", async () => {
-    const calls = renderApp(
-      ["identity:user:read", "dictionary:settings:*"],
-      "/users/u1",
-      answer,
-    );
+    const calls = renderApp(["identity:user:read", "dictionary:settings:*"], "/users/u1", answer);
     const u = userEvent.setup();
     await screen.findByTestId("quota-image");
     await u.click(screen.getByRole("button", { name: "Recalculate" }));
-    const post = calls.find(
-      (c) => c.method === "POST" && c.url.endsWith("/storage/recalculate"),
-    );
-    expect(post!.url).toBe(
-      "https://api.example.com/api/dictionary/users/u1/storage/recalculate",
-    );
-    expect(
-      await screen.findByText(
-        /Storage recalculated\. Changed: Images: 9 MiB → 3 MiB\./,
-      ),
-    ).toBeTruthy();
+    const post = calls.find((c) => c.method === "POST" && c.url.endsWith("/storage/recalculate"));
+    expect(post!.url).toBe("https://api.example.com/api/dictionary/users/u1/storage/recalculate");
+    expect(await screen.findByText(/Storage recalculated\. Changed: Images: 9 MiB → 3 MiB\./)).toBeTruthy();
   });
 
   it("has no recalculate button with only the read permission", async () => {
-    renderApp(
-      ["identity:user:read", "dictionary:settings:read"],
-      "/users/u1",
-      answer,
-    );
+    renderApp(["identity:user:read", "dictionary:settings:read"], "/users/u1", answer);
     await screen.findByTestId("quota-image");
     expect(screen.queryByRole("button", { name: "Recalculate" })).toBeNull();
   });
@@ -1867,11 +1449,7 @@ describe("dictionary storage of a user", () => {
   });
 
   it("shows the usage but no inputs with only the read permission", async () => {
-    renderApp(
-      ["identity:user:read", "dictionary:settings:read"],
-      "/users/u1",
-      answer,
-    );
+    renderApp(["identity:user:read", "dictionary:settings:read"], "/users/u1", answer);
     expect(await screen.findByTestId("quota-image")).toBeTruthy();
     expect(screen.queryByLabelText("Own limit (MiB)")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save limits" })).toBeNull();

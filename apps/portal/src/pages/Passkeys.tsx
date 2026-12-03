@@ -1,6 +1,33 @@
 import { ApiError } from "@huponx/auth-client";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, cn, createPasskey, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DoneAlert, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorAlert, iconTone, passkeyFailure, passkeysSupported, rememberPasskey, TextField, useAction } from "@huponx/ui-kit";
-import { KeyRound, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  cn,
+  createPasskey,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DoneAlert,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  ErrorAlert,
+  iconTone,
+  passkeyFailure,
+  passkeysSupported,
+  rememberPasskey,
+  TextField,
+  useAction,
+} from "@huponx/ui-kit";
+import { KeyRound, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -110,13 +137,7 @@ export function Passkeys() {
     void (dialogue.kind === "add" ? add() : remove(dialogue.passkey));
   }
 
-  const title = !dialogue
-    ? ""
-    : dialogue.kind === "add"
-      ? t("security.passkeys.addTitle")
-      : dialogue.kind === "rename"
-        ? t("security.passkeys.renameTitle")
-        : t("security.passkeys.deleteTitle");
+  const title = !dialogue ? "" : dialogue.kind === "add" ? t("security.passkeys.addTitle") : dialogue.kind === "rename" ? t("security.passkeys.renameTitle") : t("security.passkeys.deleteTitle");
   const description = !dialogue
     ? ""
     : dialogue.kind === "add"
@@ -150,14 +171,13 @@ export function Passkeys() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{p.name}</div>
                   <div className="text-xs text-muted-foreground">
-                    {p.synced ? t("security.passkeys.synced") : t("security.passkeys.deviceBound")} ·{" "}
-                    {p.lastUsedAt ? t("security.passkeys.lastUsed", { date: date(p.lastUsedAt) }) : t("security.passkeys.neverUsed")}
+                    {p.synced ? t("security.passkeys.synced") : t("security.passkeys.deviceBound")} · {p.lastUsedAt ? t("security.passkeys.lastUsed", { date: date(p.lastUsedAt) }) : t("security.passkeys.neverUsed")}
                   </div>
                 </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="ghost" size="icon-sm" aria-label={t("security.passkeys.actions", { name: p.name })}>
-                      <MoreHorizontal aria-hidden="true" />
+                      <Ellipsis aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">

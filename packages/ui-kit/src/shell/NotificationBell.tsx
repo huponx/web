@@ -151,8 +151,7 @@ export function NotificationBell({ state, labels, language, link: Link, now }: N
       </>
     );
     // the right padding keeps the text clear of the archive button
-    const cls =
-      "flex min-w-0 flex-1 gap-3 px-4 py-3 pr-12 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50";
+    const cls = "flex min-w-0 flex-1 gap-3 px-4 py-3 pr-12 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50";
     const opened = () => {
       if (!it.read) void state.markRead([it.id]);
       setOpen(false);
@@ -182,11 +181,7 @@ export function NotificationBell({ state, labels, language, link: Link, now }: N
         <Button variant="ghost" size="icon" className="relative" aria-label={unread > 0 ? labels.unread(unread) : labels.title} data-testid="notifications">
           <Bell aria-hidden="true" />
           {unread > 0 ? (
-            <span
-              className="absolute top-0.5 right-0.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white"
-              data-testid="notifications-badge"
-              aria-hidden="true"
-            >
+            <span className="absolute top-0.5 right-0.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white" data-testid="notifications-badge" aria-hidden="true">
               {badge}
             </span>
           ) : null}
@@ -217,10 +212,7 @@ export function NotificationBell({ state, labels, language, link: Link, now }: N
           </div>
           <div
             ref={setScroller}
-            className={cn(
-              "max-h-96 overflow-y-auto",
-              moreBelow && "[-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)] [mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]",
-            )}
+            className={cn("max-h-96 overflow-y-auto", moreBelow && "[-webkit-mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)] [mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]")}
             data-testid="notifications-list"
           >
             {failed ? (
@@ -238,12 +230,7 @@ export function NotificationBell({ state, labels, language, link: Link, now }: N
             ) : (
               <ul>
                 {items.map((it) => (
-                  <li
-                    key={it.id}
-                    className="group relative flex items-start border-b last:border-b-0 data-[read=false]:bg-primary/5"
-                    data-testid="notification"
-                    data-read={it.read}
-                  >
+                  <li key={it.id} className="group relative flex items-start border-b last:border-b-0 data-[read=false]:bg-primary/5" data-testid="notification" data-read={it.read}>
                     {row(it)}
                     <Tooltip>
                       <TooltipTrigger asChild>
