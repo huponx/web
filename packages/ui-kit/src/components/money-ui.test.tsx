@@ -131,7 +131,11 @@ describe("BottomNav", () => {
       />,
     );
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Wallet"]);
+    expect(
+      within(nav)
+        .getAllByRole("link")
+        .map((a) => a.textContent),
+    ).toEqual(["Home", "Wallet"]);
     await userEvent.setup().click(within(nav).getByRole("button", { name: "Add" }));
     expect(add).toHaveBeenCalledTimes(1);
   });
@@ -187,7 +191,12 @@ describe("ResponsiveDialog", () => {
 
 describe("AppShell sidebarTop and bottomBar", () => {
   const labels: ShellLabels = {
-    navigation: "Main", collapse: "Collapse", expand: "Expand", openMenu: "Open menu", closeMenu: "Close menu", breadcrumb: "Breadcrumb",
+    navigation: "Main",
+    collapse: "Collapse",
+    expand: "Expand",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+    breadcrumb: "Breadcrumb",
     theme: { group: "Theme", light: "Light", dark: "Dark", system: "System" },
   };
   function shell(props: { sidebarTop?: Parameters<typeof AppShell>[0]["sidebarTop"]; bottomBar?: React.ReactNode }) {

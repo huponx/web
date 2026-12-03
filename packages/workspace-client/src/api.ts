@@ -76,9 +76,9 @@ export function workspaceApi(c: AuthClient) {
     remove: (id: string) => c.api("DELETE", `/api/workspaces/${enc(id)}`),
     leave: (id: string) => c.api("POST", `/api/workspaces/${enc(id)}/leave`, {}),
     members: (id: string) =>
-      c.api<{ members?: { userId?: string; email?: string; displayName?: string; role?: string }[] }>("GET", `/api/workspaces/${enc(id)}/members`).then((r) =>
-        (r.members ?? []).map((m): Member => ({ userId: m.userId ?? "", email: m.email ?? "", displayName: m.displayName ?? "", role: roleOf(m.role) })),
-      ),
+      c
+        .api<{ members?: { userId?: string; email?: string; displayName?: string; role?: string }[] }>("GET", `/api/workspaces/${enc(id)}/members`)
+        .then((r) => (r.members ?? []).map((m): Member => ({ userId: m.userId ?? "", email: m.email ?? "", displayName: m.displayName ?? "", role: roleOf(m.role) }))),
     setRole: (id: string, userId: string, role: Exclude<Role, "owner">) => c.api("PUT", `/api/workspaces/${enc(id)}/members/${enc(userId)}/role`, { role: roleEnum(role) }),
     makeOwner: (id: string, userId: string) => c.api("POST", `/api/workspaces/${enc(id)}/members/${enc(userId)}/make-owner`, {}),
     removeMember: (id: string, userId: string) => c.api("DELETE", `/api/workspaces/${enc(id)}/members/${enc(userId)}`),
@@ -87,8 +87,7 @@ export function workspaceApi(c: AuthClient) {
     createInvite: (id: string, role: Exclude<Role, "owner">, email?: string) =>
       c.api<{ invite: RawInvite; link: string }>("POST", `/api/workspaces/${enc(id)}/invites`, { role: roleEnum(role), ...(email ? { email } : {}) }).then((r) => ({ invite: invite(r.invite), link: r.link })),
     revokeInvite: (id: string, inviteId: string) => c.api("DELETE", `/api/workspaces/${enc(id)}/invites/${enc(inviteId)}`),
-    resendInvite: (id: string, inviteId: string) =>
-      c.api<{ invite: RawInvite; link: string }>("POST", `/api/workspaces/${enc(id)}/invites/${enc(inviteId)}/resend`, {}).then((r) => ({ invite: invite(r.invite), link: r.link })),
+    resendInvite: (id: string, inviteId: string) => c.api<{ invite: RawInvite; link: string }>("POST", `/api/workspaces/${enc(id)}/invites/${enc(inviteId)}/resend`, {}).then((r) => ({ invite: invite(r.invite), link: r.link })),
     acceptInvite: (token: string) => c.api<{ workspace: RawWorkspace }>("POST", "/api/workspace-invites/accept", { token }).then((r) => workspace(r.workspace)),
   };
 }

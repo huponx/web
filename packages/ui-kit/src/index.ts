@@ -10,6 +10,13 @@ export type { ButtonProps } from "./components/ui/button";
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./components/ui/card";
 export { AutoAlert, NOTICE_MS } from "./components/auto-alert";
 export { Collapse } from "./components/collapse";
+export { CollapsibleGroup } from "./components/collapsible-group";
+export type { CollapsibleGroupProps } from "./components/collapsible-group";
+export { useMediaQuery, useNarrow } from "./hooks/useMediaQuery";
+export { UserOverrideTable, defaultUserOverrideLabels } from "./components/user-override-table";
+export type { UserOverrideLabels, UserOverrideRow, UserOverrideTableProps, UserOverrideUser } from "./components/user-override-table";
+export { AddCountryDialog, HolidayCalendar, HolidayTable, ImportDaysDialog, defaultHolidayLabels, parseHolidayLines } from "./components/holiday-calendar";
+export type { AddCountryDialogProps, HolidayCalendarProps, HolidayCountry, HolidayDay, HolidayKind, HolidayLabels, HolidayTableProps, ImportDaysDialogProps } from "./components/holiday-calendar";
 export { MASK, MaskedGroup, MaskedValue } from "./components/masked-value";
 export { InlineMessage } from "./components/inline-message";
 export { PageMessage } from "./components/page-message";
@@ -46,23 +53,7 @@ export { translateApiError } from "./lib/api-error";
 export type { ApiErrorLike, Translator } from "./lib/api-error";
 export { UiMessagesProvider, useUiMessages } from "./components/messages";
 export type { PickerMessages, UiMessages } from "./components/messages";
-export {
-  ActionLabel,
-  Actions,
-  BadgeList,
-  DataTable,
-  DoneAlert,
-  ErrorAlert,
-  LoadMore,
-  Loading,
-  Modal,
-  PageTitle,
-  ROW_ACTION,
-  SelectField,
-  TextAreaField,
-  TextField,
-  errorText,
-} from "./components/page-parts";
+export { ActionLabel, Actions, BadgeList, DataTable, DoneAlert, ErrorAlert, LoadMore, Loading, Modal, PageTitle, ROW_ACTION, SelectField, TextAreaField, TextField, errorText } from "./components/page-parts";
 export type { Column } from "./components/page-parts";
 export { ClearButton } from "./components/clear-button";
 export { Stepper } from "./components/stepper";
@@ -117,7 +108,7 @@ export {
 export { Input, Textarea } from "./components/ui/input";
 export { Label } from "./components/ui/label";
 export { ScrollArea } from "./components/ui/scroll-area";
-export { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./components/ui/select";
+export { FIELD_BOX, Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./components/ui/select";
 export { Separator } from "./components/ui/separator";
 export { Switch } from "./components/ui/switch";
 export type { SwitchProps } from "./components/ui/switch";
@@ -139,22 +130,7 @@ export { applyTheme, THEME_STORAGE_KEY, ThemeProvider, useTheme } from "./theme/
 export type { ResolvedTheme, Theme } from "./theme/ThemeProvider";
 export { applyAccountLocale, useAccountProfile, useAccountLocale, rememberLanguageChoice } from "./account/useAccount";
 export type { AccountProfile } from "./account/useAccount";
-export {
-  applyPalette,
-  applyStyle,
-  DEFAULT_UI_PALETTE,
-  DEFAULT_UI_STYLE,
-  isUIPalette,
-  isUIStyle,
-  PALETTE_STORAGE_KEY,
-  STYLE_STORAGE_KEY,
-  StyleProvider,
-  systemStyleOf,
-  UI_PALETTES,
-  UI_STYLES,
-  useSystemStyle,
-  useUIStyle,
-} from "./style/StyleProvider";
+export { applyPalette, applyStyle, DEFAULT_UI_PALETTE, DEFAULT_UI_STYLE, isUIPalette, isUIStyle, PALETTE_STORAGE_KEY, STYLE_STORAGE_KEY, StyleProvider, systemStyleOf, UI_PALETTES, UI_STYLES, useSystemStyle, useUIStyle } from "./style/StyleProvider";
 export type { SystemStyleReply, UIPalette, UIStyle } from "./style/StyleProvider";
 export { useAccountTheme } from "./theme/useAccountTheme";
 export { ThemeSwitch } from "./theme/ThemeSwitch";
@@ -190,3 +166,9 @@ export { canonicalTimeZone, timeZoneOptions } from "./lib/time-zones";
 export { CategoryIcon } from "./components/category-icon";
 export { isPhone, openFocus } from "./lib/open-focus";
 export { FitText } from "./components/fit-text";
+export { CategoryChips, CHIP_LIMIT, defaultCategoryPickerLabels } from "./components/category-picker";
+export type { CategoryOption, CategoryPickerLabels, CategoryPickerProps } from "./components/category-picker";
+export { EventCalendar, defaultEventCalendarLabels } from "./components/event-calendar";
+export type { EventCalendarLabels, EventCalendarProps, EventTone } from "./components/event-calendar";
+export { newKey } from "./lib/ids";
+export { todayIn } from "./lib/today";

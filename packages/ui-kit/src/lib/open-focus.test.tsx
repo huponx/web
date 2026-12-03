@@ -3,7 +3,8 @@ import { DialogContent, Dialog, DialogTitle, DialogDescription } from "../compon
 import { ResponsiveDialog } from "../components/responsive-dialog";
 
 const phone = (on: boolean) => {
-  window.matchMedia = ((q: string) => ({ matches: on && q.includes("pointer: coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as unknown as MediaQueryList) as typeof window.matchMedia;
+  window.matchMedia = ((q: string) =>
+    ({ matches: on && q.includes("pointer: coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as unknown as MediaQueryList) as typeof window.matchMedia;
 };
 
 describe("focus when a dialog opens", () => {
@@ -11,7 +12,11 @@ describe("focus when a dialog opens", () => {
 
   it("moves into the first field on a computer", async () => {
     phone(false);
-    render(<ResponsiveDialog open onOpenChange={() => {}} title="T"><input aria-label="name" /></ResponsiveDialog>);
+    render(
+      <ResponsiveDialog open onOpenChange={() => {}} title="T">
+        <input aria-label="name" />
+      </ResponsiveDialog>,
+    );
     await waitFor(() => expect(screen.getByLabelText("name")).toHaveFocus());
   });
 

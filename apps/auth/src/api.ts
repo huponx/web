@@ -126,8 +126,7 @@ export const authApi = {
   /** Asks for an account: the answer is the same for a known address, the link to set the password comes by e-mail. */
   register: (email: string, name: string, locale: string) => post<unknown>("/auth-api/register", { email, name, locale }),
   /** `theme` and `locale` are what the user picked on the sign in page (empty: not touched); the account keeps them. */
-  login: (email: string, password: string, returnTo: string, prefs: { theme?: string; locale?: string } = {}) =>
-    post<Next & { theme?: string; locale?: string }>("/auth-api/login", { email, password, return_to: returnTo, ...prefs }),
+  login: (email: string, password: string, returnTo: string, prefs: { theme?: string; locale?: string } = {}) => post<Next & { theme?: string; locale?: string }>("/auth-api/login", { email, password, return_to: returnTo, ...prefs }),
   /** Resolves with the second factors of the user when the challenge is still valid. */
   checkMfa: (c: string) => call<Partial<MfaMethods>>("GET", `/auth-api/login/mfa${q({ c })}`).then((r) => ({ totp: r.totp !== false, passkey: r.passkey === true })),
   verifyMfa: (c: string, code: string) => post<Next>("/auth-api/login/mfa", { c, code }),
@@ -154,15 +153,12 @@ export const authApi = {
   confirmMfa: (code: string, returnTo: string) => post<{ recoveryCodes: string[]; redirect: string }>("/auth-api/account/mfa", { code, return_to: returnTo }),
   disableMfa: (password: string, code: string) => post<unknown>("/auth-api/account/mfa/disable", { password, code }),
   /** The passkeys of the signed in user; 404 (not_found) when the server has them turned off. */
-  passkeys: () =>
-    call<{ passkeys?: Passkey[]; max?: number }>("GET", "/auth-api/account/passkeys").then((r) => ({ passkeys: r.passkeys ?? [], max: r.max ?? 20 })),
+  passkeys: () => call<{ passkeys?: Passkey[]; max?: number }>("GET", "/auth-api/account/passkeys").then((r) => ({ passkeys: r.passkeys ?? [], max: r.max ?? 20 })),
   /** Checks the password and returns the options of the creation ceremony. */
   beginPasskey: (password: string) => post<Ceremony>("/auth-api/account/passkeys/begin", { password }),
   /** `redirect` is where to go on (the checked return_to); a page that was an enrollment follows it. */
-  finishPasskey: (c: string, credential: unknown, name: string, returnTo = "") =>
-    post<Passkey & Next>("/auth-api/account/passkeys/finish", { c, credential, name, return_to: returnTo }),
+  finishPasskey: (c: string, credential: unknown, name: string, returnTo = "") => post<Passkey & Next>("/auth-api/account/passkeys/finish", { c, credential, name, return_to: returnTo }),
   renamePasskey: (id: string, name: string) => send<unknown>("PATCH", `/auth-api/account/passkeys/${encodeURIComponent(id)}`, { name }),
   deletePasskey: (id: string, password: string) => send<unknown>("DELETE", `/auth-api/account/passkeys/${encodeURIComponent(id)}`, { password }),
-  logout: (f: { postLogoutRedirectUri: string; state: string; clientId: string }) =>
-    post<Next>("/auth-api/logout", { post_logout_redirect_uri: f.postLogoutRedirectUri, state: f.state, client_id: f.clientId }),
+  logout: (f: { postLogoutRedirectUri: string; state: string; clientId: string }) => post<Next>("/auth-api/logout", { post_logout_redirect_uri: f.postLogoutRedirectUri, state: f.state, client_id: f.clientId }),
 };

@@ -12,12 +12,7 @@ import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
 import Underline from "@tiptap/extension-underline";
 import { NodeSelection } from "@tiptap/pm/state";
-import {
-  IMAGE_REF,
-  imageWidth,
-  MAX_IMAGE_WIDTH,
-  MIN_IMAGE_WIDTH,
-} from "../lib/cardHtml";
+import { IMAGE_REF, imageWidth, MAX_IMAGE_WIDTH, MIN_IMAGE_WIDTH } from "../lib/cardHtml";
 
 /** An image of the card: only a reference `dictimg:<uuid>`; the view shows the blob URL `resolve` gives. */
 export const CardImage = Node.create<{
@@ -48,8 +43,7 @@ export const CardImage = Node.create<{
         getAttrs: (el) =>
           IMAGE_REF.test((el as HTMLElement).getAttribute("src") ?? "")
             ? {
-                width:
-                  imageWidth((el as HTMLElement).getAttribute("width")) ?? null,
+                width: imageWidth((el as HTMLElement).getAttribute("width")) ?? null,
               }
             : false,
       },
@@ -86,9 +80,7 @@ export const CardImage = Node.create<{
         if (e.target === handle) return;
         const pos = getPos();
         if (pos === undefined) return;
-        view.dispatch(
-          view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)),
-        );
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
         view.focus();
       });
 
@@ -108,14 +100,8 @@ export const CardImage = Node.create<{
       });
       handle.addEventListener("pointermove", (e) => {
         if (!dragging) return;
-        const max = Math.min(
-          MAX_IMAGE_WIDTH,
-          dom.parentElement?.clientWidth || MAX_IMAGE_WIDTH,
-        );
-        width = Math.max(
-          MIN_IMAGE_WIDTH,
-          Math.min(max, Math.round(startWidth + (e.clientX - startX))),
-        );
+        const max = Math.min(MAX_IMAGE_WIDTH, dom.parentElement?.clientWidth || MAX_IMAGE_WIDTH);
+        width = Math.max(MIN_IMAGE_WIDTH, Math.min(max, Math.round(startWidth + (e.clientX - startX))));
         img.width = width;
       });
       const end = () => {
@@ -123,9 +109,7 @@ export const CardImage = Node.create<{
         dragging = false;
         const pos = getPos();
         if (pos === undefined) return;
-        view.dispatch(
-          view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, width }),
-        );
+        view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, width }));
       };
       handle.addEventListener("pointerup", end);
       handle.addEventListener("pointercancel", end);
@@ -155,37 +139,15 @@ export const AudioSlot = Node.create({
       {
         tag: "span[data-audio-slot]",
         getAttrs: (el) => ({
-          kind:
-            (el as HTMLElement).getAttribute("data-audio-slot") === "us"
-              ? "us"
-              : "uk",
+          kind: (el as HTMLElement).getAttribute("data-audio-slot") === "us" ? "us" : "uk",
         }),
       },
     ];
   },
   renderHTML({ node }) {
     const kind = node.attrs.kind === "us" ? "us" : "uk";
-    return [
-      "span",
-      { "data-audio-slot": kind, class: "audio-slot" },
-      `${kind.toUpperCase()} ▶`,
-    ];
+    return ["span", { "data-audio-slot": kind, class: "audio-slot" }, `${kind.toUpperCase()} ▶`];
   },
 });
 
-export const cardExtensions = (resolve: (id: string) => Promise<string>) => [
-  Document,
-  Paragraph,
-  Text,
-  Bold,
-  Italic,
-  Underline,
-  BulletList,
-  OrderedList,
-  ListItem,
-  HardBreak,
-  HorizontalRule,
-  History,
-  CardImage.configure({ resolve }),
-  AudioSlot,
-];
+export const cardExtensions = (resolve: (id: string) => Promise<string>) => [Document, Paragraph, Text, Bold, Italic, Underline, BulletList, OrderedList, ListItem, HardBreak, HorizontalRule, History, CardImage.configure({ resolve }), AudioSlot];

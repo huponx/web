@@ -54,7 +54,7 @@ export function usePrivacy(client: AuthClient): Preferences {
   }, [client]);
   /** Shows the value at once, saves it, and puts the old one back when that fails. */
   const save = useCallback(
-    async <T,>(key: string, value: T, set: (v: T) => void, before: T) => {
+    async <T>(key: string, value: T, set: (v: T) => void, before: T) => {
       set(value);
       try {
         // PUT replaces the whole object: read it again so the other keys (and other devices' changes) are kept

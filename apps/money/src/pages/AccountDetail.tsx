@@ -1,4 +1,39 @@
-import { formatDate, Actions, StatCard, StatGrid, Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, ErrorAlert, LoadMore, Loading, MoneyField, MonthStepper, PageTitle, ResponsiveDialog, SelectField, SwitchRow, Tabs, TabsContent, TabsList, TabsTrigger, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, useConfirm, useLoad, usePaged, Amount, FitText } from "@huponx/ui-kit";
+import {
+  formatDate,
+  Actions,
+  StatCard,
+  StatGrid,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  DataTable,
+  ErrorAlert,
+  LoadMore,
+  Loading,
+  MoneyField,
+  MonthStepper,
+  PageTitle,
+  ResponsiveDialog,
+  SelectField,
+  SwitchRow,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  TextField,
+  ToggleGroup,
+  ToggleGroupItem,
+  tone,
+  useAction,
+  useConfirm,
+  useLoad,
+  usePaged,
+  Amount,
+  FitText,
+} from "@huponx/ui-kit";
 import { useWorkspace } from "@huponx/workspace-client";
 import { Archive, ArrowRightLeft, Pencil, Scale, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -32,7 +67,9 @@ function AdjustDialog({ account, onClose }: { account: Account; onClose: () => v
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <ErrorAlert error={act.error} />
         <MoneyField label={account.liability ? t("accounts.realOwed") : t("accounts.realBalance")} value={real} onValueChange={setReal} currency={account.currency} locale={i18n.resolvedLanguage} />
-        <p className="text-sm text-muted-foreground" role="status">{t("accounts.difference", { amount: money(Math.abs(diff), account.currency), sign: diff >= 0 ? "+" : "−" })}</p>
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("accounts.difference", { amount: money(Math.abs(diff), account.currency), sign: diff >= 0 ? "+" : "−" })}
+        </p>
         <TextField label={t("accounts.reason")} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} required />
         <Actions>
           <Button type="submit" busy={act.busy} disabled={diff === 0 || !reason.trim()}>
@@ -136,7 +173,7 @@ function MoveDialog({ account, onClose }: { account: Account; onClose: () => voi
   const [key] = useState(newKey);
   const preview = useLoad(() => (target ? api.previewAccountMove(target, [account.id]) : Promise.resolve(undefined)), [api, account.id, target]);
   const p = preview.data;
-  const name = (w: { kind: string; name?: string }) => (w.kind === "personal" ? t("workspace.personalName") : w.name ?? "");
+  const name = (w: { kind: string; name?: string }) => (w.kind === "personal" ? t("workspace.personalName") : (w.name ?? ""));
   const created = (p?.categories ?? []).filter((c) => c.action === "create");
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -168,13 +205,17 @@ function MoveDialog({ account, onClose }: { account: Account; onClose: () => voi
               </ul>
               {p.group.length > 1 ? <p className="text-xs text-muted-foreground">{t("accounts.move.groupHint")}</p> : null}
             </div>
-            <p className="text-sm" data-testid="move-counts">{t("accounts.move.counts", p.counts)}</p>
+            <p className="text-sm" data-testid="move-counts">
+              {t("accounts.move.counts", p.counts)}
+            </p>
             {created.length > 0 ? <p className="text-sm">{t("accounts.move.created", { names: created.map((c) => c.name).join(", ") })}</p> : null}
             {p.droppedGrants.length > 0 ? <p className="text-sm">{t("accounts.move.dropped", { names: [...new Set(p.droppedGrants.map((g) => memberName(g.userId)))].join(", ") })}</p> : null}
             <p className="text-xs text-muted-foreground">{t("accounts.move.budgets")}</p>
             {p.blockers.length > 0 ? (
               <ul className="list-disc pl-5 text-sm text-destructive" role="alert">
-                {p.blockers.map((b, i) => <li key={i}>{b.message}</li>)}
+                {p.blockers.map((b, i) => (
+                  <li key={i}>{b.message}</li>
+                ))}
               </ul>
             ) : p.targetFamily ? (
               <>
@@ -204,7 +245,18 @@ function MoveDialog({ account, onClose }: { account: Account; onClose: () => voi
   );
 }
 
-const ENTRY_KEY: Record<string, string> = { opening_balance: "opening", income: "income", expense: "expense", refund: "refund", transfer_out: "transferOut", transfer_in: "transferIn", adjustment: "adjustment", lend: "lend", borrow: "borrow", debt_repayment: "debtRepayment" };
+const ENTRY_KEY: Record<string, string> = {
+  opening_balance: "opening",
+  income: "income",
+  expense: "expense",
+  refund: "refund",
+  transfer_out: "transferOut",
+  transfer_in: "transferIn",
+  adjustment: "adjustment",
+  lend: "lend",
+  borrow: "borrow",
+  debt_repayment: "debtRepayment",
+};
 
 /** One account: its balance, the month, its history (ledger entries), and what the caller may do with it. */
 export function AccountDetail() {
@@ -248,7 +300,8 @@ export function AccountDetail() {
       {dialog === "edit" ? <EditDialog account={a} onClose={() => setDialog(undefined)} /> : null}
       {dialog === "access" ? <AccessDialog account={a} onClose={() => setDialog(undefined)} /> : null}
       {dialog === "move" ? <MoveDialog account={a} onClose={() => setDialog(undefined)} /> : null}
-      <PageTitle description={`${t(`accounts.types.${a.type}`)} · ${a.currency}`}
+      <PageTitle
+        description={`${t(`accounts.types.${a.type}`)} · ${a.currency}`}
         actions={
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -273,7 +326,9 @@ export function AccountDetail() {
               <Amount minor={Math.abs(a.balance)} currency={a.currency} kind={a.liability && a.balance < 0 ? "in" : undefined} />
             </FitText>
             {a.liability && a.balance < 0 ? <p className="text-xs font-normal text-muted-foreground">{t("accounts.creditBalanceHint")}</p> : null}
-            {a.liability && a.creditLimit > 0 ? <p className="text-xs font-normal text-muted-foreground">{t("accounts.limitLine", { limit: money(a.creditLimit, a.currency), available: money(Math.max(0, a.creditLimit - a.balance), a.currency) })}</p> : null}
+            {a.liability && a.creditLimit > 0 ? (
+              <p className="text-xs font-normal text-muted-foreground">{t("accounts.limitLine", { limit: money(a.creditLimit, a.currency), available: money(Math.max(0, a.creditLimit - a.balance), a.currency) })}</p>
+            ) : null}
             {a.allocated > 0 ? (
               <div className="mt-1 text-xs font-normal text-muted-foreground" data-testid="account-allocation" title={t("accounts.freeBalanceHint")}>
                 <p>{t("accounts.allocatedToGoals", { amount: money(a.allocated, a.currency) })}</p>
@@ -288,7 +343,7 @@ export function AccountDetail() {
           </CardHeader>
           <CardContent className="text-xl font-semibold">
             <FitText>
-<Amount minor={a.opening} currency={a.currency} />
+              <Amount minor={a.opening} currency={a.currency} />
             </FitText>
           </CardContent>
         </Card>
@@ -325,7 +380,7 @@ export function AccountDetail() {
               </Button>
             ) : null}
             {!a.archived ? (
-              <Button size="sm" variant="outline" onClick={() => void archive()}title={t("accounts.archive")}>
+              <Button size="sm" variant="outline" onClick={() => void archive()} title={t("accounts.archive")}>
                 <Archive aria-hidden="true" />
                 <span className="max-sm:sr-only">{t("accounts.archive")}</span>
               </Button>
@@ -348,12 +403,24 @@ export function AccountDetail() {
           <ErrorAlert error={sum.error} />
           {sum.data ? (
             <StatGrid columns={3}>
-              <StatCard label={t("dashboard.income")}><Amount minor={sum.data.income} currency={a.currency} kind="in" /></StatCard>
-              <StatCard label={t("dashboard.expense")}><Amount minor={sum.data.expense} currency={a.currency} kind="out" /></StatCard>
-              <StatCard label={t("dashboard.net")}><Amount minor={Math.abs(sum.data.net)} currency={a.currency} kind={sum.data.net >= 0 ? "in" : "out"} /></StatCard>
-              <StatCard label={t("accounts.transfersIn")}><Amount minor={sum.data.transfersIn} currency={a.currency} /></StatCard>
-              <StatCard label={t("accounts.transfersOut")}><Amount minor={sum.data.transfersOut} currency={a.currency} /></StatCard>
-              <StatCard label={t("accounts.adjustments")}><Amount minor={Math.abs(sum.data.adjustments)} currency={a.currency} /></StatCard>
+              <StatCard label={t("dashboard.income")}>
+                <Amount minor={sum.data.income} currency={a.currency} kind="in" />
+              </StatCard>
+              <StatCard label={t("dashboard.expense")}>
+                <Amount minor={sum.data.expense} currency={a.currency} kind="out" />
+              </StatCard>
+              <StatCard label={t("dashboard.net")}>
+                <Amount minor={Math.abs(sum.data.net)} currency={a.currency} kind={sum.data.net >= 0 ? "in" : "out"} />
+              </StatCard>
+              <StatCard label={t("accounts.transfersIn")}>
+                <Amount minor={sum.data.transfersIn} currency={a.currency} />
+              </StatCard>
+              <StatCard label={t("accounts.transfersOut")}>
+                <Amount minor={sum.data.transfersOut} currency={a.currency} />
+              </StatCard>
+              <StatCard label={t("accounts.adjustments")}>
+                <Amount minor={Math.abs(sum.data.adjustments)} currency={a.currency} />
+              </StatCard>
             </StatGrid>
           ) : null}
           <p className="text-xs text-muted-foreground">{t("accounts.transfersNote")}</p>
@@ -366,7 +433,15 @@ export function AccountDetail() {
             rowKey={(e) => e.id}
             columns={[
               { header: t("form.date"), cell: (e) => formatDate(e.occurredOn, i18n.resolvedLanguage) },
-              { header: t("accounts.entry"), cell: (e) => <span className={e.reversed ? "line-through opacity-60" : undefined}>{t(`accounts.entries.${ENTRY_KEY[e.entryType] ?? "adjustment"}`)}{e.reason ? ` — ${e.reason}` : ""}</span> },
+              {
+                header: t("accounts.entry"),
+                cell: (e) => (
+                  <span className={e.reversed ? "line-through opacity-60" : undefined}>
+                    {t(`accounts.entries.${ENTRY_KEY[e.entryType] ?? "adjustment"}`)}
+                    {e.reason ? ` — ${e.reason}` : ""}
+                  </span>
+                ),
+              },
               { header: t("form.amount"), className: "text-right", cell: (e) => <Amount minor={e.amount} currency={e.currency} kind={e.direction === (a.liability ? "debit" : "credit") ? "in" : "out"} /> },
             ]}
           />

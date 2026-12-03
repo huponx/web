@@ -4,8 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useFinanceContext } from "../context";
 import type { Transaction } from "../finance";
 
-/** The line of a transaction: what, where, who, how much; used by the list, the dashboard and the account history. */
-export function TransactionLine({ tx, actions, hideDate, today, onOpen }: { tx: Transaction; actions?: React.ReactNode; hideDate?: boolean; today?: string; onOpen?: () => void }) {
+/**
+ * The line of a transaction: what, where, who, how much; used by the list, the dashboard and the account history.
+ * `flush`: the row fills the whole width of its card (no padding in the card) and the hover covers it, actions included, edge to edge.
+ */
+export function TransactionLine({ tx, actions, hideDate, today, onOpen, flush = false }: { tx: Transaction; actions?: React.ReactNode; hideDate?: boolean; today?: string; onOpen?: () => void; flush?: boolean }) {
   const { t, i18n } = useTranslation();
   const { categoryName, categoryOf, accountName, memberName, family, money, today: workspaceToday } = useFinanceContext();
   const planned = tx.status === "planned" && !tx.voided;
@@ -26,13 +29,27 @@ export function TransactionLine({ tx, actions, hideDate, today, onOpen }: { tx: 
       <span className="truncate">{tx.splits[0] ? categoryName(tx.splits[0].categoryId) : "—"}</span>
     );
   const first = tx.splits[0] && categoryOf(tx.splits[0].categoryId);
-  const lead =
-    tx.type === "transfer" ? <CategoryIcon icon={ArrowLeftRight} size="md" /> : tx.splits.length > 1 ? <CategoryIcon icon={Layers} size="md" /> : <CategoryIcon category={first} size="md" />;
+  const lead = tx.type === "transfer" ? <CategoryIcon icon={ArrowLeftRight} size="md" /> : tx.splits.length > 1 ? <CategoryIcon icon={Layers} size="md" /> : <CategoryIcon category={first} size="md" />;
   return (
-    <div className={cn("flex items-center gap-3 py-2.5", tx.voided && "opacity-50")} data-testid="tx-line">
+    <div className={cn("flex items-center gap-3 py-2.5", flush && "px-4", flush && onOpen && "hover:bg-accent/50", tx.voided && "opacity-50")} data-testid="tx-line">
       <div
-        className={cn("flex min-w-0 flex-1 items-center gap-3", onOpen && "-mx-2 cursor-pointer rounded-md px-2 hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none")}
-        {...(onOpen ? { role: "button", tabIndex: 0, onClick: onOpen, onKeyDown: (e: React.KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(); } } } : {})}
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-3",
+          onOpen && (flush ? "cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" : "-mx-2 cursor-pointer rounded-md px-2 hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"),
+        )}
+        {...(onOpen
+          ? {
+              role: "button",
+              tabIndex: 0,
+              onClick: onOpen,
+              onKeyDown: (e: React.KeyboardEvent) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  onOpen();
+                }
+              },
+            }
+          : {})}
       >
         {lead}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -40,13 +57,13 @@ export function TransactionLine({ tx, actions, hideDate, today, onOpen }: { tx: 
             {title}
             {tx.type === "refund" ? (
               <Badge variant="success" className="gap-1">
-                <Undo2 className="size-3" aria-hidden="true" />
+                <Undo2 className="size-3.5" aria-hidden="true" />
                 {t("transactions.refund")}
               </Badge>
             ) : null}
             {planned ? (
               <Badge variant="secondary" className="gap-1" data-testid="planned-badge">
-                <CalendarClock className="size-3" aria-hidden="true" />
+                <CalendarClock className="size-3.5" aria-hidden="true" />
                 <span className="max-sm:sr-only">{t("transactions.planned")}</span>
               </Badge>
             ) : null}

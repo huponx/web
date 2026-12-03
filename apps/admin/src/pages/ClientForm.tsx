@@ -93,14 +93,7 @@ function Editor({ client, reload, createdNote }: { client?: IdentityClient; relo
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="grid gap-4 md:grid-cols-2">
-              <TextField
-                label={t("clients.new.id")}
-                value={id}
-                onChange={(e) => setId(e.target.value)}
-                required
-                disabled={editing}
-                hint={editing ? t("clients.form.idFixed") : undefined}
-              />
+              <TextField label={t("clients.new.id")} value={id} onChange={(e) => setId(e.target.value)} required disabled={editing} hint={editing ? t("clients.form.idFixed") : undefined} />
               <TextField label={t("clients.new.name")} value={name} onChange={(e) => setName(e.target.value)} disabled={!canWrite} />
             </div>
             <div className="grid gap-4 md:grid-cols-2">
@@ -272,9 +265,7 @@ function DangerCard({ client, reload }: { client: IdentityClient; reload: () => 
           </Button>
         </Actions>
       </CardContent>
-      {deleting ? (
-        <DeleteDialog client={client} onClose={() => setDeleting(false)} onDeleted={() => navigate("/clients", { state: { deleted: client.clientId } })} />
-      ) : null}
+      {deleting ? <DeleteDialog client={client} onClose={() => setDeleting(false)} onDeleted={() => navigate("/clients", { state: { deleted: client.clientId } })} /> : null}
     </Card>
   );
 }
@@ -294,12 +285,7 @@ export function ClientForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Editor
-        key={client.clientId}
-        client={client}
-        reload={clients.reload}
-        createdNote={state?.created ? t("clients.form.created", { id: state.created }) : undefined}
-      />
+      <Editor key={client.clientId} client={client} reload={clients.reload} createdNote={state?.created ? t("clients.form.created", { id: state.created }) : undefined} />
       <Can route={ROUTES.putClient}>
         {client.type === "CLIENT_TYPE_CONFIDENTIAL" ? <RotateCard client={client} /> : null}
         <DangerCard client={client} reload={clients.reload} />

@@ -80,16 +80,7 @@ export function AvatarUpload({ name, email, current, value, onChange, disabled, 
       <div className="flex items-center gap-4">
         <UserAvatar name={name} email={email} src={shown} className="size-20 text-2xl" />
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={input}
-            type="file"
-            accept={ACCEPTED_TYPES.join(",")}
-            className="hidden"
-            data-testid="avatar-input"
-            aria-label={labels.file}
-            disabled={disabled}
-            onChange={(ev) => pick(ev.target.files?.[0])}
-          />
+          <input ref={input} type="file" accept={ACCEPTED_TYPES.join(",")} className="hidden" data-testid="avatar-input" aria-label={labels.file} disabled={disabled} onChange={(ev) => pick(ev.target.files?.[0])} />
           <Button type="button" variant="outline" busy={busy} disabled={disabled} onClick={() => input.current?.click()}>
             <Upload aria-hidden="true" className={iconTone.save} />
             {labels.upload}

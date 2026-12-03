@@ -57,10 +57,7 @@ export function WorkspaceProvider({ api, userId, activeId, onSwitch, children }:
     },
     [userId, onSwitch],
   );
-  const value = useMemo<WorkspaceContextValue>(
-    () => ({ workspaces: data ?? [], active: data?.find((w) => w.id === activeId), loading, error, reload, select }),
-    [data, activeId, loading, error, reload, select],
-  );
+  const value = useMemo<WorkspaceContextValue>(() => ({ workspaces: data ?? [], active: data?.find((w) => w.id === activeId), loading, error, reload, select }), [data, activeId, loading, error, reload, select]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
@@ -68,4 +65,9 @@ export function useWorkspace(): WorkspaceContextValue {
   const v = useContext(Context);
   if (!v) throw new Error("useWorkspace needs a WorkspaceProvider");
   return v;
+}
+
+/** The workspaces when there is a provider, else undefined: for an app whose users may lack the permission that gives them one. */
+export function useOptionalWorkspace(): WorkspaceContextValue | undefined {
+  return useContext(Context);
 }

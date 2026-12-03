@@ -32,20 +32,20 @@ export function App() {
   };
   return (
     <UiMessagesProvider value={messages}>
-    <SystemStyle />
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/login/mfa" element={<LoginMfa />} />
-      <Route path="/login/password" element={<LoginPassword />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/password/forgot" element={<Forgot />} />
-      <Route path="/password/reset" element={<Reset />} />
-      <Route path="/password/set" element={<Reset first />} />
-      <Route path="/account/mfa" element={<AccountMfa />} />
-      <Route path="/logout" element={<Logout />} />
-      <Route path="/error" element={<ErrorPage />} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
+      <SystemStyle />
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/login/mfa" element={<LoginMfa />} />
+        <Route path="/login/password" element={<LoginPassword />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/password/forgot" element={<Forgot />} />
+        <Route path="/password/reset" element={<Reset />} />
+        <Route path="/password/set" element={<Reset first />} />
+        <Route path="/account/mfa" element={<AccountMfa />} />
+        <Route path="/logout" element={<Logout />} />
+        <Route path="/error" element={<ErrorPage />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
     </UiMessagesProvider>
   );
 }

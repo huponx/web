@@ -34,9 +34,7 @@ function parseBlocks(src: string): Block[] {
 
 const blocks = parseBlocks(css);
 const STYLES = ["saas", "glass", "mono"];
-const PALETTES = ["aurora", ...[...css.matchAll(/\[data-palette="(\w+)"\]\s*\{/g)].map((m) => m[1] as string)].filter(
-  (p, i, a) => a.indexOf(p) === i,
-);
+const PALETTES = ["aurora", ...[...css.matchAll(/\[data-palette="(\w+)"\]\s*\{/g)].map((m) => m[1] as string)].filter((p, i, a) => a.indexOf(p) === i);
 
 function applies(selector: string, style: string, palette: string, dark: boolean): boolean {
   const s = selector.match(/data-style="(\w+)"/)?.[1];
@@ -168,11 +166,7 @@ describe("text contrast of styles.css", () => {
           check("text on page", color("--foreground"), page);
           check("text on sidebar", color("--sidebar-foreground"), sidebar);
           check("accent text on accent", color("--accent-foreground"), over(color("--accent"), card));
-          check(
-            "sidebar accent text",
-            color("--sidebar-accent-foreground"),
-            over(color("--sidebar-accent"), sidebar),
-          );
+          check("sidebar accent text", color("--sidebar-accent-foreground"), over(color("--sidebar-accent"), sidebar));
           // a solid primary surface (badge, checkbox, stepper): `--primary-foreground`
           check("text on primary", color("--primary-foreground"), color("--primary"));
           // the primary button of glass is white on a gradient (a look chosen on purpose; it is under 4.5:1 on the lighter

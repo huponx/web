@@ -1,55 +1,50 @@
 import { useAuth } from "@huponx/auth-client";
-import { Alert, AutoAlert, Button, Card, CardContent, CardHeader, CardTitle, Checkbox, ClearButton, cn, Collapse, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ErrorAlert, iconTone, Input, Label, Loading, PageTitle, Progress, tone, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, useConfirm } from "@huponx/ui-kit";
 import {
-  Check,
-  CircleCheck,
-  Copy,
-  Download,
-  Link2,
-  Pencil,
-  Search,
-  Tags,
-  Trash2,
-  X,
-} from "lucide-react";
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+  Alert,
+  AutoAlert,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  ClearButton,
+  cn,
+  Collapse,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  ErrorAlert,
+  iconTone,
+  Input,
+  Label,
+  Loading,
+  PageTitle,
+  Progress,
+  tone,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  useConfirm,
+} from "@huponx/ui-kit";
+import { Check, CircleCheck, Copy, Download, Link2, Pencil, Search, Tags, Trash2, X } from "lucide-react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import {
-  DEFAULT_DECK,
-  downloadBase64,
-  filterParams,
-  serviceCode,
-  UNCATEGORIZED,
-  useDictionary,
-} from "../api";
+import { DEFAULT_DECK, downloadBase64, filterParams, serviceCode, UNCATEGORIZED, useDictionary } from "../api";
 import type { Category, ExportScope, ExportSource, SavedWord } from "../api";
-import {
-  CATEGORY_COUNT_CAP,
-  formatCount,
-  removesAfterExport,
-  REVIEW_COUNT_CAP,
-  SAVED_CHANGED,
-} from "../api";
+import { CATEGORY_COUNT_CAP, formatCount, removesAfterExport, REVIEW_COUNT_CAP, SAVED_CHANGED } from "../api";
 import { ExportJobPanel } from "../ExportJobPanel";
 import { GroupSwitcher } from "../GroupSwitcher";
 import { useExportJob } from "../lib/useExportJob";
 import { cardViewHtml, hasAudioSlot } from "../lib/cardHtml";
-import {
-  notifySavedChanged,
-  useCategories,
-  usePersistedCategory,
-} from "../lib/categories";
+import { notifySavedChanged, useCategories, usePersistedCategory } from "../lib/categories";
 import { formatInterval } from "../lib/interval";
 import { useCardImages } from "../lib/useCardImages";
 import { useCopied } from "../lib/useCopied";
@@ -69,8 +64,7 @@ import { ROUTES } from "../authz";
 const SEARCH_DEBOUNCE_MS = 300;
 
 /** The look of the back of a card (lists, rules, italics): the tags are bare, the page styles reset them. */
-export const CARD_BODY =
-  "space-y-1 text-sm [&_hr]:my-2 [&_hr]:border-border [&_i]:italic [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-0.5";
+export const CARD_BODY = "space-y-1 text-sm [&_hr]:my-2 [&_hr]:border-border [&_i]:italic [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-0.5";
 
 /** The back of a card as it looks in Anki; `clamp` cuts it short with a fade, the full text is in the dialog. */
 export function CardBody({
@@ -91,20 +85,11 @@ export function CardBody({
   useCardImages(body, html);
   const [slots, setSlots] = useState<HTMLElement[]>([]);
   useLayoutEffect(() => {
-    setSlots(
-      Array.from(
-        body.current?.querySelectorAll<HTMLElement>("span[data-audio-slot]") ??
-          [],
-      ),
-    );
+    setSlots(Array.from(body.current?.querySelectorAll<HTMLElement>("span[data-audio-slot]") ?? []));
   }, [html]);
   return (
     <div className={clamp ? "relative max-h-28 overflow-hidden" : undefined}>
-      <div
-        ref={body}
-        className={`${CARD_BODY} [&_img]:h-auto [&_img]:max-h-64 [&_img[width]]:max-h-none [&_img]:max-w-full [&_img]:rounded-md`}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      <div ref={body} className={`${CARD_BODY} [&_img]:h-auto [&_img]:max-h-64 [&_img[width]]:max-h-none [&_img]:max-w-full [&_img]:rounded-md`} dangerouslySetInnerHTML={{ __html: html }} />
       {slots.map((el, i) => {
         const us = el.getAttribute("data-audio-slot") === "us";
         const url = us ? audioUs : audioUk;
@@ -119,12 +104,7 @@ export function CardBody({
             )
           : null;
       })}
-      {clamp ? (
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-background to-transparent"
-          aria-hidden="true"
-        />
-      ) : null}
+      {clamp ? <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-background to-transparent" aria-hidden="true" /> : null}
     </div>
   );
 }
@@ -149,19 +129,9 @@ function ExportedLabel() {
   );
 }
 
-function ReviewBadge({
-  word,
-  className = "ml-2",
-}: {
-  word: Pick<SavedWord, "nextReviewAt" | "learning">;
-  className?: string;
-}) {
+function ReviewBadge({ word, className = "ml-2" }: { word: Pick<SavedWord, "nextReviewAt" | "learning">; className?: string }) {
   const { t } = useTranslation();
-  const kind: CardKind = !word.nextReviewAt
-    ? "new"
-    : word.learning
-      ? "learning"
-      : "review";
+  const kind: CardKind = !word.nextReviewAt ? "new" : word.learning ? "learning" : "review";
   let text = t("review.new");
   let label = t(KIND_LABEL[kind]);
   if (word.nextReviewAt) {
@@ -173,11 +143,7 @@ function ReviewBadge({
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span
-            role="img"
-            aria-label={label}
-            className={`${className} inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-1.5 text-xs font-medium ${KIND_BADGE[kind]}`}
-          >
+          <span role="img" aria-label={label} className={`${className} inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-1.5 text-xs font-medium ${KIND_BADGE[kind]}`}>
             {text}
           </span>
         </TooltipTrigger>
@@ -198,11 +164,7 @@ function ExportedBadge({ className = "ml-2" }: { className?: string }) {
       <Tooltip>
         <TooltipTrigger asChild>
           <span className={`inline-flex align-middle ${className}`}>
-            <CircleCheck
-              role="img"
-              aria-label={label}
-              className="size-4 shrink-0 text-success"
-            />
+            <CircleCheck role="img" aria-label={label} className="size-4 shrink-0 text-success" />
           </span>
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
@@ -219,10 +181,7 @@ function when(iso: string): string {
 /** The text of a card without its markup and audio placeholders: a one-line preview. DOMParser loads and runs nothing. */
 function plainText(html: string): string {
   // block ends and line breaks become spaces, or "a fruit</li><li>an apple" would read "a fruitan apple"
-  const doc = new DOMParser().parseFromString(
-    html.replace(/<\/?(div|p|li|ul|ol|h\d)\b[^>]*>|<br\s*\/?>/gi, " "),
-    "text/html",
-  );
+  const doc = new DOMParser().parseFromString(html.replace(/<\/?(div|p|li|ul|ol|h\d)\b[^>]*>|<br\s*\/?>/gi, " "), "text/html");
   doc.querySelectorAll("script, style").forEach((n) => n.remove());
   return (doc.body.textContent ?? "")
     .replace(/replace_audio_(uk|us)/g, "")
@@ -232,9 +191,7 @@ function plainText(html: string): string {
 
 function shortDate(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 /** A saved word as one row: tick, word, a line of the card, categories and date; the actions stay at the end. */
@@ -258,17 +215,8 @@ const SavedRow = memo(function SavedRow({
   const { t } = useTranslation();
   const preview = useMemo(() => plainText(w.content), [w.content]);
   return (
-    <div
-      className={`group relative flex items-start gap-3 px-3 py-3 hover:bg-accent/40 sm:items-center sm:px-4 ${checked ? "bg-primary/5" : ""}`}
-    >
-      {write ? (
-        <Checkbox
-          className="mt-1 sm:mt-0"
-          aria-label={t("saved.select", { word: w.word })}
-          checked={checked}
-          onCheckedChange={() => onCheck(w)}
-        />
-      ) : null}
+    <div className={`group relative flex items-start gap-3 px-3 py-3 hover:bg-accent/40 sm:items-center sm:px-4 ${checked ? "bg-primary/5" : ""}`}>
+      {write ? <Checkbox className="mt-1 sm:mt-0" aria-label={t("saved.select", { word: w.word })} checked={checked} onCheckedChange={() => onCheck(w)} /> : null}
       <div
         role="button"
         tabIndex={0}
@@ -288,41 +236,21 @@ const SavedRow = memo(function SavedRow({
             <ReviewBadge word={w} />
             {w.exported ? <ExportedBadge /> : null}
           </span>
-          <span className="shrink-0 text-xs text-muted-foreground sm:hidden">
-            {shortDate(w.createdAt)}
-          </span>
+          <span className="shrink-0 text-xs text-muted-foreground sm:hidden">{shortDate(w.createdAt)}</span>
         </div>
-        <p className="mt-0.5 min-h-5 truncate pr-[6.5rem] text-sm text-muted-foreground sm:mt-0 sm:pr-0">
-          {preview}
-        </p>
+        <p className="mt-0.5 min-h-5 truncate pr-[6.5rem] text-sm text-muted-foreground sm:mt-0 sm:pr-0">{preview}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-2 empty:hidden sm:mt-0 sm:justify-end">
-          <CategoryChips
-            categories={categories}
-            ids={w.categoryIds ?? []}
-            max={3}
-          />
-          <span className="hidden w-14 text-right text-xs text-muted-foreground sm:inline">
-            {shortDate(w.createdAt)}
-          </span>
+          <CategoryChips categories={categories} ids={w.categoryIds ?? []} max={3} />
+          <span className="hidden w-14 text-right text-xs text-muted-foreground sm:inline">{shortDate(w.createdAt)}</span>
         </div>
       </div>
       {/* on a wide screen the slots of the two sounds and of the delete button are always reserved (3 x 2rem), so a word
           without one sound does not move the date and the icons of its row out of line with the others */}
-      <div
-        className={`absolute right-3 top-2 flex shrink-0 items-center opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100 sm:static sm:justify-end ${write ? "sm:w-24" : "sm:w-16"}`}
-      >
+      <div className={`absolute right-3 top-2 flex shrink-0 items-center opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100 sm:static sm:justify-end ${write ? "sm:w-24" : "sm:w-16"}`}>
         <Play url={w.audioUk} region={t("lookup.uk")} />
         <Play url={w.audioUs} region={t("lookup.us")} />
         {write ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className={tone.danger}
-            aria-label={t("saved.deleteWord", { word: w.word })}
-            title={t("saved.deleteWord", { word: w.word })}
-            onClick={() => onRemove(w)}
-          >
+          <Button type="button" variant="ghost" size="icon-sm" className={tone.danger} aria-label={t("saved.deleteWord", { word: w.word })} title={t("saved.deleteWord", { word: w.word })} onClick={() => onRemove(w)}>
             <Trash2 aria-hidden="true" />
           </Button>
         ) : null}
@@ -345,15 +273,7 @@ function scrollParent(el: HTMLElement): HTMLElement {
 }
 
 /** The rows of the list; a long list is windowed (the rows have the height their content gives them). */
-function RowList({
-  words,
-  busy,
-  renderRow,
-}: {
-  words: SavedWord[];
-  busy: boolean;
-  renderRow: (w: SavedWord) => React.ReactNode;
-}) {
+function RowList({ words, busy, renderRow }: { words: SavedWord[]; busy: boolean; renderRow: (w: SavedWord) => React.ReactNode }) {
   const ref = useRef<HTMLUListElement>(null);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [margin, setMargin] = useState(0);
@@ -368,12 +288,7 @@ function RowList({
     if (!virtual || !ref.current || !scroller) return;
     const el = ref.current;
     const measure = () => {
-      const top =
-        el.getBoundingClientRect().top -
-        (scroller === document.scrollingElement
-          ? 0
-          : scroller.getBoundingClientRect().top) +
-        scroller.scrollTop;
+      const top = el.getBoundingClientRect().top - (scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top) + scroller.scrollTop;
       setMargin((m) => (Math.abs(m - top) < 2 ? m : Math.round(top)));
     };
     measure();
@@ -400,12 +315,7 @@ function RowList({
       </ul>
     );
   return (
-    <ul
-      aria-busy={busy}
-      ref={ref}
-      className={className}
-      style={{ height: v.getTotalSize(), position: "relative" }}
-    >
+    <ul aria-busy={busy} ref={ref} className={className} style={{ height: v.getTotalSize(), position: "relative" }}>
       {v.getVirtualItems().map((item) => (
         <li
           key={item.key}
@@ -437,11 +347,7 @@ export interface SavedListProps {
 }
 
 /** The pending saved words: search, delete one, or export them all as an Anki deck (which empties the list). */
-export function SavedList({
-  compact = false,
-  version = 0,
-  onChanged,
-}: SavedListProps) {
+export function SavedList({ compact = false, version = 0, onChanged }: SavedListProps) {
   const { t } = useTranslation();
   const { can } = useAuth();
   const api = useDictionary();
@@ -453,17 +359,8 @@ export function SavedList({
   // the token of the next page of the full list (empty on the last page) and a read of it under way
   const [nextToken, setNextToken] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
-  const {
-    categories,
-    list: catList,
-    loaded: catsLoaded,
-    reload: reloadCategories,
-  } = useCategories(group);
-  const [savedFilter, setSavedFilter] = usePersistedCategory(
-    "saved",
-    categories,
-    catsLoaded,
-  );
+  const { categories, list: catList, loaded: catsLoaded, reload: reloadCategories } = useCategories(group);
+  const [savedFilter, setSavedFilter] = usePersistedCategory("saved", categories, catsLoaded);
   // the narrow panel never filters
   const filter = compact ? "" : savedFilter;
   // words of the whole list (the totals above follow the category filter), for the progress bar and the exports
@@ -480,11 +377,7 @@ export function SavedList({
   // the export dialog: which export, and what it packs
   const [exportOpen, setExportOpen] = useState(false);
   const [source, setSource] = useState<"all" | "category" | "selected">("all");
-  const [exportCategory, setExportCategory] = usePersistedCategory(
-    "export",
-    categories,
-    catsLoaded,
-  );
+  const [exportCategory, setExportCategory] = usePersistedCategory("export", categories, catsLoaded);
   // also pack the words that were exported before (the default packs the new ones only)
   const [includeExported, setIncludeExported] = useState(false);
   // the categories of the card in the editor
@@ -517,10 +410,7 @@ export function SavedList({
     jobId: string;
     links: Record<number, { url: string; expiresAt: string }>;
   }>();
-  const partLinks =
-    partLinkState && partLinkState.jobId === jobs.job?.id
-      ? partLinkState.links
-      : {};
+  const partLinks = partLinkState && partLinkState.jobId === jobs.job?.id ? partLinkState.links : {};
   const jobStatus = jobs.job?.status;
   // the list is read again when a job that was going on ends: its words are exported (and may have left the list). A
   // finished job that is only shown again after a reload changes nothing.
@@ -560,10 +450,7 @@ export function SavedList({
   // the service does the search; it runs once the user stops typing
   const [debouncedQuery, setDebouncedQuery] = useState("");
   useEffect(() => {
-    const id = setTimeout(
-      () => setDebouncedQuery(query.trim()),
-      SEARCH_DEBOUNCE_MS,
-    );
+    const id = setTimeout(() => setDebouncedQuery(query.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(id);
   }, [query]);
 
@@ -581,13 +468,7 @@ export function SavedList({
     // hold 1,000,000 words); the totals come with the page
     const params = filterParams(filter);
     api
-      .list(
-        group,
-        undefined,
-        debouncedQuery,
-        compact ? COMPACT_LIMIT : PAGE_SIZE,
-        params,
-      )
+      .list(group, undefined, debouncedQuery, compact ? COMPACT_LIMIT : PAGE_SIZE, params)
       .then((p) => ({
         words: p.words ?? [],
         total: p.total,
@@ -612,25 +493,12 @@ export function SavedList({
         if (filter)
           setFilterCounts((m) => ({
             ...m,
-            [filter]: formatCount(
-              r.total,
-              r.countsCapped,
-              filter === UNCATEGORIZED ? undefined : CATEGORY_COUNT_CAP,
-            ),
+            [filter]: formatCount(r.total, r.countsCapped, filter === UNCATEGORIZED ? undefined : CATEGORY_COUNT_CAP),
           }));
         // the counts of the other pills may have changed elsewhere (another browser): read them with every list
         if (!compact) reloadCategories();
         // the ticked words that are on screen take their fresh data (categories)
-        setSelected((sel) =>
-          sel.size === 0
-            ? sel
-            : new Map(
-                [...sel].map(([k, v]) => [
-                  k,
-                  r.words.find((x) => x.word === k) ?? v,
-                ]),
-              ),
-        );
+        setSelected((sel) => (sel.size === 0 ? sel : new Map([...sel].map(([k, v]) => [k, r.words.find((x) => x.word === k) ?? v]))));
         setError(undefined);
       })
       .catch((e) => {
@@ -657,13 +525,7 @@ export function SavedList({
     const seq = readSeq.current;
     setLoadingMore(true);
     try {
-      const p = await api.list(
-        group,
-        nextToken,
-        debouncedQuery,
-        PAGE_SIZE,
-        filterParams(filter),
-      );
+      const p = await api.list(group, nextToken, debouncedQuery, PAGE_SIZE, filterParams(filter));
       if (seq !== readSeq.current) return; // the list was read again meanwhile
       setWords((list) => {
         const have = new Set(list.map((x) => x.word));
@@ -708,10 +570,7 @@ export function SavedList({
   }
 
   /** Saves the card the user edited: the word is saved again (an upsert, so it is the newest and new again). */
-  async function saveEdit(
-    w: SavedWord,
-    edit: { content: string; audioUk: string; audioUs: string },
-  ) {
+  async function saveEdit(w: SavedWord, edit: { content: string; audioUk: string; audioUs: string }) {
     setSavingEdit(true);
     setEditError(undefined);
     try {
@@ -746,10 +605,7 @@ export function SavedList({
 
   const removeRef = useRef(remove);
   removeRef.current = remove;
-  const removeWord = useCallback(
-    (w: SavedWord) => void removeRef.current(w),
-    [],
-  );
+  const removeWord = useCallback((w: SavedWord) => void removeRef.current(w), []);
 
   // what the export does to the list, as far as the settings say (the service decides)
   const removes = removesAfterExport(settings);
@@ -763,14 +619,11 @@ export function SavedList({
       }),
     [],
   );
-  const allSelected =
-    words.length > 0 && words.every((w) => selected.has(w.word));
+  const allSelected = words.length > 0 && words.every((w) => selected.has(w.word));
 
   /** How many of the ticked words are in the category: all of them, some or none. */
   const categoryState = (id: string): "all" | "some" | "none" => {
-    const n = [...selected.values()].filter((w) =>
-      w.categoryIds?.includes(id),
-    ).length;
+    const n = [...selected.values()].filter((w) => w.categoryIds?.includes(id)).length;
     return n === 0 ? "none" : n === selected.size ? "all" : "some";
   };
 
@@ -779,12 +632,7 @@ export function SavedList({
     if (selected.size === 0) return;
     const remove = categoryState(id) === "all";
     try {
-      await api.updateWordCategories(
-        group,
-        [...selected.keys()],
-        remove ? [] : [id],
-        remove ? [id] : [],
-      );
+      await api.updateWordCategories(group, [...selected.keys()], remove ? [] : [id], remove ? [id] : []);
       setSelected(
         (sel) =>
           new Map(
@@ -804,11 +652,8 @@ export function SavedList({
   }
 
   // the category the export dialog packs: the remembered one, else the first
-  const exportCategoryValue =
-    exportCategory || categories[0]?.id || UNCATEGORIZED;
-  const exportCategoryRow = categories.find(
-    (c) => c.id === exportCategoryValue,
-  );
+  const exportCategoryValue = exportCategory || categories[0]?.id || UNCATEGORIZED;
+  const exportCategoryRow = categories.find((c) => c.id === exportCategoryValue);
   const categoryCounts =
     exportCategoryValue === UNCATEGORIZED
       ? {
@@ -819,43 +664,21 @@ export function SavedList({
           total: exportCategoryRow?.total ?? 0,
           newTotal: exportCategoryRow?.newTotal ?? 0,
         };
-  const sourceCounts =
-    source === "all"
-      ? allCounts
-      : source === "category"
-        ? categoryCounts
-        : { total: selected.size, newTotal: selected.size };
+  const sourceCounts = source === "all" ? allCounts : source === "category" ? categoryCounts : { total: selected.size, newTotal: selected.size };
   const chosenWords = [...selected.keys()];
   // The counts stop at a cap (1000 for a category, 10000 for the other sources, see api.ts): a new count at its cap is a
   // lower bound, so the number of exported words is not known, and the export of them is offered anyway.
-  const sourceCap =
-    source === "category" && exportCategoryValue !== UNCATEGORIZED
-      ? CATEGORY_COUNT_CAP
-      : REVIEW_COUNT_CAP;
+  const sourceCap = source === "category" && exportCategoryValue !== UNCATEGORIZED ? CATEGORY_COUNT_CAP : REVIEW_COUNT_CAP;
   const newCapped = source !== "selected" && sourceCounts.newTotal >= sourceCap;
   // the total of the whole list is exact, the one of a category or of the uncategorized words is not
   const totalCapped = source === "category" && sourceCounts.total >= sourceCap;
   // only the first two sources ask what to pack, and only when they hold exported words
-  const hasExported =
-    source !== "selected" &&
-    (newCapped || sourceCounts.total > sourceCounts.newTotal);
-  const sendScope: ExportScope =
-    hasExported && (includeExported || sourceCounts.newTotal === 0)
-      ? "EXPORT_SCOPE_ALL"
-      : "EXPORT_SCOPE_NEW";
-  const exportCount =
-    source === "selected"
-      ? selected.size
-      : sendScope === "EXPORT_SCOPE_ALL"
-        ? sourceCounts.total
-        : sourceCounts.newTotal;
+  const hasExported = source !== "selected" && (newCapped || sourceCounts.total > sourceCounts.newTotal);
+  const sendScope: ExportScope = hasExported && (includeExported || sourceCounts.newTotal === 0) ? "EXPORT_SCOPE_ALL" : "EXPORT_SCOPE_NEW";
+  const exportCount = source === "selected" ? selected.size : sendScope === "EXPORT_SCOPE_ALL" ? sourceCounts.total : sourceCounts.newTotal;
   // "1000+ words will be exported" when the count that is exported stopped at its cap (a count that is not a number
   // does not pick a plural form, so it has a key of its own)
-  const exportCountText =
-    source !== "selected" &&
-    (sendScope === "EXPORT_SCOPE_ALL" ? totalCapped : newCapped)
-      ? t("saved.willExportMore", { count: `${sourceCap}+` })
-      : t("saved.willExport", { count: exportCount });
+  const exportCountText = source !== "selected" && (sendScope === "EXPORT_SCOPE_ALL" ? totalCapped : newCapped) ? t("saved.willExportMore", { count: `${sourceCap}+` }) : t("saved.willExport", { count: exportCount });
   // the label of the box for the exported words: their number, or none when it is not known
   const includeExportedLabel = newCapped
     ? t("saved.includeExportedSome")
@@ -863,11 +686,7 @@ export function SavedList({
         count: sourceCounts.total - sourceCounts.newTotal,
       });
   // the name of the deck: what the user typed, else the one of the source
-  const deck =
-    typedDeck ??
-    (source === "category" && exportCategoryRow
-      ? exportCategoryRow.name
-      : settings.user.deckName || DEFAULT_DECK);
+  const deck = typedDeck ?? (source === "category" && exportCategoryRow ? exportCategoryRow.name : settings.user.deckName || DEFAULT_DECK);
 
   /** Opens the export dialog; with rows selected it starts on them. */
   function startExport(from?: "selected") {
@@ -999,9 +818,7 @@ export function SavedList({
       if (typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
         await navigator.clipboard.write([
           new ClipboardItem({
-            "text/plain": url.then(
-              (u) => new Blob([u], { type: "text/plain" }),
-            ),
+            "text/plain": url.then((u) => new Blob([u], { type: "text/plain" })),
           }),
         ]);
       } else {
@@ -1031,23 +848,14 @@ export function SavedList({
     {
       value: UNCATEGORIZED,
       label: t("categories.uncategorized"),
-      count: formatCount(
-        catList.uncategorizedTotal ?? 0,
-        catList.countsCapped ?? false,
-      ),
+      count: formatCount(catList.uncategorizedTotal ?? 0, catList.countsCapped ?? false),
     },
     ...categories.map((c) => ({
       value: c.id,
       label: c.name,
-      count: formatCount(
-        c.total ?? 0,
-        catList.countsCapped ?? false,
-        CATEGORY_COUNT_CAP,
-      ),
+      count: formatCount(c.total ?? 0, catList.countsCapped ?? false, CATEGORY_COUNT_CAP),
     })),
-  ].map((p) =>
-    p.value in filterCounts ? { ...p, count: filterCounts[p.value]! } : p,
-  );
+  ].map((p) => (p.value in filterCounts ? { ...p, count: filterCounts[p.value]! } : p));
   const canExport = write && (allowExportDeck || allowExportLink);
 
   return (
@@ -1059,18 +867,12 @@ export function SavedList({
       ) : null}
       <CardContent className="space-y-4">
         <ErrorAlert error={error} />
-        <Collapse>{storage && nearlyFull(storage.content) ? (
-          <Alert variant="warning">{t("saved.storageFull")}</Alert>
-        ) : null}</Collapse>
+        <Collapse>{storage && nearlyFull(storage.content) ? <Alert variant="warning">{t("saved.storageFull")}</Alert> : null}</Collapse>
         {jobs.job ? (
           <ExportJobPanel
             job={jobs.job}
             busyPart={busyPart}
-            copied={
-              typeof copied === "string" && copied.startsWith("part-")
-                ? Number(copied.slice(5))
-                : undefined
-            }
+            copied={typeof copied === "string" && copied.startsWith("part-") ? Number(copied.slice(5)) : undefined}
             onDownload={(n) => void downloadPart(n)}
             onCopyLink={(n) => void copyPartLink(n)}
             onCancel={() => void jobs.cancel()}
@@ -1082,12 +884,7 @@ export function SavedList({
         </AutoAlert>
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <div className="min-w-48 flex-1 space-y-1.5">
-            <p
-              className={cn(
-                "text-sm",
-                over ? "font-medium text-destructive" : "text-muted-foreground",
-              )}
-            >
+            <p className={cn("text-sm", over ? "font-medium text-destructive" : "text-muted-foreground")}>
               {allCounts.total > allCounts.newTotal
                 ? t("saved.countKept", {
                     count: allCounts.total,
@@ -1096,18 +893,9 @@ export function SavedList({
                   })
                 : t("saved.count", { count: allCounts.total, limit })}
             </p>
-            <Progress
-              value={allCounts.total}
-              max={limit}
-              tone={over ? "destructive" : "primary"}
-              className="h-1.5 max-w-xs"
-              aria-label={t("saved.title")}
-            />
+            <Progress value={allCounts.total} max={limit} tone={over ? "destructive" : "primary"} className="h-1.5 max-w-xs" aria-label={t("saved.title")} />
             {storage && storage.content.limit > 0 ? (
-              <p
-                className="text-xs text-muted-foreground"
-                data-testid="saved-storage"
-              >
+              <p className="text-xs text-muted-foreground" data-testid="saved-storage">
                 {t("saved.storage", {
                   used: formatBytes(storage.content.used),
                   limit: formatBytes(storage.content.limit),
@@ -1116,12 +904,7 @@ export function SavedList({
             ) : null}
           </div>
           {canExport ? (
-            <Button
-              type="button"
-              busy={exporting || linking}
-              disabled={allCounts.total === 0}
-              onClick={() => startExport()}
-            >
+            <Button type="button" busy={exporting || linking} disabled={allCounts.total === 0} onClick={() => startExport()}>
               <Download aria-hidden="true" />
               {t("saved.export")}
             </Button>
@@ -1131,26 +914,9 @@ export function SavedList({
           <div className="space-y-2 rounded-lg border p-3">
             <Label htmlFor="deck-link">{t("saved.linkLabel")}</Label>
             <div className="flex gap-2">
-              <Input
-                id="deck-link"
-                readOnly
-                value={link.url}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                className={tone.copy}
-                aria-label={t("saved.copyLink")}
-                title={t("saved.copyLink")}
-                onClick={() => void copyLink()}
-              >
-                {copied === "link" ? (
-                  <Check aria-hidden="true" className={iconTone.ok} />
-                ) : (
-                  <Copy aria-hidden="true" />
-                )}
+              <Input id="deck-link" readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} />
+              <Button type="button" variant="outline" size="icon-sm" className={tone.copy} aria-label={t("saved.copyLink")} title={t("saved.copyLink")} onClick={() => void copyLink()}>
+                {copied === "link" ? <Check aria-hidden="true" className={iconTone.ok} /> : <Copy aria-hidden="true" />}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -1162,45 +928,19 @@ export function SavedList({
         ) : null}
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1 sm:max-w-md">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              type="text"
-              value={query}
-              placeholder={t("saved.search")}
-              aria-label={t("saved.search")}
-              className={query ? "px-9" : "pl-9"}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {query ? (
-              <ClearButton
-                label={t("saved.clearSearch")}
-                onClick={() => setQuery("")}
-              />
-            ) : null}
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input type="text" value={query} placeholder={t("saved.search")} aria-label={t("saved.search")} className={query ? "px-9" : "pl-9"} onChange={(e) => setQuery(e.target.value)} />
+            {query ? <ClearButton label={t("saved.clearSearch")} onClick={() => setQuery("")} /> : null}
           </div>
           {!compact && write ? (
-            <Button
-              type="button"
-              variant="outline"
-              aria-label={t("categories.manage")}
-              title={t("categories.manage")}
-              className="max-sm:size-9 max-sm:px-0"
-              onClick={() => setManaging(true)}
-            >
+            <Button type="button" variant="outline" aria-label={t("categories.manage")} title={t("categories.manage")} className="max-sm:size-9 max-sm:px-0" onClick={() => setManaging(true)}>
               <Tags aria-hidden="true" className={iconTone.tags} />
               <span className="max-sm:sr-only">{t("categories.manage")}</span>
             </Button>
           ) : null}
         </div>
         {!compact && categories.length > 0 ? (
-          <div
-            role="group"
-            aria-label={t("saved.categoryFilter")}
-            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible"
-          >
+          <div role="group" aria-label={t("saved.categoryFilter")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
             {pills.map((p) => (
               <button
                 key={p.value}
@@ -1208,9 +948,7 @@ export function SavedList({
                 aria-pressed={filter === p.value}
                 onClick={() => setSavedFilter(p.value)}
                 className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 ${
-                  filter === p.value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "bg-background hover:bg-accent"
+                  filter === p.value ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-accent"
                 }`}
               >
                 <span className="max-w-40 truncate">{p.label}</span>
@@ -1221,9 +959,7 @@ export function SavedList({
         ) : null}
         {!compact && write && selected.size > 0 ? (
           <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg bg-primary px-3 py-2 text-primary-foreground shadow-md">
-            <span className="mr-auto text-sm font-medium">
-              {t("saved.selected", { count: selected.size })}
-            </span>
+            <span className="mr-auto text-sm font-medium">{t("saved.selected", { count: selected.size })}</span>
             {categories.length > 0 ? (
               <CategoryPicker
                 categories={categories}
@@ -1233,11 +969,7 @@ export function SavedList({
                 className="text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground max-sm:size-8 max-sm:px-0"
                 state={(id) => {
                   const st = categoryState(id);
-                  return st === "all"
-                    ? true
-                    : st === "some"
-                      ? "indeterminate"
-                      : false;
+                  return st === "all" ? true : st === "some" ? "indeterminate" : false;
                 }}
                 onToggle={(id) => void toggleCategory(id)}
                 onError={setError}
@@ -1254,9 +986,7 @@ export function SavedList({
                 onClick={() => startExport("selected")}
               >
                 <Download aria-hidden="true" />
-                <span className="max-sm:sr-only">
-                  {t("saved.exportSelected", { count: selected.size })}
-                </span>
+                <span className="max-sm:sr-only">{t("saved.exportSelected", { count: selected.size })}</span>
               </Button>
             ) : null}
             <Button
@@ -1269,35 +999,23 @@ export function SavedList({
               onClick={() => setSelected(new Map())}
             >
               <X aria-hidden="true" className="sm:hidden" />
-              <span className="max-sm:sr-only">
-                {t("saved.clearSelection")}
-              </span>
+              <span className="max-sm:sr-only">{t("saved.clearSelection")}</span>
             </Button>
           </div>
         ) : null}
         {loading ? (
           <Loading label={t("common.loading")} />
         ) : allCounts.total === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {t("saved.empty")}
-          </p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t("saved.empty")}</p>
         ) : words.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {t("saved.noMatch")}
-          </p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{t("saved.noMatch")}</p>
         ) : !compact ? (
           <div className="overflow-hidden rounded-xl border">
             {write ? (
               <div className="flex items-center gap-3 border-b bg-muted/40 px-3 py-2 text-xs text-muted-foreground sm:px-4">
                 <Checkbox
                   aria-label={t("saved.selectAll")}
-                  checked={
-                    allSelected
-                      ? true
-                      : words.some((w) => selected.has(w.word))
-                        ? "indeterminate"
-                        : false
-                  }
+                  checked={allSelected ? true : words.some((w) => selected.has(w.word)) ? "indeterminate" : false}
                   onCheckedChange={() =>
                     setSelected((sel) => {
                       const next = new Map(sel);
@@ -1312,60 +1030,25 @@ export function SavedList({
                 <span>{t("saved.showing", { count: words.length })}</span>
               </div>
             ) : null}
-            <RowList
-              words={words}
-              busy={fetching}
-              renderRow={(w) => (
-                <SavedRow
-                  w={w}
-                  write={write}
-                  checked={selected.has(w.word)}
-                  categories={categories}
-                  onCheck={toggleSelected}
-                  onOpen={openCard}
-                  onRemove={removeWord}
-                />
-              )}
-            />
+            <RowList words={words} busy={fetching} renderRow={(w) => <SavedRow w={w} write={write} checked={selected.has(w.word)} categories={categories} onCheck={toggleSelected} onOpen={openCard} onRemove={removeWord} />} />
           </div>
         ) : (
           // the narrow panel next to the lookup: the word and its marks on one line that never wraps, the date under it
-          <ul
-            aria-busy={fetching}
-            aria-label={t("saved.title")}
-            className={fetching ? "opacity-60 transition-opacity" : undefined}
-          >
+          <ul aria-busy={fetching} aria-label={t("saved.title")} className={fetching ? "opacity-60 transition-opacity" : undefined}>
             {words.map((w) => (
-              <li
-                key={w.word}
-                className="flex items-center gap-2 border-b py-2.5 last:border-b-0"
-              >
+              <li key={w.word} className="flex items-center gap-2 border-b py-2.5 last:border-b-0">
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      className="min-w-0 truncate text-left font-medium hover:underline active:opacity-60"
-                      onClick={() => openCard(w)}
-                    >
+                    <button type="button" className="min-w-0 truncate text-left font-medium hover:underline active:opacity-60" onClick={() => openCard(w)}>
                       {w.word}
                     </button>
                     <ReviewBadge word={w} className="" />
                     {w.exported ? <ExportedBadge className="" /> : null}
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {when(w.createdAt)}
-                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{when(w.createdAt)}</p>
                 </div>
                 {write ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={tone.danger}
-                    aria-label={t("saved.deleteWord", { word: w.word })}
-                    title={t("saved.deleteWord", { word: w.word })}
-                    onClick={() => void remove(w)}
-                  >
+                  <Button type="button" variant="ghost" size="icon-sm" className={tone.danger} aria-label={t("saved.deleteWord", { word: w.word })} title={t("saved.deleteWord", { word: w.word })} onClick={() => void remove(w)}>
                     <Trash2 aria-hidden="true" />
                   </Button>
                 ) : null}
@@ -1375,11 +1058,7 @@ export function SavedList({
         )}
         {!compact && nextToken ? (
           <p className="pt-3 text-center">
-            <Button
-              variant="outline"
-              disabled={loadingMore}
-              onClick={() => void loadMore()}
-            >
+            <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
               {t("common.loadMore")}
             </Button>
           </p>
@@ -1393,11 +1072,7 @@ export function SavedList({
         ) : null}
       </CardContent>
       {dialog}
-      <ManageCategories
-        open={managing}
-        onOpenChange={setManaging}
-        categories={categories}
-      />
+      <ManageCategories open={managing} onOpenChange={setManaging} categories={categories} />
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
         <DialogContent closeLabel={t("common.close")}>
           <DialogHeader>
@@ -1405,23 +1080,13 @@ export function SavedList({
             <DialogDescription>{t("saved.exportHint")}</DialogDescription>
           </DialogHeader>
           <fieldset className="space-y-2">
-            <legend className="mb-1 text-sm font-medium">
-              {t("saved.source")}
-            </legend>
+            <legend className="mb-1 text-sm font-medium">{t("saved.source")}</legend>
             <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
               {(
                 [
                   ["all", t("saved.sourceAll"), false],
-                  [
-                    "category",
-                    t("saved.sourceCategory"),
-                    categories.length === 0,
-                  ],
-                  [
-                    "selected",
-                    t("saved.sourceSelected", { count: selected.size }),
-                    selected.size === 0,
-                  ],
+                  ["category", t("saved.sourceCategory"), categories.length === 0],
+                  ["selected", t("saved.sourceSelected", { count: selected.size }), selected.size === 0],
                 ] as const
               ).map(([value, label, disabled]) => (
                 <label
@@ -1460,53 +1125,27 @@ export function SavedList({
           </fieldset>
           {hasExported ? (
             <label className="flex cursor-pointer items-start gap-3 text-sm">
-              <Checkbox
-                className="mt-0.5"
-                aria-label={includeExportedLabel}
-                checked={sendScope === "EXPORT_SCOPE_ALL"}
-                disabled={sourceCounts.newTotal === 0}
-                onCheckedChange={(v) => setIncludeExported(v === true)}
-              />
+              <Checkbox className="mt-0.5" aria-label={includeExportedLabel} checked={sendScope === "EXPORT_SCOPE_ALL"} disabled={sourceCounts.newTotal === 0} onCheckedChange={(v) => setIncludeExported(v === true)} />
               <span>{includeExportedLabel}</span>
             </label>
           ) : null}
           <div className="space-y-2">
             <Label htmlFor="deck">{t("saved.deck")}</Label>
-            <Input
-              id="deck"
-              value={deck}
-              maxLength={100}
-              onChange={(e) => setDeck(e.target.value)}
-            />
+            <Input id="deck" value={deck} maxLength={100} onChange={(e) => setDeck(e.target.value)} />
           </div>
-          <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-            {exportCountText}
-          </p>
+          <p className="rounded-lg bg-muted px-3 py-2 text-sm">{exportCountText}</p>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setExportOpen(false)}
-            >
+            <Button type="button" variant="ghost" onClick={() => setExportOpen(false)}>
               {t("common.cancel")}
             </Button>
             {allowExportLink ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={exportCount === 0}
-                onClick={() => confirmExport("link")}
-              >
+              <Button type="button" variant="outline" disabled={exportCount === 0} onClick={() => confirmExport("link")}>
                 <Link2 aria-hidden="true" />
                 {t("saved.getLink")}
               </Button>
             ) : null}
             {allowExportDeck ? (
-              <Button
-                type="button"
-                disabled={exportCount === 0}
-                onClick={() => confirmExport("deck")}
-              >
+              <Button type="button" disabled={exportCount === 0} onClick={() => confirmExport("deck")}>
                 <Download aria-hidden="true" />
                 {t("saved.download")}
               </Button>
@@ -1522,16 +1161,11 @@ export function SavedList({
           setViewing(undefined);
         }}
       >
-        <DialogContent
-          closeLabel={t("common.close")}
-          className="grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0"
-        >
+        <DialogContent closeLabel={t("common.close")} className="grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0">
           <DialogHeader className="gap-1.5 border-b bg-primary/10 px-6 py-4 pr-12 glass:bg-primary/[0.07] glass:border-primary/20 glass:shadow-[0_1px_0_0_rgb(255_255_255/0.8)]">
             {/* the word and where it stands in the review, wrapping together when the word is long */}
             <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-              <DialogTitle className="min-w-0 text-xl leading-tight break-words">
-                {card?.word}
-              </DialogTitle>
+              <DialogTitle className="min-w-0 text-xl leading-tight break-words">{card?.word}</DialogTitle>
               {card ? <ReviewBadge word={card} className="" /> : null}
             </div>
             {/* one quiet line: when it was saved, and that a deck has it */}
@@ -1551,31 +1185,14 @@ export function SavedList({
             ) : null}
           </DialogHeader>
           {/* only the card scrolls: the word and the date stay where they are */}
-          <div
-            className={
-              card && editing
-                ? "flex min-h-0 flex-col"
-                : "min-h-0 overflow-y-auto px-6 py-4"
-            }
-          >
+          <div className={card && editing ? "flex min-h-0 flex-col" : "min-h-0 overflow-y-auto px-6 py-4"}>
             {card && editing ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 <ErrorAlert error={editError} className="mx-6 mt-4" />
                 {categories.length > 0 ? (
                   <div className="space-y-1.5 px-6 pt-4">
                     <Label>{t("categories.editLabel")}</Label>
-                    <CategoryChips
-                      categories={categories}
-                      ids={editCategories}
-                      label={t("categories.editLabel")}
-                      onToggle={(id) =>
-                        setEditCategories((ids) =>
-                          ids.includes(id)
-                            ? ids.filter((x) => x !== id)
-                            : [...ids, id],
-                        )
-                      }
-                    />
+                    <CategoryChips categories={categories} ids={editCategories} label={t("categories.editLabel")} onToggle={(id) => setEditCategories((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))} />
                   </div>
                 ) : null}
                 <CardEditor
@@ -1596,8 +1213,7 @@ export function SavedList({
               </div>
             ) : card ? (
               <div className="duration-200 animate-in fade-in-0 motion-reduce:animate-none">
-                {(card.audioUk && !hasAudioSlot(card.content, "uk")) ||
-                (card.audioUs && !hasAudioSlot(card.content, "us")) ? (
+                {(card.audioUk && !hasAudioSlot(card.content, "uk")) || (card.audioUs && !hasAudioSlot(card.content, "us")) ? (
                   <div className="mb-2 flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
                     {card.audioUk && !hasAudioSlot(card.content, "uk") ? (
                       <span className="inline-flex items-center">
@@ -1613,11 +1229,7 @@ export function SavedList({
                     ) : null}
                   </div>
                 ) : null}
-                <CardBody
-                  content={card.content}
-                  audioUk={card.audioUk}
-                  audioUs={card.audioUs}
-                />
+                <CardBody content={card.content} audioUk={card.audioUk} audioUs={card.audioUs} />
               </div>
             ) : null}
           </div>

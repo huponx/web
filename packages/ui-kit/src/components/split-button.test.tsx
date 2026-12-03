@@ -32,7 +32,13 @@ describe("SplitButton", () => {
 
   it("keeps the corner next to the chevron square, and rounds both of a lone button", () => {
     const { rerender } = render(
-      <SplitButton menuLabel="More actions" actions={[{ key: "a", label: "Main", onSelect: () => undefined }, { key: "b", label: "Other", onSelect: () => undefined }]} />,
+      <SplitButton
+        menuLabel="More actions"
+        actions={[
+          { key: "a", label: "Main", onSelect: () => undefined },
+          { key: "b", label: "Other", onSelect: () => undefined },
+        ]}
+      />,
     );
     expect(screen.getByRole("button", { name: "Main" }).className).toContain("rounded-r-none");
     rerender(<SplitButton menuLabel="More actions" actions={[{ key: "a", label: "Main", onSelect: () => undefined }]} />);

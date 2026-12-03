@@ -125,10 +125,7 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
               <DialogPrimitive.Title className="sr-only">{labels.navigation}</DialogPrimitive.Title>
               <div className="flex items-center justify-between pr-2">
                 <SidebarBrand logo={logoNode} brand={brand} collapsed={false} />
-                <DialogPrimitive.Close
-                  aria-label={labels.closeMenu}
-                  className="rounded-md p-1.5 outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4"
-                >
+                <DialogPrimitive.Close aria-label={labels.closeMenu} className="rounded-md p-1.5 outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4">
                   <X aria-hidden="true" />
                 </DialogPrimitive.Close>
               </div>
@@ -139,23 +136,13 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
         </DialogPrimitive.Root>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <Header
-            breadcrumbs={breadcrumbs}
-            link={link}
-            labels={labels}
-            onOpenMobileMenu={() => setMobileOpen(true)}
-            userMenu={userMenu}
-            notifications={notifications}
-          />
-          <main ref={mainRef} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > TOP_BUTTON_AFTER)} className={cn(
-              "flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 md:pb-6",
-              bottomBar ? "pb-6" : "pb-[max(1rem,env(safe-area-inset-bottom))]",
-            )}
+          <Header breadcrumbs={breadcrumbs} link={link} labels={labels} onOpenMobileMenu={() => setMobileOpen(true)} userMenu={userMenu} notifications={notifications} />
+          <main
+            ref={mainRef}
+            onScroll={(e) => setScrolled(e.currentTarget.scrollTop > TOP_BUTTON_AFTER)}
+            className={cn("flex-1 overflow-x-hidden overflow-y-auto p-4 md:p-6 md:pb-6", bottomBar ? "pb-6" : "pb-[max(1rem,env(safe-area-inset-bottom))]")}
           >
-            <div
-              key={pageKey}
-              className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 [&>*]:min-w-0 duration-200 animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
-            >
+            <div key={pageKey} className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 [&>*]:min-w-0 duration-200 animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none">
               {children}
             </div>
           </main>
@@ -169,7 +156,10 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
               aria-label={labels.backToTop ?? "Back to top"}
               title={labels.backToTop ?? "Back to top"}
               onClick={backToTop}
-              className={cn("absolute right-4 z-20 rounded-full border shadow-md duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none md:right-6 md:bottom-6", bottomBar ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]")}
+              className={cn(
+                "absolute right-4 z-20 rounded-full border shadow-md duration-200 animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none md:right-6 md:bottom-6",
+                bottomBar ? "bottom-20" : "bottom-[max(1rem,env(safe-area-inset-bottom))]",
+              )}
             >
               <ChevronUp aria-hidden="true" />
             </Button>

@@ -56,7 +56,9 @@ describe("RequireAuth", () => {
     await client.logout();
     render(
       <AuthProvider client={client}>
-        <RequireAuth loading="signing in" signingOut="signing out">secret</RequireAuth>
+        <RequireAuth loading="signing in" signingOut="signing out">
+          secret
+        </RequireAuth>
       </AuthProvider>,
     );
     expect(await screen.findByText("signing out")).toBeTruthy();
@@ -67,7 +69,9 @@ describe("RequireAuth", () => {
     const { client } = make(401);
     render(
       <AuthProvider client={client}>
-        <RequireAuth loading="signing in" signingOut="signing out">secret</RequireAuth>
+        <RequireAuth loading="signing in" signingOut="signing out">
+          secret
+        </RequireAuth>
       </AuthProvider>,
     );
     expect(await screen.findByText("signing in")).toBeTruthy();

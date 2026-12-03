@@ -57,20 +57,7 @@ export interface PickerSurfaceProps extends PickerPlacement {
 }
 
 /** The container of a picker: a popover next to the field, or a bottom sheet. */
-export function PickerSurface({
-  mode,
-  open,
-  onOpenChange,
-  trigger,
-  title,
-  sheetHeader,
-  side = "bottom",
-  align = "start",
-  sideOffset = 6,
-  alignOffset = 0,
-  className,
-  children,
-}: PickerSurfaceProps) {
+export function PickerSurface({ mode, open, onOpenChange, trigger, title, sheetHeader, side = "bottom", align = "start", sideOffset = 6, alignOffset = 0, className, children }: PickerSurfaceProps) {
   if (mode === "sheet") {
     return (
       <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>

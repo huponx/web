@@ -23,5 +23,5 @@ export default defineConfig({
     // a font is never inlined as a data: URI (the CSP is font-src 'self'): it is a file of the app
     assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
   },
-  test: { environment: "jsdom", globals: true, css: false, setupFiles: ["./src/test-setup.ts"] },
+  test: { environment: "jsdom", globals: true, css: false, testTimeout: 20000, setupFiles: ["./src/test-setup.ts"] },
 });

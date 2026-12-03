@@ -1,17 +1,5 @@
 import { Can, useAuth } from "@huponx/auth-client";
-import {
-  AutoSaveSwitchRow,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  iconTone,
-  SwitchRow,
-  useAction,
-  useLoad,
-} from "@huponx/ui-kit";
+import { AutoSaveSwitchRow, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, iconTone, SwitchRow, useAction, useLoad } from "@huponx/ui-kit";
 import { Eraser } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -19,16 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useIdentity } from "../api";
 import type { CleanupRun, DictionaryGroup, DictionarySettings } from "../api";
 import { formatBytes } from "../lib/bytes";
-import {
-  ActionLabel,
-  Actions,
-  DoneAlert,
-  ErrorAlert,
-  Loading,
-  PageTitle,
-  SelectField,
-  TextField,
-} from "../components/common";
+import { ActionLabel, Actions, DoneAlert, ErrorAlert, Loading, PageTitle, SelectField, TextField } from "../components/common";
 import { useConfirm } from "../components/ConfirmDialog";
 import { ROUTES } from "../authz";
 
@@ -45,33 +24,17 @@ const GIB = 1024 * MIB;
 const EXPORT_SIZES = [1, 3, 6, 10].map((m) => m * MIB);
 const EXPORT_PART_SIZES = [3, 6, 10, 25, 50].map((m) => m * MIB);
 const CONTENT_SIZES = [16, 32, 64, 128, 256, 512].map((k) => k * KIB);
-const CONTENT_QUOTAS = [
-  64 * KIB,
-  1 * MIB,
-  16 * MIB,
-  64 * MIB,
-  256 * MIB,
-  512 * MIB,
-  GIB,
-];
+const CONTENT_QUOTAS = [64 * KIB, 1 * MIB, 16 * MIB, 64 * MIB, 256 * MIB, 512 * MIB, GIB];
 const FILE_QUOTAS = [1, 5, 10, 20, 50, 100, 250, 500, 1024].map((m) => m * MIB);
 
 /** The choices up to the ceiling; the current value stays in the list even when it is not one of the usual sizes. */
 function sizeOptions(sizes: number[], ceiling: number, current: number) {
   const set = new Set(sizes.filter((b) => b <= ceiling));
   if (current > 0) set.add(current);
-  return [...set]
-    .sort((a, b) => a - b)
-    .map((b) => ({ value: String(b), label: formatBytes(b) }));
+  return [...set].sort((a, b) => a - b).map((b) => ({ value: String(b), label: formatBytes(b) }));
 }
 
-function Editor({
-  initial,
-  registry,
-}: {
-  initial: DictionarySettings;
-  registry: DictionaryGroup[];
-}) {
+function Editor({ initial, registry }: { initial: DictionarySettings; registry: DictionaryGroup[] }) {
   const { t } = useTranslation();
   const api = useIdentity();
   const { can } = useAuth();
@@ -80,45 +43,18 @@ function Editor({
   const [keep, setKeep] = useState(String(initial.exportedRetentionHours));
   const [maxCats, setMaxCats] = useState(String(initial.maxCategories));
   const [maxName, setMaxName] = useState(String(initial.maxCategoryNameLength));
-  const [syncWords, setSyncWords] = useState(
-    String(initial.exportSyncMaxWords),
-  );
+  const [syncWords, setSyncWords] = useState(String(initial.exportSyncMaxWords));
   const [s, setS] = useState(initial);
   // what the service holds: a switch stores this plus its own change, never the other fields of the form as typed
   const [stored, setStored] = useState(initial);
   const a = useAction();
-  const syncSizes = sizeOptions(
-    EXPORT_SIZES,
-    s.exportMaxBytesCeiling,
-    s.exportMaxBytes,
-  );
-  const partSizes = sizeOptions(
-    EXPORT_PART_SIZES,
-    s.exportPartMaxBytesCeiling,
-    s.exportPartMaxBytes,
-  );
-  const contentSizes = sizeOptions(
-    CONTENT_SIZES,
-    s.maxContentBytesCeiling,
-    s.maxContentBytes,
-  );
-  const contentQuotas = sizeOptions(
-    CONTENT_QUOTAS,
-    s.contentUserQuotaCeiling,
-    s.contentUserQuota,
-  );
-  const imageQuotas = sizeOptions(
-    FILE_QUOTAS,
-    s.imageUserQuotaCeiling,
-    s.imageUserQuota,
-  );
-  const audioQuotas = sizeOptions(
-    FILE_QUOTAS,
-    s.audioUserQuotaCeiling,
-    s.audioUserQuota,
-  );
-  const set = (patch: Partial<DictionarySettings>) =>
-    setS((cur) => ({ ...cur, ...patch }));
+  const syncSizes = sizeOptions(EXPORT_SIZES, s.exportMaxBytesCeiling, s.exportMaxBytes);
+  const partSizes = sizeOptions(EXPORT_PART_SIZES, s.exportPartMaxBytesCeiling, s.exportPartMaxBytes);
+  const contentSizes = sizeOptions(CONTENT_SIZES, s.maxContentBytesCeiling, s.maxContentBytes);
+  const contentQuotas = sizeOptions(CONTENT_QUOTAS, s.contentUserQuotaCeiling, s.contentUserQuota);
+  const imageQuotas = sizeOptions(FILE_QUOTAS, s.imageUserQuotaCeiling, s.imageUserQuota);
+  const audioQuotas = sizeOptions(FILE_QUOTAS, s.audioUserQuotaCeiling, s.audioUserQuota);
+  const set = (patch: Partial<DictionarySettings>) => setS((cur) => ({ ...cur, ...patch }));
   // the system switch of the service decides; the registry only lists the dictionaries (its `enabled` is the caller's)
   const ids = registry.flatMap((g) => g.dictionaries.map((d) => d.id));
   const on = (id: string) => s.dictionaries[id] !== false;
@@ -214,38 +150,10 @@ function Editor({
           <CardDescription>{t("dictionary.storageHint")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <SelectField
-            label={t("dictionary.maxContentBytes")}
-            hint={t("dictionary.maxContentBytesHint")}
-            value={String(s.maxContentBytes)}
-            onValueChange={(v) => set({ maxContentBytes: Number(v) })}
-            options={contentSizes}
-            disabled={!canWrite}
-          />
-          <SelectField
-            label={t("dictionary.contentUserQuota")}
-            hint={t("dictionary.contentUserQuotaHint")}
-            value={String(s.contentUserQuota)}
-            onValueChange={(v) => set({ contentUserQuota: Number(v) })}
-            options={contentQuotas}
-            disabled={!canWrite}
-          />
-          <SelectField
-            label={t("dictionary.imageUserQuota")}
-            hint={t("dictionary.imageUserQuotaHint")}
-            value={String(s.imageUserQuota)}
-            onValueChange={(v) => set({ imageUserQuota: Number(v) })}
-            options={imageQuotas}
-            disabled={!canWrite}
-          />
-          <SelectField
-            label={t("dictionary.audioUserQuota")}
-            hint={t("dictionary.audioUserQuotaHint")}
-            value={String(s.audioUserQuota)}
-            onValueChange={(v) => set({ audioUserQuota: Number(v) })}
-            options={audioQuotas}
-            disabled={!canWrite}
-          />
+          <SelectField label={t("dictionary.maxContentBytes")} hint={t("dictionary.maxContentBytesHint")} value={String(s.maxContentBytes)} onValueChange={(v) => set({ maxContentBytes: Number(v) })} options={contentSizes} disabled={!canWrite} />
+          <SelectField label={t("dictionary.contentUserQuota")} hint={t("dictionary.contentUserQuotaHint")} value={String(s.contentUserQuota)} onValueChange={(v) => set({ contentUserQuota: Number(v) })} options={contentQuotas} disabled={!canWrite} />
+          <SelectField label={t("dictionary.imageUserQuota")} hint={t("dictionary.imageUserQuotaHint")} value={String(s.imageUserQuota)} onValueChange={(v) => set({ imageUserQuota: Number(v) })} options={imageQuotas} disabled={!canWrite} />
+          <SelectField label={t("dictionary.audioUserQuota")} hint={t("dictionary.audioUserQuotaHint")} value={String(s.audioUserQuota)} onValueChange={(v) => set({ audioUserQuota: Number(v) })} options={audioQuotas} disabled={!canWrite} />
         </CardContent>
       </Card>
       <Card>
@@ -253,35 +161,10 @@ function Editor({
           <CardTitle>{t("dictionary.export")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <AutoSaveSwitchRow
-            label={t("dictionary.exportDeck")}
-            hint={t("dictionary.exportDeckHint")}
-            checked={s.allowExportDeck}
-            onSave={(v) => saveSwitch({ allowExportDeck: v })}
-            disabled={!canWrite}
-          />
-          <AutoSaveSwitchRow
-            label={t("dictionary.exportLink")}
-            hint={t("dictionary.exportLinkHint")}
-            checked={s.allowExportLink}
-            onSave={(v) => saveSwitch({ allowExportLink: v })}
-            disabled={!canWrite}
-          />
-          <AutoSaveSwitchRow
-            label={t("dictionary.removeAfterExport")}
-            hint={t("dictionary.removeAfterExportHint")}
-            checked={s.removeAfterExport}
-            onSave={(v) => saveSwitch({ removeAfterExport: v })}
-            disabled={!canWrite}
-          />
-          <SelectField
-            label={t("dictionary.exportMaxBytes")}
-            hint={t("dictionary.exportMaxBytesHint")}
-            value={String(s.exportMaxBytes)}
-            onValueChange={(v) => set({ exportMaxBytes: Number(v) })}
-            options={syncSizes}
-            disabled={!canWrite}
-          />
+          <AutoSaveSwitchRow label={t("dictionary.exportDeck")} hint={t("dictionary.exportDeckHint")} checked={s.allowExportDeck} onSave={(v) => saveSwitch({ allowExportDeck: v })} disabled={!canWrite} />
+          <AutoSaveSwitchRow label={t("dictionary.exportLink")} hint={t("dictionary.exportLinkHint")} checked={s.allowExportLink} onSave={(v) => saveSwitch({ allowExportLink: v })} disabled={!canWrite} />
+          <AutoSaveSwitchRow label={t("dictionary.removeAfterExport")} hint={t("dictionary.removeAfterExportHint")} checked={s.removeAfterExport} onSave={(v) => saveSwitch({ removeAfterExport: v })} disabled={!canWrite} />
+          <SelectField label={t("dictionary.exportMaxBytes")} hint={t("dictionary.exportMaxBytesHint")} value={String(s.exportMaxBytes)} onValueChange={(v) => set({ exportMaxBytes: Number(v) })} options={syncSizes} disabled={!canWrite} />
           <SelectField
             label={t("dictionary.exportPartMaxBytes")}
             hint={t("dictionary.exportPartMaxBytesHint")}
@@ -327,14 +210,8 @@ function Editor({
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {registry.map((g) => (
-            <div
-              key={g.id}
-              className="flex flex-col gap-4"
-              data-testid={`group-${g.id}`}
-            >
-              <h3 className="text-sm font-medium text-muted-foreground">
-                {t(`lookup.groups.${g.id}`, { defaultValue: g.id })}
-              </h3>
+            <div key={g.id} className="flex flex-col gap-4" data-testid={`group-${g.id}`}>
+              <h3 className="text-sm font-medium text-muted-foreground">{t(`lookup.groups.${g.id}`, { defaultValue: g.id })}</h3>
               {g.dictionaries.map((d) => (
                 <AutoSaveSwitchRow
                   key={d.id}
@@ -343,9 +220,7 @@ function Editor({
                   })}
                   hint={`${d.source} → ${d.target}`}
                   checked={on(d.id)}
-                  onSave={(v) =>
-                    saveSwitch({ dictionaries: Object.fromEntries(ids.map((id) => [id, id === d.id ? v : stored.dictionaries[id] !== false])) })
-                  }
+                  onSave={(v) => saveSwitch({ dictionaries: Object.fromEntries(ids.map((id) => [id, id === d.id ? v : stored.dictionaries[id] !== false])) })}
                   // at least one dictionary stays on
                   disabled={!canWrite || (on(d.id) && ids.filter(on).length === 1)}
                 />
@@ -427,33 +302,14 @@ function Cleanup() {
         <CardContent className="flex flex-col gap-4">
           <ErrorAlert error={a.error ?? error} />
           {run?.status && (
-            <p
-              className="text-sm text-muted-foreground"
-              data-testid="cleanup-state"
-            >
-              {run.status === "failed"
-                ? t("dictionary.cleanupFailed", { error: run.error })
-                : run.status === "done"
-                  ? t(run.force ? "dictionary.cleanupForceDone" : "dictionary.cleanupDone", { ...run })
-                  : t(`dictionary.cleanup_${run.status}`)}
+            <p className="text-sm text-muted-foreground" data-testid="cleanup-state">
+              {run.status === "failed" ? t("dictionary.cleanupFailed", { error: run.error }) : run.status === "done" ? t(run.force ? "dictionary.cleanupForceDone" : "dictionary.cleanupDone", { ...run }) : t(`dictionary.cleanup_${run.status}`)}
             </p>
           )}
           <Can route={ROUTES.runDictCleanup}>
-            <SwitchRow
-              label={t("dictionary.cleanupForce")}
-              hint={t("dictionary.cleanupForceHint")}
-              checked={force}
-              onChange={setForce}
-              disabled={active || a.busy}
-            />
+            <SwitchRow label={t("dictionary.cleanupForce")} hint={t("dictionary.cleanupForceHint")} checked={force} onChange={setForce} disabled={active || a.busy} />
             <Actions>
-              <Button
-                type="button"
-                variant={force ? "destructive" : "outline"}
-                busy={a.busy}
-                disabled={active}
-                onClick={() => void ask()}
-              >
+              <Button type="button" variant={force ? "destructive" : "outline"} busy={a.busy} disabled={active} onClick={() => void ask()}>
                 <ActionLabel icon={Eraser} iconClassName={force ? undefined : iconTone.refresh}>
                   {t(force ? "dictionary.cleanupForceRun" : "dictionary.cleanupRun")}
                 </ActionLabel>
@@ -475,22 +331,11 @@ function Cleanup() {
 export function Dictionary() {
   const { t } = useTranslation();
   const api = useIdentity();
-  const load = useLoad(
-    () => Promise.all([api.getDictionarySettings(), api.listDictionaries()]),
-    [api],
-  );
+  const load = useLoad(() => Promise.all([api.getDictionarySettings(), api.listDictionaries()]), [api]);
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle description={t("dictionary.intro")}>
-        {t("dictionary.title")}
-      </PageTitle>
-      {load.error ? (
-        <ErrorAlert error={load.error} />
-      ) : load.data ? (
-        <Editor initial={load.data[0]} registry={load.data[1]} />
-      ) : (
-        <Loading />
-      )}
+      <PageTitle description={t("dictionary.intro")}>{t("dictionary.title")}</PageTitle>
+      {load.error ? <ErrorAlert error={load.error} /> : load.data ? <Editor initial={load.data[0]} registry={load.data[1]} /> : <Loading />}
       <Cleanup />
     </div>
   );

@@ -1,18 +1,4 @@
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  ThemeSwitch,
-  TooltipProvider,
-  rememberLanguageChoice,
-  translateApiError,
-  useAccountLocale,
-  useAccountTheme,
-  useAction,
-} from "@huponx/ui-kit";
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, ThemeSwitch, TooltipProvider, rememberLanguageChoice, translateApiError, useAccountLocale, useAccountTheme, useAction } from "@huponx/ui-kit";
 import type { ButtonProps } from "@huponx/ui-kit";
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -58,14 +44,23 @@ function Preferences({ signedIn }: { signedIn?: boolean }) {
     };
   }, [signedIn]);
   useAccountTheme(account?.theme, (theme) => authApi.setPreferences({ theme }));
-  useAccountLocale(account?.locale, current, languages.map((l) => l.code), (code) => void i18n.changeLanguage(code), LANGUAGE_STORAGE_KEY);
+  useAccountLocale(
+    account?.locale,
+    current,
+    languages.map((l) => l.code),
+    (code) => void i18n.changeLanguage(code),
+    LANGUAGE_STORAGE_KEY,
+  );
   const pickLanguage = (code: string) => {
     void i18n.changeLanguage(code);
     if (!signedIn) return;
     rememberLanguageChoice(LANGUAGE_STORAGE_KEY, code);
     authApi.setPreferences({ locale: code }).catch(() => undefined);
   };
-  const idx = Math.max(0, languages.findIndex((l) => l.code === current));
+  const idx = Math.max(
+    0,
+    languages.findIndex((l) => l.code === current),
+  );
   const next = languages[(idx + 1) % languages.length]!;
   const text = `${t("preferences.language")}: ${languages[idx]!.label}`;
   return (

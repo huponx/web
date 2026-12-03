@@ -28,7 +28,14 @@ export function PageTitle({ children, description, actions }: { children: ReactN
       {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
     </div>
   );
-  return actions ? <div className="flex flex-wrap items-end justify-between gap-3">{head}{actions}</div> : head;
+  return actions ? (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      {head}
+      {actions}
+    </div>
+  ) : (
+    head
+  );
 }
 
 export function Loading({ label }: { label?: string }) {
@@ -74,7 +81,11 @@ export function ErrorAlert({ error, className, children }: { error: unknown; cla
 
 /** The result of an action ("Role x created."); goes away by itself like in the dict app. */
 export function DoneAlert({ children, watch }: { children?: ReactNode; watch?: unknown }) {
-  return <AutoAlert variant="success" watch={watch}>{children}</AutoAlert>;
+  return (
+    <AutoAlert variant="success" watch={watch}>
+      {children}
+    </AutoAlert>
+  );
 }
 
 /** Permissions, roles, grants: one badge each, a hint when the list is empty. */
@@ -129,15 +140,7 @@ function useInlineValidation() {
       onInvalid: (e: FormEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         e.preventDefault();
         const v = e.currentTarget.validity;
-        setMessage(
-          v.valueMissing
-            ? m.required
-            : v.typeMismatch && e.currentTarget.getAttribute("type") === "email"
-              ? m.invalidEmail
-              : v.patternMismatch
-                ? m.invalidFormat
-                : e.currentTarget.validationMessage,
-        );
+        setMessage(v.valueMissing ? m.required : v.typeMismatch && e.currentTarget.getAttribute("type") === "email" ? m.invalidEmail : v.patternMismatch ? m.invalidFormat : e.currentTarget.validationMessage);
       },
       onInput: () => setMessage(undefined),
     },
@@ -149,15 +152,7 @@ function useInlineValidation() {
  * read only fields; `clearable={false}` turns it off). Without `onClear` the field is emptied as if the
  * user deleted the text, so any controlled field works.
  */
-export function TextField({
-  label,
-  hint,
-  error,
-  hideLabel,
-  onClear,
-  clearable: allowClear = true,
-  ...rest
-}: FieldShellProps & InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void; clearable?: boolean }) {
+export function TextField({ label, hint, error, hideLabel, onClear, clearable: allowClear = true, ...rest }: FieldShellProps & InputHTMLAttributes<HTMLInputElement> & { onClear?: () => void; clearable?: boolean }) {
   const id = useId();
   const m = useUiMessages();
   const box = useRef<HTMLDivElement>(null);
@@ -184,11 +179,10 @@ export function TextField({
             rest.onInput?.(e);
           }}
           id={id}
-          aria-invalid={shown ? true : undefined} className={clearable ? `pr-9 ${rest.className ?? ""}` : rest.className}
+          aria-invalid={shown ? true : undefined}
+          className={clearable ? `pr-9 ${rest.className ?? ""}` : rest.className}
         />
-        {clearable ? (
-          <ClearButton label={m.clearField(label)} onClick={clear} />
-        ) : null}
+        {clearable ? <ClearButton label={m.clearField(label)} onClick={clear} /> : null}
       </div>
     </Shell>
   );
@@ -209,6 +203,7 @@ export function SelectField({
   label,
   hint,
   error,
+  hideLabel,
   value,
   onValueChange,
   options,
@@ -217,7 +212,7 @@ export function SelectField({
   const id = useId();
   const chosen = options.find((o) => o.value === value);
   return (
-    <Shell id={id} label={label} hint={hint} error={error}>
+    <Shell id={id} label={label} hint={hint} error={error} hideLabel={hideLabel}>
       <Select value={value} onValueChange={onValueChange} disabled={disabled}>
         <SelectTrigger id={id}>
           {chosen?.detail ? (
@@ -249,19 +244,7 @@ export interface Column<T> {
   className?: string;
 }
 
-export function DataTable<T>({
-  columns,
-  rows,
-  rowKey,
-  empty,
-  className,
-}: {
-  columns: Column<T>[];
-  rows: T[];
-  rowKey: (row: T) => string;
-  empty?: ReactNode;
-  className?: string;
-}) {
+export function DataTable<T>({ columns, rows, rowKey, empty, className }: { columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string; empty?: ReactNode; className?: string }) {
   const m = useUiMessages();
   return (
     <Table className={className}>

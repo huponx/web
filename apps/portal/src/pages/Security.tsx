@@ -54,16 +54,7 @@ function ChangePassword() {
           <form className="flex flex-col gap-4" onSubmit={(ev) => void submit(ev)}>
             <TextField label={t("security.password.current")} type="password" name="current" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
             <TextField label={t("security.password.new")} type="password" name="new" autoComplete="new-password" required value={next} onChange={(e) => setNext(e.target.value)} />
-            <TextField
-              label={t("security.password.repeat")}
-              type="password"
-              name="repeat"
-              autoComplete="new-password"
-              required
-              value={again}
-              onChange={(e) => setAgain(e.target.value)}
-              error={mismatch ? t("security.password.mismatch") : undefined}
-            />
+            <TextField label={t("security.password.repeat")} type="password" name="repeat" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} error={mismatch ? t("security.password.mismatch") : undefined} />
             <ErrorAlert error={a.error} />
             <div className="flex justify-end">
               <Button type="submit" busy={a.busy}>

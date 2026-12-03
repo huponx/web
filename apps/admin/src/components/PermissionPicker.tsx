@@ -48,7 +48,11 @@ function Row({ p, checked, disabled, onChange }: { p: Permission; checked: boole
       <span className="flex min-w-0 flex-col">
         <span id={`${id}-name`} className="break-all font-mono text-xs">
           {p.name}
-          {p.retired ? <Badge variant="outline" className="ml-2 font-sans">{t("roles.perm.retiredBadge")}</Badge> : null}
+          {p.retired ? (
+            <Badge variant="outline" className="ml-2 font-sans">
+              {t("roles.perm.retiredBadge")}
+            </Badge>
+          ) : null}
         </span>
         {p.description ? <span className="text-xs text-muted-foreground">{p.description}</span> : null}
       </span>
@@ -160,9 +164,7 @@ function Service({
         <div id={id} className="flex flex-col gap-4 border-t p-3">
           {groups.map(([group, items]) => (
             <div key={group} role="group" aria-label={groupTitle(group)} className="flex flex-col gap-2">
-              {groups.length > 1 || group !== title ? (
-                <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{groupTitle(group)}</h4>
-              ) : null}
+              {groups.length > 1 || group !== title ? <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{groupTitle(group)}</h4> : null}
               <div className="grid gap-2 sm:grid-cols-2">
                 {items.map((p) => (
                   <Row key={p.name} p={p} checked={value.includes(p.name)} disabled={disabled} onChange={(on) => onToggle(p.name, on)} />

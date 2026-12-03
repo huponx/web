@@ -3,12 +3,7 @@ import { Check, Ellipsis, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  CATEGORY_COUNT_CAP,
-  formatCount,
-  UNCATEGORIZED,
-  useDictionary,
-} from "../api";
+import { CATEGORY_COUNT_CAP, formatCount, UNCATEGORIZED, useDictionary } from "../api";
 import { useSettings } from "../lib/settings";
 import type { Category, CategoryList } from "../api";
 import { notifySavedChanged } from "../lib/categories";
@@ -36,41 +31,19 @@ export function CategoryFilter({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const named = (name: string, count?: number | string) =>
-    count === undefined ? name : t("categories.withCount", { name, count });
+  const named = (name: string, count?: number | string) => (count === undefined ? name : t("categories.withCount", { name, count }));
   const options = [
-    ...(hideAll
-      ? []
-      : [{ value: "", label: named(t("categories.all"), allCount) }]),
+    ...(hideAll ? [] : [{ value: "", label: named(t("categories.all"), allCount) }]),
     {
       value: UNCATEGORIZED,
-      label: named(
-        t("categories.uncategorized"),
-        formatCount(list.uncategorizedTotal ?? 0, list.countsCapped ?? false),
-      ),
+      label: named(t("categories.uncategorized"), formatCount(list.uncategorizedTotal ?? 0, list.countsCapped ?? false)),
     },
     ...list.categories.map((c) => ({
       value: c.id,
-      label: named(
-        c.name,
-        formatCount(
-          c.total ?? 0,
-          list.countsCapped ?? false,
-          CATEGORY_COUNT_CAP,
-        ),
-      ),
+      label: named(c.name, formatCount(c.total ?? 0, list.countsCapped ?? false, CATEGORY_COUNT_CAP)),
     })),
   ];
-  return (
-    <Dropdown
-      id={id}
-      label={label}
-      value={value}
-      onChange={onChange}
-      options={options}
-      className={className}
-    />
-  );
+  return <Dropdown id={id} label={label} value={value} onChange={onChange} options={options} className={className} />;
 }
 
 /** Category names as small badges, or the toggles that pick some of them (`onToggle`). */
@@ -90,30 +63,17 @@ export function CategoryChips({
 }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
-  const all = onToggle
-    ? categories
-    : categories.filter((c) => ids.includes(c.id));
+  const all = onToggle ? categories : categories.filter((c) => ids.includes(c.id));
   if (all.length === 0) return null;
-  const folded =
-    !onToggle && !expanded && max !== undefined && all.length > max;
+  const folded = !onToggle && !expanded && max !== undefined && all.length > max;
   const shown = folded ? all.slice(0, max) : all;
   return (
-    <div
-      role="group"
-      aria-label={label}
-      className={`flex min-w-0 gap-1.5 ${folded ? "flex-nowrap" : "flex-wrap"}`}
-    >
+    <div role="group" aria-label={label} className={`flex min-w-0 gap-1.5 ${folded ? "flex-nowrap" : "flex-wrap"}`}>
       {shown.map((c) => {
         const on = ids.includes(c.id);
         const cls = `inline-flex max-w-full items-center rounded-full border px-2 py-0.5 text-xs font-medium ${on ? "border-transparent bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`;
         return onToggle ? (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={on}
-            className={`${cls} ${on ? "" : "opacity-70 hover:opacity-100"} cursor-pointer`}
-            onClick={() => onToggle(c.id)}
-          >
+          <button key={c.id} type="button" aria-pressed={on} className={`${cls} ${on ? "" : "opacity-70 hover:opacity-100"} cursor-pointer`} onClick={() => onToggle(c.id)}>
             <span className="truncate">{c.name}</span>
           </button>
         ) : (
@@ -144,13 +104,7 @@ export function CategoryChips({
 }
 
 /** One input that creates a category; `onCreated` gets it (the picker selects it, for example). */
-export function NewCategory({
-  onCreated,
-  onError,
-}: {
-  onCreated?: (c: Category) => void;
-  onError?: (error: unknown) => void;
-}) {
+export function NewCategory({ onCreated, onError }: { onCreated?: (c: Category) => void; onError?: (error: unknown) => void }) {
   const { t } = useTranslation();
   const api = useDictionary();
   const maxName = useSettings().settings.system.maxCategoryNameLength;
@@ -177,25 +131,9 @@ export function NewCategory({
     // the layout follows the width of the place (a narrow popover or a dialog), not of the screen: the field
     // and the button are stacked until there is room for both side by side
     <div className="@container">
-      <form
-        className="flex flex-col gap-2 @sm:flex-row"
-        onSubmit={(e) => void submit(e)}
-      >
-        <Input
-          className="@sm:flex-1"
-          value={name}
-          maxLength={maxName}
-          aria-label={t("categories.newName")}
-          placeholder={t("categories.newName")}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <Button
-          type="submit"
-          variant="outline"
-          busy={busy}
-          disabled={name.trim() === ""}
-          className="@sm:shrink-0"
-        >
+      <form className="flex flex-col gap-2 @sm:flex-row" onSubmit={(e) => void submit(e)}>
+        <Input className="@sm:flex-1" value={name} maxLength={maxName} aria-label={t("categories.newName")} placeholder={t("categories.newName")} onChange={(e) => setName(e.target.value)} />
+        <Button type="submit" variant="outline" busy={busy} disabled={name.trim() === ""} className="@sm:shrink-0">
           <Plus aria-hidden="true" className={iconTone.add} />
           {t("categories.create")}
         </Button>
@@ -205,15 +143,7 @@ export function NewCategory({
 }
 
 /** The dialog that creates, renames and deletes categories. */
-export function ManageCategories({
-  open,
-  onOpenChange,
-  categories,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  categories: Category[];
-}) {
+export function ManageCategories({ open, onOpenChange, categories }: { open: boolean; onOpenChange: (open: boolean) => void; categories: Category[] }) {
   const { t } = useTranslation();
   const api = useDictionary();
   const maxName = useSettings().settings.system.maxCategoryNameLength;
@@ -284,16 +214,11 @@ export function ManageCategories({
             onError={setError}
           />
           {categories.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("categories.none")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("categories.none")}</p>
           ) : (
             <ul className="max-h-72 space-y-1 overflow-y-auto">
               {categories.map((c) => (
-                <li
-                  key={c.id}
-                  className="flex items-center gap-2 rounded-md border px-3 py-1.5"
-                >
+                <li key={c.id} className="flex items-center gap-2 rounded-md border px-3 py-1.5">
                   {editing?.id === c.id ? (
                     <>
                       <Label htmlFor={`rename-${c.id}`} className="sr-only">
@@ -304,44 +229,23 @@ export function ManageCategories({
                         autoFocus
                         value={editing.name}
                         maxLength={maxName}
-                        onChange={(e) =>
-                          setEditing({ id: c.id, name: e.target.value })
-                        }
+                        onChange={(e) => setEditing({ id: c.id, name: e.target.value })}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") void rename(c);
                           if (e.key === "Escape") setEditing(undefined);
                         }}
                       />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className={tone.ok}
-                        aria-label={t("categories.renameSave")}
-                        title={t("categories.renameSave")}
-                        onClick={() => void rename(c)}
-                      >
+                      <Button type="button" variant="ghost" size="icon-sm" className={tone.ok} aria-label={t("categories.renameSave")} title={t("categories.renameSave")} onClick={() => void rename(c)}>
                         <Check aria-hidden="true" />
                       </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t("common.cancel")}
-                        title={t("common.cancel")}
-                        onClick={() => setEditing(undefined)}
-                      >
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setEditing(undefined)}>
                         <X aria-hidden="true" />
                       </Button>
                     </>
                   ) : (
                     <>
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                        {c.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {c.total ?? 0}
-                      </span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{c.name}</span>
+                      <span className="text-xs text-muted-foreground">{c.total ?? 0}</span>
                       <Button
                         type="button"
                         variant="ghost"
@@ -353,15 +257,7 @@ export function ManageCategories({
                       >
                         <Pencil aria-hidden="true" />
                       </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className={tone.danger}
-                        aria-label={t("categories.delete", { name: c.name })}
-                        title={t("categories.delete", { name: c.name })}
-                        onClick={() => void remove(c)}
-                      >
+                      <Button type="button" variant="ghost" size="icon-sm" className={tone.danger} aria-label={t("categories.delete", { name: c.name })} title={t("categories.delete", { name: c.name })} onClick={() => void remove(c)}>
                         <Trash2 aria-hidden="true" />
                       </Button>
                     </>
@@ -371,11 +267,7 @@ export function ManageCategories({
             </ul>
           )}
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("common.close")}
             </Button>
           </DialogFooter>

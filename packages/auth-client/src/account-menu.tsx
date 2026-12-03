@@ -45,13 +45,15 @@ export interface AccountMenuProps {
 export function AccountMenu({ languages, languageStorageKey, portalUrl, settings }: AccountMenuProps) {
   const { t, i18n } = useTranslation();
   const { user, client, logout } = useAuth();
-  const profile = useAccountProfile(
-    user?.sub,
-    () => client.api<Me>("GET", "/api/me").then((r) => (r.user ? { name: r.user.name, avatar: r.user.avatar, locale: r.user.locale, theme: r.user.theme || "" } : undefined)),
-    AVATAR_CHANGED,
-  );
+  const profile = useAccountProfile(user?.sub, () => client.api<Me>("GET", "/api/me").then((r) => (r.user ? { name: r.user.name, avatar: r.user.avatar, locale: r.user.locale, theme: r.user.theme || "" } : undefined)), AVATAR_CHANGED);
   useAccountTheme(profile?.theme, (theme) => client.api("PUT", "/api/me", { theme }));
-  useAccountLocale(profile?.locale, i18n.resolvedLanguage ?? "en", languages.map((l) => l.code), (code) => void i18n.changeLanguage(code), languageStorageKey);
+  useAccountLocale(
+    profile?.locale,
+    i18n.resolvedLanguage ?? "en",
+    languages.map((l) => l.code),
+    (code) => void i18n.changeLanguage(code),
+    languageStorageKey,
+  );
   const { language, setLanguage } = useLanguage(languageStorageKey);
   const href = portalHref(portalUrl);
   return (

@@ -14,7 +14,10 @@
     "invalidEmail": "Hãy nhập địa chỉ e-mail hợp lệ.",
     "invalidFormat": "Hãy dùng định dạng ghi dưới ô nhập.",
     "cancel": "Hủy",
-    "close": "Đóng"
+    "close": "Đóng",
+    "confirmTitle": "Bạn chắc chắn chứ?",
+    "confirm": "Xác nhận",
+    "actions": "Thao tác"
   },
   "shell": {
     "brand": "Cổng ứng dụng",
@@ -50,7 +53,8 @@
     "home": "Trang chủ",
     "profile": "Hồ sơ",
     "security": "Bảo mật",
-    "notifications": "Thông báo"
+    "notifications": "Thông báo",
+    "workspace": "Workspace"
   },
   "home": {
     "greeting": "Xin chào, {{name}}",
@@ -72,9 +76,6 @@
       "add": "Thêm giao dịch",
       "unavailable": "Không tải được số liệu.",
       "budgetUsed": "Ngân sách đã dùng",
-      "workspace": "Workspace",
-      "personal": "Cá nhân",
-      "family": "Gia đình",
       "quick": {
         "expense": "Chi tiêu",
         "income": "Thu nhập",
@@ -100,6 +101,16 @@
       "show": "Hiện số tiền",
       "hide": "Ẩn số tiền"
     },
+    "bill": {
+      "toPay": "Cần trả",
+      "toCollect": "Cần thu",
+      "overdue": "Quá hạn cần trả: {{amount}}",
+      "upcoming": "Sắp đến hạn",
+      "due": "Hạn {{date}}",
+      "nothingDue": "Tháng này không có hóa đơn nào đến hạn.",
+      "all": "Xem tất cả hóa đơn",
+      "unavailable": "Không tải được hóa đơn."
+    },
     "dict": {
       "new": "Mới",
       "learning": "Đang học",
@@ -121,6 +132,27 @@
         "y": "{{n}} năm"
       },
       "saved_one": "{{count}} từ đã lưu"
+    },
+    "workspace": "Workspace: {{name}}",
+    "hide": "Ẩn {{name}}",
+    "show": "Hiện {{name}}",
+    "hiddenNow": "Đã ẩn {{name}}",
+    "shownNow": "Đã hiện {{name}}",
+    "allHidden": "Tất cả thẻ đang bị ẩn. Dùng Tùy chỉnh ở trang hồ sơ để hiện lại.",
+    "evn": {
+      "kwh": "{{value}} kWh",
+      "today": "Hôm nay",
+      "yesterday": "Hôm qua",
+      "month": "Tháng này",
+      "lastMonth": "Tháng trước, đến cùng ngày: {{value}}",
+      "none": "Không gian làm việc này chưa liên kết tài khoản điện nào. Mở ứng dụng để thêm.",
+      "unavailable": "Không tải được số điện tiêu thụ."
+    },
+    "widgets": {
+      "dict-review": "Từ điển",
+      "finance-summary": "Tiền bạc",
+      "bill-summary": "Hóa đơn",
+      "evn-summary": "Điện"
     }
   },
   "profile": {
@@ -365,6 +397,8 @@
       "admin": "Quản trị",
       "bvchain": "Chấm công",
       "finance": "Tiền bạc",
+      "bill": "Hóa đơn",
+      "integration": "Tài khoản liên kết",
       "workspace": "Workspace",
       "system": "Hệ thống"
     },
@@ -417,6 +451,75 @@
       "disableAllMessage_other": "Cả {{count}} thiết bị sẽ không nhận thông báo trên trình duyệt nữa. Mỗi thiết bị phải tự bật lại từ trình duyệt của nó.",
       "disabledAll": "Đã tắt thông báo trên trình duyệt cho tất cả thiết bị.",
       "denied": "Trình duyệt đang chặn thông báo của trang này. Hãy cho phép trong cài đặt trang của trình duyệt."
+    }
+  },
+  "workspace": {
+    "switch": "Đổi workspace",
+    "personal": "Cá nhân",
+    "families": "Gia đình",
+    "newFamily": "Gia đình mới",
+    "personalName": "Cá nhân",
+    "notFound": "Workspace này không khả dụng.",
+    "goHome": "Về workspace của bạn",
+    "title": "Workspace",
+    "nameLabel": "Tên",
+    "rename": "Đổi tên",
+    "renamed": "Đã đổi tên.",
+    "leave": "Rời workspace",
+    "leaveConfirm": "Bạn sẽ mất quyền truy cập workspace này và dữ liệu của nó.",
+    "delete": "Xóa workspace",
+    "deleteConfirm": "Thao tác này xóa workspace và mọi thứ trong đó của mọi thành viên. Không thể hoàn tác.",
+    "personalHint": "Workspace cá nhân chỉ của riêng bạn: không thể chia sẻ hay xóa.",
+    "members": "Thành viên",
+    "member": "Thành viên",
+    "email": "Email",
+    "role": "Vai trò",
+    "makeOwner": "Chuyển quyền chủ nhóm",
+    "makeOwnerConfirm": "Chuyển quyền chủ nhóm cho {{name}}? Bạn sẽ thành quản trị viên.",
+    "remove": "Xóa khỏi nhóm",
+    "removeConfirm": "Xóa {{name}} khỏi workspace?",
+    "roles": {
+      "owner": "Chủ nhóm",
+      "admin": "Quản trị",
+      "member": "Thành viên"
+    },
+    "status": {
+      "pending": "Đang chờ",
+      "accepted": "Đã chấp nhận",
+      "revoked": "Đã thu hồi",
+      "expired": "Hết hạn"
+    },
+    "invite": {
+      "title": "Mời thêm người",
+      "hint": "Với email, lời mời được gửi tới đó và chỉ tài khoản có email đó mới chấp nhận được. Không có email, bạn nhận một liên kết mà bất kỳ ai đã đăng nhập dùng được một lần.",
+      "emailLabel": "Email (tùy chọn)",
+      "emailHint": "Để trống để nhận liên kết tự chia sẻ.",
+      "create": "Tạo lời mời",
+      "created": "Đã tạo lời mời.",
+      "createdSent": "Đã gửi lời mời tới {{email}}.",
+      "linkLabel": "Liên kết mời",
+      "linkOnce": "Chỉ hiện một lần: hãy sao chép ngay.",
+      "copy": "Sao chép liên kết",
+      "copied": "Đã sao chép",
+      "pending": "Lời mời",
+      "anyone": "Bất kỳ ai có liên kết",
+      "expires": "Hết hạn",
+      "revoke": "Thu hồi",
+      "revokeConfirm": "Thu hồi lời mời này? Liên kết sẽ ngừng hoạt động.",
+      "resend": "Gửi lại",
+      "resent": "Đã tạo liên kết mới.",
+      "none": "Chưa có lời mời."
+    },
+    "join": {
+      "joining": "Đang tham gia…",
+      "joined": "Bạn đã tham gia {{name}}.",
+      "failed": "Lời mời này không dùng được cho tài khoản của bạn.",
+      "open": "Mở workspace"
+    },
+    "create": {
+      "title": "Workspace gia đình mới",
+      "nameLabel": "Tên",
+      "submit": "Tạo"
     }
   }
 }

@@ -1,4 +1,4 @@
-import { Monitor, MoreHorizontal, Smartphone, Tablet } from "lucide-react";
+import { Monitor, Ellipsis, Smartphone, Tablet } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -119,12 +119,7 @@ export function SessionsPanel({ sessions, language, labels, onRevoke, onRevokeOt
       ) : (
         <ul className="flex flex-col gap-2">
           {sessions.map((s) => {
-            const details = [
-              s.ip,
-              s.lastSeenAt ? labels.lastActive(relativeTime(Number(s.lastSeenAt), nowMs, language)) : "",
-              s.createdAt ? labels.signedIn(date(s.createdAt)) : "",
-              method(s),
-            ].filter(Boolean);
+            const details = [s.ip, s.lastSeenAt ? labels.lastActive(relativeTime(Number(s.lastSeenAt), nowMs, language)) : "", s.createdAt ? labels.signedIn(date(s.createdAt)) : "", method(s)].filter(Boolean);
             return (
               <li key={s.id} className="flex items-center gap-3 rounded-md border p-3" data-testid="session-row">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -141,17 +136,13 @@ export function SessionsPanel({ sessions, language, labels, onRevoke, onRevokeOt
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button type="button" variant="ghost" size="icon-sm" disabled={busy} aria-label={labels.actions(name(s))}>
-                        <MoreHorizontal aria-hidden="true" />
+                        <Ellipsis aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
-                        onSelect={() =>
-                          void confirm({ message: s.current ? labels.confirmRevokeCurrent(name(s)) : labels.confirmRevoke(name(s)), confirmLabel: labels.revoke }).then((ok) =>
-                            run(ok, () => onRevoke(s)),
-                          )
-                        }
+                        onSelect={() => void confirm({ message: s.current ? labels.confirmRevokeCurrent(name(s)) : labels.confirmRevoke(name(s)), confirmLabel: labels.revoke }).then((ok) => run(ok, () => onRevoke(s)))}
                       >
                         {labels.revoke}
                       </DropdownMenuItem>
@@ -165,12 +156,7 @@ export function SessionsPanel({ sessions, language, labels, onRevoke, onRevokeOt
       )}
       {onRevokeOthers && others ? (
         <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            busy={busy}
-            onClick={() => void confirm({ message: labels.confirmRevokeOthers, confirmLabel: labels.revokeOthers }).then((ok) => run(ok, onRevokeOthers))}
-          >
+          <Button type="button" variant="outline" busy={busy} onClick={() => void confirm({ message: labels.confirmRevokeOthers, confirmLabel: labels.revokeOthers }).then((ok) => run(ok, onRevokeOthers))}>
             {labels.revokeOthers}
           </Button>
         </div>

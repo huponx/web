@@ -1,8 +1,7 @@
 import type { TFunction } from "i18next";
 import { formatInterval } from "./interval";
 
-const t = ((k: string, o: { n: number }) =>
-  `${o.n}${k.split(".").pop()}`) as unknown as TFunction;
+const t = ((k: string, o: { n: number }) => `${o.n}${k.split(".").pop()}`) as unknown as TFunction;
 
 describe("formatInterval", () => {
   it.each([

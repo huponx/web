@@ -11,6 +11,7 @@ apps/dict              dictionary: look words up, save words, export an Anki dec
                                             (routes `/api/dictionary/...`, permissions `dictionary:word:read` and `:write`);
                                             the dictionaries come from the registry of the service, see "Dictionaries" below
 apps/money             personal and family finance (workspace switcher, accounts, ledger, budgets, debts, reports; an account can be moved to another workspace of the user with its history and linked accounts, `MoveDialog` in `AccountDetail`; uses packages/workspace-client)
+apps/evn               electricity usage from the integration service (consumer `evn`, dev port 3006)
 apps/bill              same frame for the bill service (i18n en/vi, account menu with the way back to the portal; no business pages yet)
 apps/portal            the root domain (example.com): the apps the user may use (cards from `APPS`, filtered by permission),
                        profile (name, language, theme, picture), security (change password, link to MFA); see "Portal" below
@@ -78,12 +79,13 @@ The menu hides what the user cannot use (`<Can route="GET /api/roles">`), but th
 
 `openStream(client, path, {onOpen, onEvent, onError})` of `@huponx/auth-client` opens a Server-Sent Events route of the
 gateway (`sse: true` in `routes.yaml`) with the session cookie, parses the JSON messages, skips `heartbeat` ones and returns
-the function that closes it; the browser reconnects by itself. The bell (`useNotifications`) and the money app
-(`useRealtime(workspaceId, onChange)` in `apps/money/src/realtime.ts`, used by `FinanceProvider`) both use it. A message of
-the money stream carries no data, only `entity`: the provider calls `reload()` (debounced 300 ms, so a burst and the echo of
-the device's own write are one reload), which refetches the open page and keeps the old data on screen meanwhile. After a
+the function that closes it; the browser reconnects by itself. The bell (`useNotifications`) uses it, and so does
+`useRealtime(path, onChange)` of the same package, which the money app (`/api/finance/workspaces/{id}/events`, in
+`FinanceProvider`) and the bill app (`/api/billing/workspaces/{id}/events`, in `BillProvider`) call. A message of these
+streams carries no data, only `entity`: the provider calls `reload()` (debounced 300 ms, so a burst and the echo of the
+device's own write are one reload), which refetches the open page and keeps the old data on screen meanwhile. After a
 reconnect (`ready` again) it reloads too, and while the stream is down it reloads when the tab becomes visible and when
-the network returns.
+the network returns, so an app needs no listener of its own for that.
 
 ## Runtime configuration
 
@@ -101,16 +103,16 @@ For local development `apps/*/public/config.js` points at `http://localhost:8081
 
 Other keys, all optional:
 
-| Key | App | Meaning |
-| --- | --- | --- |
+| Key          | App                      | Meaning                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PORTAL_URL` | admin, dict, bill, money | address of the portal (`https://example.com`; `http` only on localhost). The user menu then has "Back to the portal". Without it, or with an address that is malformed or not https, there is no item. Local default: `http://localhost:3004`. `AccountMenu` of auth-client takes it as `portalUrl` (`portalHref` of the kit checks the address), so a new app adds the item the same way |
-| `APPS` | portal | the cards of the home page, see "Portal" |
+| `APPS`       | portal                   | the cards of the home page, see "Portal"                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Develop
 
 ```sh
 make install
-make dev-admin        # http://localhost:3002 (dict :3000, bill :3001, money :3005, portal :3004)
+make dev-admin        # http://localhost:3002 (dict :3000, bill :3001, money :3005, evn :3006, portal :3004)
 make ci               # lint, typecheck, test, build
 ```
 
@@ -164,13 +166,13 @@ their own account. Local: `make dev-portal` (http://localhost:3004).
 
 **Home.** Greets the user by name and shows four numbers (users with `+N this month`, active users with their share of all users, roles with the number of catalog permissions, pending users), quick actions (add user, create role, add client, add exchange policy) and the system status (ArgoCD applications, health and sync, through `GET /api/system/status` of gatekeeper). Each card, action and the status card appear only for a user who holds the permission to read or write what they stand for (`identity:user:read`, `identity:role:read`, `identity:permission:read`, `identity:*:write`, `system:status:read`); without that permission nothing is called. The status card stays hidden when gatekeeper has no ArgoCD configured (404). The cards of users link to `/users`, `/users?status=active`, `/users?status=pending` and `/roles`.
 
-| Page | Needs | Does |
-| --- | --- | --- |
-| Users | `identity:user:read` (+ write, role, mfa) | list with search by email prefix; **Add** (`/users/new`) and **Edit** (`/users/:id`) are pages of their own (breadcrumb Home > Users > Add/Edit): profile with a picture, language, roles as cards with a checkbox, disable/enable, resend welcome email, send password reset, MFA of the user |
-| Settings | none (any signed-in user) | **Profile**: own name and picture (`GET/PUT /api/me`, `PUT /api/me/avatar`; identity takes the user from the token), theme, language, session. The header reads the picture and name from `/api/me`. Changing the language also writes `identity_users.locale`; at the first load the language of the account is used unless this browser already has a choice (`lang-chosen` in localStorage) |
+| Page                | Needs                                                                | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Users               | `identity:user:read` (+ write, role, mfa)                            | list with search by email prefix; **Add** (`/users/new`) and **Edit** (`/users/:id`) are pages of their own (breadcrumb Home > Users > Add/Edit): profile with a picture, language, roles as cards with a checkbox, disable/enable, resend welcome email, send password reset, MFA of the user                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Settings            | none (any signed-in user)                                            | **Profile**: own name and picture (`GET/PUT /api/me`, `PUT /api/me/avatar`; identity takes the user from the token), theme, language, session. The header reads the picture and name from `/api/me`. Changing the language also writes `identity_users.locale`; at the first load the language of the account is used unless this browser already has a choice (`lang-chosen` in localStorage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Roles & Permissions | `identity:role:read` (+ write); `identity:permission:read` (+ write) | two tabs. **Roles**: list with how many users/clients hold each role, **Add role** (`/roles/new`) and **Manage** (`/roles/:name`, breadcrumb Home > Roles & Permissions > Add/Edit) are pages of their own: description and permissions as checkboxes of the **permission catalog** (`identity_permissions`, grouped by prefix, wildcards such as `*` or `identity:*:read` included; without `identity:permission:read` the permissions are typed as text); a role can be deleted (list or its page) only while no user and no client holds it. **Permissions** (needs `identity:permission:read`): the catalog, read only (the services declare their permissions in code and identity saves them at start): service, description, how many roles hold it, a "wildcard" mark for the generated wildcards and a "retired" badge for a permission no service declares any more. In the role editor the retired grants of a role appear in their own "Retired" group and are removed by clearing them |
-| Clients | `identity:client:read` (+ write) | list; **Add client** (`/clients/new`, secret shown once) and **Manage** (`/clients/:id`) are pages of their own: name, redirect and logout URIs, grants, scopes, resource and roles (cards, like the user page) can be changed, the id and the type cannot; rotate the secret; **Disable/Enable** and **Delete** (only a disabled client, typing its id; roles and exchange policies of the client go with it; never the client of your own session) |
-| Exchange policies | `identity:exchange:read` (+ write) | list with a search (client, audience or scope) and an Audience filter, both answered by the backend; **Add policy** (`/exchange/new`) and **Manage** (`/exchange/edit?client=&audience=`) are pages of their own: max scope and chain depth can be changed, the client and the audience (the key) cannot; delete from the list or from the page |
+| Clients             | `identity:client:read` (+ write)                                     | list; **Add client** (`/clients/new`, secret shown once) and **Manage** (`/clients/:id`) are pages of their own: name, redirect and logout URIs, grants, scopes, resource and roles (cards, like the user page) can be changed, the id and the type cannot; rotate the secret; **Disable/Enable** and **Delete** (only a disabled client, typing its id; roles and exchange policies of the client go with it; never the client of your own session)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Exchange policies   | `identity:exchange:read` (+ write)                                   | list with a search (client, audience or scope) and an Audience filter, both answered by the backend; **Add policy** (`/exchange/new`) and **Manage** (`/exchange/edit?client=&audience=`) are pages of their own: max scope and chain depth can be changed, the client and the audience (the key) cannot; delete from the list or from the page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Limits that come from the identity API: the id and the type of a client cannot be changed (create a new client), an admin cannot enroll an authenticator for a user (an admin can require MFA,
 turn it off or reset it; the user enrolls on their own device), and an admin never sets or sees a password: a new user
@@ -187,7 +189,7 @@ shadcn/ui components (new-york style, copied as source into `packages/ui-kit/src
 (`@tailwindcss/vite`) and Radix, icons from lucide-react. Colors, radius and the sidebar tokens are CSS variables
 in `packages/ui-kit/src/styles.css` (`:root` and `.dark`).
 
-- **Notification admin** (admin app): *Message templates* (the event types of the catalog with a badge per language and channel, and for a grouped type its digest template and window, an editor with the text, a sandboxed preview rendered with sample values, the version history, "use this version" and revert to the built-in template), *Announcements* (title, message and optional link to everyone, a role or listed users, on the channels you keep checked (e-mail, the bell, browser notification), behind a confirmation, plus the history with the channels of each) and *Webhooks* (Slack or signed JSON endpoints: add, edit, test, delete; the secret of a signed one is shown once), *Delivery log* (filters by status, channel, address, user and notification, a column that says how many events went in one message (a digest), and Retry on a failed or dead delivery). Each page is in the menu for its own permission (`GET /api/courier/event-types`, `GET /api/courier/broadcasts`, `GET /api/courier/deliveries`); Save, Send and Retry need the write permission of the page.
+- **Notification admin** (admin app): _Message templates_ (the event types of the catalog with a badge per language and channel, and for a grouped type its digest template and window, an editor with the text, a sandboxed preview rendered with sample values, the version history, "use this version" and revert to the built-in template), _Announcements_ (title, message and optional link to everyone, a role or listed users, on the channels you keep checked (e-mail, the bell, browser notification), behind a confirmation, plus the history with the channels of each) and _Webhooks_ (Slack or signed JSON endpoints: add, edit, test, delete; the secret of a signed one is shown once), _Delivery log_ (filters by status, channel, address, user and notification, a column that says how many events went in one message (a digest), and Retry on a failed or dead delivery). Each page is in the menu for its own permission (`GET /api/courier/event-types`, `GET /api/courier/broadcasts`, `GET /api/courier/deliveries`); Save, Send and Retry need the write permission of the page.
 - **Notification settings** (portal, `/notifications`): the categories of the catalog x channels (e-mail, Telegram, the bell) as switches, with the mandatory ones locked on; quiet hours (from, to, time zone of the browser by default); browser notifications (Web Push) for this device (it asks for the permission, registers `public/sw.js`, subscribes with the public VAPID key and tells courier; shown only when courier has the keys and the browser supports it; the service worker belongs to the portal origin, so serve `/sw.js` without a long cache and under the CSP `script-src 'self'` it needs no change), and, when the courier has a bot, the Telegram link (a button that shows the `t.me` link and the `/start <code>` fallback, waits for the link by reloading every 3 s, and unlinks). It is in the menu only when `can("GET /api/notifications/preferences")`.
 - **Notifications** (the bell): `AppShell` takes `notifications` (left of the theme switch). `NotificationBell` (ui-kit) knows nothing of the gateway; `HeaderNotifications` (auth-client) feeds it from `useNotifications(client)`, the same in every app (`portal`, `admin`, `bill`, `dict`, `money`; the texts are the `bell.*` keys of the translations of the app): the list and the actions go through `/api/notifications`, the unread count and new items arrive over SSE (`/api/notifications/stream`, `EventSource` with the session cookie; the browser reconnects), and while the stream is down the count is polled every 60 s. A read or archive in one tab or app reaches the others over the same stream. The bell is shown only when `can("GET /api/notifications")` (every signed-in user, once the gateway has the route), so nothing is opened for anyone else. The `auth` app has no shell after sign in, so it has no bell.
 - **Shell** (`AppShell`): the sidebar has the logo on top, the menu items (icon, then text) and Settings pinned at
@@ -250,7 +252,7 @@ Nothing about a dictionary is hard-coded in the web: the apps render what `GET /
 
 `.github/config/ci.yaml` declares three apps (`language: node`: the shared workflows run `pnpm lint`,
 `pnpm typecheck` and `pnpm test` once, then build, scan and push each image and chart). A merge to `main` opens
-the deployment PR in `huponx/mm-deploy` (`applications/<env>/{dict,bill,admin}.yaml`). Charts need the
+the deployment PR in `huponx/mm-deploy` (`applications/<env>/{dict,bill,money,evn,admin}.yaml`). Charts need the
 `web-application` chart published to `oci://ghcr.io/huponx/charts`; run `helm dependency build charts/<app>`
 before `helm lint`/`helm template` (use `-f charts/<app>/ci/full-values.yaml`).
 
@@ -260,12 +262,12 @@ Images (`nginxinc/nginx-unprivileged:alpine-slim` plus `apk upgrade` at build ti
 
 `.github/workflows/{pr,main,staging,production}.yml` call the reusable workflows of `huponx/actions` (`service-*.yml`):
 
-| Flow | Trigger | Result |
-|---|---|---|
-| pr | pull request to `main` | lint, typecheck, test, build, Trivy scan, `helm lint`; nothing pushed |
-| main | push to `main` | images and charts pushed (`1.YYYYMMDD.<run>-main-<sha7>`), deployment PR for `dev` in `mm-deploy` |
-| staging | push to `release*` | pre-release `v<YYYY>.<MM>.N-release-<sha7>`, images and charts pushed, deployment PR for `staging` |
-| production | release published | no build; verifies the images and charts of the release tag exist, deployment PR for `production` |
+| Flow       | Trigger                | Result                                                                                             |
+| ---------- | ---------------------- | -------------------------------------------------------------------------------------------------- |
+| pr         | pull request to `main` | lint, typecheck, test, build, Trivy scan, `helm lint`; nothing pushed                              |
+| main       | push to `main`         | images and charts pushed (`1.YYYYMMDD.<run>-main-<sha7>`), deployment PR for `dev` in `mm-deploy`  |
+| staging    | push to `release*`     | pre-release `v<YYYY>.<MM>.N-release-<sha7>`, images and charts pushed, deployment PR for `staging` |
+| production | release published      | no build; verifies the images and charts of the release tag exist, deployment PR for `production`  |
 
 Required secret: `BOT_TOKEN` (write access to `mm-deploy`). `staging` and `production` are `enabled: false` in `ci.yaml` until their ArgoCD and `applications/<env>` exist.
 
@@ -316,19 +318,24 @@ Commands use the [GitHub CLI](https://cli.github.com) (`gh auth login` first, wi
      "rules": [
        { "type": "deletion" },
        { "type": "non_fast_forward" },
-       { "type": "pull_request", "parameters": {
-           "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
-           "require_code_owner_review": false, "require_last_push_approval": false,
+       {
+         "type": "pull_request",
+         "parameters": {
+           "required_approving_review_count": 0,
+           "dismiss_stale_reviews_on_push": false,
+           "require_code_owner_review": false,
+           "require_last_push_approval": false,
            "required_review_thread_resolution": false,
-           "allowed_merge_methods": ["squash"] } },
-       { "type": "required_status_checks", "parameters": {
+           "allowed_merge_methods": ["squash"]
+         }
+       },
+       {
+         "type": "required_status_checks",
+         "parameters": {
            "strict_required_status_checks_policy": true,
-           "required_status_checks": [
-             { "context": "pr / contract" },
-             { "context": "pr / lint-test" },
-             { "context": "pr / build / build (dict)" },
-             { "context": "pr / build / build (bill)" },
-             { "context": "pr / build / build (admin)" } ] } }
+           "required_status_checks": [{ "context": "pr / contract" }, { "context": "pr / lint-test" }, { "context": "pr / build / build (dict)" }, { "context": "pr / build / build (bill)" }, { "context": "pr / build / build (admin)" }]
+         }
+       }
      ],
      "bypass_actors": []
    }
@@ -353,19 +360,24 @@ Commands use the [GitHub CLI](https://cli.github.com) (`gh auth login` first, wi
      "rules": [
        { "type": "deletion" },
        { "type": "non_fast_forward" },
-       { "type": "pull_request", "parameters": {
-           "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
-           "require_code_owner_review": false, "require_last_push_approval": false,
+       {
+         "type": "pull_request",
+         "parameters": {
+           "required_approving_review_count": 0,
+           "dismiss_stale_reviews_on_push": false,
+           "require_code_owner_review": false,
+           "require_last_push_approval": false,
            "required_review_thread_resolution": false,
-           "allowed_merge_methods": ["merge", "squash"] } },
-       { "type": "required_status_checks", "parameters": {
+           "allowed_merge_methods": ["merge", "squash"]
+         }
+       },
+       {
+         "type": "required_status_checks",
+         "parameters": {
            "strict_required_status_checks_policy": false,
-           "required_status_checks": [
-             { "context": "pr / contract" },
-             { "context": "pr / lint-test" },
-             { "context": "pr / build / build (dict)" },
-             { "context": "pr / build / build (bill)" },
-             { "context": "pr / build / build (admin)" } ] } }
+           "required_status_checks": [{ "context": "pr / contract" }, { "context": "pr / lint-test" }, { "context": "pr / build / build (dict)" }, { "context": "pr / build / build (bill)" }, { "context": "pr / build / build (admin)" }]
+         }
+       }
      ],
      "bypass_actors": []
    }

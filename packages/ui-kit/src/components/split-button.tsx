@@ -52,14 +52,7 @@ export function SplitButton({ actions, menuLabel, testId, size = "sm", variant =
       {rest.length > 0 ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              size={size}
-              variant={variant}
-              disabled={disabled || busy}
-              aria-label={menuLabel}
-              data-testid={testId ? `${testId}-menu` : undefined}
-              className="rounded-l-none border-l border-l-background/40 px-2 glass:rounded-l-none"
-            >
+            <Button size={size} variant={variant} disabled={disabled || busy} aria-label={menuLabel} data-testid={testId ? `${testId}-menu` : undefined} className="rounded-l-none border-l border-l-background/40 px-2 glass:rounded-l-none">
               <ChevronDown aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>

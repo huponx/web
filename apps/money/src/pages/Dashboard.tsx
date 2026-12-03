@@ -1,5 +1,5 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, ErrorAlert, Loading, MonthStepper, PageTitle, Progress, progressTone, RankedBars, StatCard, StatGrid, StatGroup, useLoad, Amount, PerCurrency, CategoryIcon } from "@huponx/ui-kit";
-import { CheckCircle2 } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -18,7 +18,10 @@ function SpendingBars({ items, name, icon }: { items: Ranked[]; name: (id: strin
 function BudgetBlock({ workspace, categories }: { workspace: BudgetLine; categories: BudgetLine[] }) {
   const { t } = useTranslation();
   const { money, categoryName, workspace: ws } = useFinanceContext();
-  const near = [...categories].filter((c) => c.hasBudget && c.budget > 0).sort((a, b) => b.spent / b.budget - a.spent / a.budget).slice(0, 4);
+  const near = [...categories]
+    .filter((c) => c.hasBudget && c.budget > 0)
+    .sort((a, b) => b.spent / b.budget - a.spent / a.budget)
+    .slice(0, 4);
   if (!workspace.hasBudget && near.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("dashboard.noBudget")}</p>;
   }
@@ -72,7 +75,8 @@ export function Dashboard() {
   const cards = r.accounts.filter((a) => a.liability);
   return (
     <>
-      <PageTitle description={family ? t("dashboard.familyHint") : undefined}
+      <PageTitle
+        description={family ? t("dashboard.familyHint") : undefined}
         actions={
           <>
             <MonthStepper value={month} onChange={setMonth} locale={i18n.resolvedLanguage} labels={{ previous: t("common.previousMonth"), next: t("common.nextMonth"), thisMonth: t("common.thisMonth") }} />
@@ -91,21 +95,31 @@ export function Dashboard() {
       ) : null}
       <StatGrid columns={2} className="lg:grid-cols-4">
         <StatCard label={family ? t("dashboard.familyAssets") : t("dashboard.assets")}>
-          <Hidden><PerCurrency list={r.assets} /></Hidden>
+          <Hidden>
+            <PerCurrency list={r.assets} />
+          </Hidden>
         </StatCard>
         <StatCard label={t("dashboard.liabilities")}>
-          <Hidden><PerCurrency list={r.liabilities} /></Hidden>
+          <Hidden>
+            <PerCurrency list={r.liabilities} />
+          </Hidden>
         </StatCard>
         <StatCard label={t("dashboard.netWorth")}>
-          <Hidden><PerCurrency list={r.netWorth} /></Hidden>
+          <Hidden>
+            <PerCurrency list={r.netWorth} />
+          </Hidden>
         </StatCard>
         <StatCard label={t("dashboard.receivablesPayables")}>
           {/* two figures under one name: each has a small name of its own, and the amount is the size of the figure of any other card */}
           <div className="flex flex-col">
             <span className="text-xs font-normal text-muted-foreground sm:text-sm">{t("dashboard.receivables")}</span>
-            <Hidden><PerCurrency list={r.receivables} /></Hidden>
+            <Hidden>
+              <PerCurrency list={r.receivables} />
+            </Hidden>
             <span className="mt-1.5 text-xs font-normal text-muted-foreground sm:text-sm">{t("dashboard.payables")}</span>
-            <Hidden><PerCurrency list={r.payables} /></Hidden>
+            <Hidden>
+              <PerCurrency list={r.payables} />
+            </Hidden>
           </div>
         </StatCard>
       </StatGrid>
@@ -134,7 +148,9 @@ export function Dashboard() {
           <CardHeader>
             <CardTitle>{t("dashboard.byCategory")}</CardTitle>
           </CardHeader>
-          <CardContent>{r.byCategory.length ? <SpendingBars items={r.byCategory} name={categoryName} icon={(id) => <CategoryIcon category={categoryOf(id)} />} /> : <p className="text-sm text-muted-foreground">{t("dashboard.nothingSpent")}</p>}</CardContent>
+          <CardContent>
+            {r.byCategory.length ? <SpendingBars items={r.byCategory} name={categoryName} icon={(id) => <CategoryIcon category={categoryOf(id)} />} /> : <p className="text-sm text-muted-foreground">{t("dashboard.nothingSpent")}</p>}
+          </CardContent>
         </Card>
         {family ? (
           <Card>
@@ -154,10 +170,16 @@ export function Dashboard() {
             ) : (
               <>
                 <span className="text-sm text-muted-foreground">{t("dashboard.savingsSaved")}</span>
-                <Hidden><PerCurrency list={r.savingsTotal} className="text-lg font-semibold" /></Hidden>
+                <Hidden>
+                  <PerCurrency list={r.savingsTotal} className="text-lg font-semibold" />
+                </Hidden>
               </>
             )}
-            {r.underfundedGoals > 0 ? <p className="text-sm text-destructive" data-testid="dashboard-underfunded">{t("dashboard.underfunded", { count: r.underfundedGoals })}</p> : null}
+            {r.underfundedGoals > 0 ? (
+              <p className="text-sm text-destructive" data-testid="dashboard-underfunded">
+                {t("dashboard.underfunded", { count: r.underfundedGoals })}
+              </p>
+            ) : null}
             <Link to={`/w/${workspace.id}/savings`} className="self-start text-sm text-primary underline-offset-4 hover:underline">
               {t("dashboard.allSavings")}
             </Link>
@@ -170,7 +192,10 @@ export function Dashboard() {
           <CardContent className="flex flex-col gap-2">
             {assetAccounts.length === 0 && cards.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                {t("dashboard.noAccounts")} <Link className="text-primary underline-offset-4 hover:underline" to={`/w/${workspace.id}/accounts`}>{t("dashboard.addAccount")}</Link>
+                {t("dashboard.noAccounts")}{" "}
+                <Link className="text-primary underline-offset-4 hover:underline" to={`/w/${workspace.id}/accounts`}>
+                  {t("dashboard.addAccount")}
+                </Link>
               </p>
             ) : null}
             {[...assetAccounts, ...cards].map((a) => (
@@ -198,7 +223,7 @@ export function Dashboard() {
                 actions={
                   canWrite && (x.createdBy === userId || manager) ? (
                     <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompleting(x)}>
-                      <CheckCircle2 aria-hidden="true" />
+                      <CircleCheck aria-hidden="true" />
                       <span className="max-sm:sr-only">{t("transactions.complete")}</span>
                     </Button>
                   ) : null
@@ -212,9 +237,7 @@ export function Dashboard() {
         <CardHeader>
           <CardTitle>{t("dashboard.recent")}</CardTitle>
         </CardHeader>
-        <CardContent className="divide-y">
-          {r.recent.length === 0 ? <p className="text-sm text-muted-foreground">{t("transactions.empty")}</p> : r.recent.map((x) => <TransactionLine key={x.id} tx={x} />)}
-        </CardContent>
+        <CardContent className="divide-y">{r.recent.length === 0 ? <p className="text-sm text-muted-foreground">{t("transactions.empty")}</p> : r.recent.map((x) => <TransactionLine key={x.id} tx={x} />)}</CardContent>
       </Card>
     </>
   );

@@ -11,19 +11,16 @@ import { Tip } from "./tip";
 export function ClearButton({ label, className, ...props }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> & { label: string }) {
   return (
     <Tip label={label}>
-    <button
-      type="button"
-      // out of the tab order: Tab leaves the field for the next one; the X stays a click (and screen reader) target
-      tabIndex={-1}
-      aria-label={label}
-      className={cn(
-        "absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
-      {...props}
-    >
-      <X className="size-4" aria-hidden="true" />
-    </button>
+      <button
+        type="button"
+        // out of the tab order: Tab leaves the field for the next one; the X stays a click (and screen reader) target
+        tabIndex={-1}
+        aria-label={label}
+        className={cn("absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}
+        {...props}
+      >
+        <X className="size-4" aria-hidden="true" />
+      </button>
     </Tip>
   );
 }

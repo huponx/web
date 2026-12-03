@@ -39,13 +39,38 @@ interface Extra {
 
 const card = { ...acct("c1", "Visa", "3000000"), type: "ACCOUNT_TYPE_CREDIT_CARD", liability: true, creditLimitMinor: "20000000" };
 const periodOf = (n: number, over: Record<string, unknown> = {}) => ({
-  id: `pe${n}`, planId: "p1", seq: n, dueOn: `2026-${String(n + 6).padStart(2, "0")}-15`, principalMinor: "1000000", interestMinor: "0", feeMinor: "0", amountDueMinor: "1000000", paidMinor: "0",
-  waivedMinor: "0", remainingMinor: "1000000", status: "INSTALLMENT_PERIOD_STATUS_PLANNED", ...over,
+  id: `pe${n}`,
+  planId: "p1",
+  seq: n,
+  dueOn: `2026-${String(n + 6).padStart(2, "0")}-15`,
+  principalMinor: "1000000",
+  interestMinor: "0",
+  feeMinor: "0",
+  amountDueMinor: "1000000",
+  paidMinor: "0",
+  waivedMinor: "0",
+  remainingMinor: "1000000",
+  status: "INSTALLMENT_PERIOD_STATUS_PLANNED",
+  ...over,
 });
 /** 6 periods: 1 paid before the app, 2 paid, 3 partly paid (3M of 5M), 4 charged and overdue, 5 and 6 planned. */
 const plan = (over: Record<string, unknown> = {}) => ({
-  id: "p1", accountId: "c1", planType: "INSTALLMENT_PLAN_TYPE_BANK_CONVERSION", name: "Laptop", currency: "VND", principalMinor: "10000000", interestTotalMinor: "600000", installmentCount: 6,
-  firstDueOn: "2026-07-15", status: "INSTALLMENT_PLAN_STATUS_ACTIVE", version: "1", progressDone: 2, remainingPrincipalMinor: "8000000", nextDueOn: "2026-09-15", nextDueMinor: "5000000", overdueCount: 1,
+  id: "p1",
+  accountId: "c1",
+  planType: "INSTALLMENT_PLAN_TYPE_BANK_CONVERSION",
+  name: "Laptop",
+  currency: "VND",
+  principalMinor: "10000000",
+  interestTotalMinor: "600000",
+  installmentCount: 6,
+  firstDueOn: "2026-07-15",
+  status: "INSTALLMENT_PLAN_STATUS_ACTIVE",
+  version: "1",
+  progressDone: 2,
+  remainingPrincipalMinor: "8000000",
+  nextDueOn: "2026-09-15",
+  nextDueMinor: "5000000",
+  overdueCount: 1,
   periods: [
     periodOf(1, { status: "INSTALLMENT_PERIOD_STATUS_PAID", historical: true, remainingMinor: "0" }),
     periodOf(2, { status: "INSTALLMENT_PERIOD_STATUS_PAID", remainingMinor: "0", paidMinor: "1000000", allocations: [{ id: "al2", periodId: "pe2", transactionId: "t5", amountMinor: "1000000" }] }),
@@ -57,13 +82,41 @@ const plan = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const overview = (over: Record<string, unknown> = {}) => ({
-  plans: [plan()], installmentOwedMinor: "2000000", regularOwedMinor: "1000000", totalOwedMinor: "3000000", creditLimitMinor: "20000000", availableMinor: "17000000", ...over,
+  plans: [plan()],
+  installmentOwedMinor: "2000000",
+  regularOwedMinor: "1000000",
+  totalOwedMinor: "3000000",
+  creditLimitMinor: "20000000",
+  availableMinor: "17000000",
+  ...over,
 });
-const purchase = { id: "t9", type: "TRANSACTION_TYPE_EXPENSE", amountMinor: "6000000", currency: "VND", occurredOn: "2026-10-01", note: "Laptop purchase", accountId: "c1", status: "TRANSACTION_STATUS_POSTED", version: "1", splits: [{ categoryId: "c-food", amountMinor: "6000000" }] };
+const purchase = {
+  id: "t9",
+  type: "TRANSACTION_TYPE_EXPENSE",
+  amountMinor: "6000000",
+  currency: "VND",
+  occurredOn: "2026-10-01",
+  note: "Laptop purchase",
+  accountId: "c1",
+  status: "TRANSACTION_STATUS_POSTED",
+  version: "1",
+  splits: [{ categoryId: "c-food", amountMinor: "6000000" }],
+};
 
 const planned = (id: string, date: string, over: Record<string, unknown> = {}) => ({
-  id, type: "TRANSACTION_TYPE_EXPENSE", amountMinor: "100000", currency: "VND", occurredOn: date, note: "Rent", paidBy: "ann", createdBy: "ann", accountId: "a1",
-  splits: [{ categoryId: "c-food", amountMinor: "100000" }], status: "TRANSACTION_STATUS_PLANNED", version: "1", ...over,
+  id,
+  type: "TRANSACTION_TYPE_EXPENSE",
+  amountMinor: "100000",
+  currency: "VND",
+  occurredOn: date,
+  note: "Rent",
+  paidBy: "ann",
+  createdBy: "ann",
+  accountId: "a1",
+  splits: [{ categoryId: "c-food", amountMinor: "100000" }],
+  status: "TRANSACTION_STATUS_PLANNED",
+  version: "1",
+  ...over,
 });
 
 function workspaceData(ws: string, post?: (c: Call) => Response | undefined, settings?: Record<string, unknown>, extra: Extra = {}) {
@@ -81,7 +134,8 @@ function workspaceData(ws: string, post?: (c: Call) => Response | undefined, set
           expenseCategories: [cat("c-food", family ? "Groceries" : "Food"), { ...cat("c-fun", "Fun"), systemKey: "fun" }],
           incomeCategories: [cat("c-sal", "Salary", "CATEGORY_KIND_INCOME")],
           accounts: [{ account: acct("a1", family ? "Family cash" : "Wallet", "1000000"), lastUsed: true }],
-          lastPayer: "ann", currency: "VND",
+          lastPayer: "ann",
+          currency: "VND",
         });
       case "/accounts":
         return json({ accounts: [{ ...acct("a1", family ? "Family cash" : "Wallet", "1000000"), ...extra.allocation }, ...(extra.installments ? [card] : [])], assets: [{ currency: "VND", amountMinor: "1000000" }] });
@@ -103,8 +157,27 @@ function workspaceData(ws: string, post?: (c: Call) => Response | undefined, set
         return json({ transfers: extra.installments?.linkable ?? [] });
       case "/installments/p1/settlement-preview":
         return json(extra.installments?.preview ?? {});
-      case "/savings/goals":
-        return json({ goals: extra.savings?.goals ?? [], allocated: [{ currency: "VND", amountMinor: "30000000" }], today: "2026-11-15" });
+      case "/savings/goals": {
+        const sp = new URL(c.path, "https://x").searchParams;
+        const all = (extra.savings?.goals ?? []) as { archived?: boolean; status?: string; percent?: number; usedAt?: string }[];
+        const group = sp.get("group");
+        if (!group) return json({ goals: all, allocated: [{ currency: "VND", amountMinor: "30000000" }], today: "2026-11-15" });
+        const isUsed = (g: (typeof all)[number]) => !g.archived && g.status === "SAVINGS_STATUS_USED";
+        const rows =
+          group === "SAVINGS_GROUP_ACTIVE" ? all.filter((g) => !g.archived && !isUsed(g)) : group === "SAVINGS_GROUP_USED" ? all.filter(isUsed).filter((g) => sp.get("hideEmpty") !== "1" || (g.percent ?? 0) > 0) : all.filter((g) => g.archived);
+        const size = Number(sp.get("pageSize") ?? 0) || rows.length;
+        const from = Number(sp.get("pageToken") ?? 0);
+        const page = group === "SAVINGS_GROUP_ACTIVE" ? rows : rows.slice(from, from + size);
+        return json({
+          goals: page,
+          allocated: [{ currency: "VND", amountMinor: "30000000" }],
+          today: "2026-11-15",
+          nextPageToken: group !== "SAVINGS_GROUP_ACTIVE" && from + size < rows.length ? String(from + size) : "",
+          usedCount: all.filter(isUsed).length,
+          usedEmptyCount: all.filter(isUsed).filter((g) => !(g.percent ?? 0)).length,
+          archivedCount: all.filter((g) => g.archived).length,
+        });
+      }
       case "/savings/goals/g1":
         return json({ goal: extra.savings?.goal ?? {} });
       case "/savings/entries":
@@ -117,8 +190,7 @@ function workspaceData(ws: string, post?: (c: Call) => Response | undefined, set
         return json({ settings: { currency: "VND", ...settings } });
       case "/dashboard":
         return json({ assets: [{ currency: "VND", amountMinor: family ? "9000000" : "1000000" }], netWorth: [{ currency: "VND", amountMinor: "1000000" }], income: [], expense: [], currency: "VND", workspaceBudget: {}, ...extra.dashboard });
-      case "/transactions":
-        {
+      case "/transactions": {
         // the list asks for the planned ones and the posted ones apart
         const want = new URL(c.path, "https://x").searchParams.get("status");
         return json({ transactions: (extra.transactions ?? []).filter((t) => !want || (t as { status?: string }).status === `TRANSACTION_STATUS_${want.replace("TRANSACTION_STATUS_", "")}`) });
@@ -147,7 +219,7 @@ function Where() {
   return <span data-testid="where">{useLocation().pathname}</span>;
 }
 
-function setup(opts: { perms?: string[]; path?: string; post?: (c: Call) => Response | undefined; settings?: Record<string, unknown>; role?: string; locale?: string; mySettings?: string } & Extra = {}) {
+function setup(opts: { perms?: string[]; path?: string; post?: (c: Call) => Response | undefined; settings?: Record<string, unknown>; role?: string; locale?: string; mySettings?: string; calendarCountries?: string[] } & Extra = {}) {
   const perms = opts.perms ?? ["workspace:workspace:read", "workspace:workspace:write", "finance:ledger:read", "finance:ledger:write"];
   const me: Me = { sub: "ann", roles: ["member"], scopes: [], perms, allowed: allowedOf(perms), amr: [], csrf_token: "c", expires_at: "2030-01-01T00:00:00Z" };
   const calls: Call[] = [];
@@ -162,7 +234,17 @@ function setup(opts: { perms?: string[]; path?: string; post?: (c: Call) => Resp
       if (u.pathname === "/api/ui-style") return new Response(JSON.stringify({ uiStyle: "saas", uiPalettes: { saas: "aurora", glass: "ocean", mono: "aurora" } }), { status: 200 });
       if (u.pathname === "/api/me") return new Response(JSON.stringify({ user: { name: "Ann", locale: opts.locale ?? "en", theme: "light" } }), { status: 200 });
       if (u.pathname === "/api/workspaces") return new Response(JSON.stringify({ workspaces: opts.role ? WORKSPACES.map((w) => ({ ...w, role: opts.role })) : WORKSPACES }), { status: 200 });
-      if (u.pathname.startsWith("/api/workspaces/f1/members")) return new Response(JSON.stringify({ members: [{ userId: "ann", email: "ann@x.co", displayName: "Ann", role: "WORKSPACE_ROLE_OWNER" }, { userId: "bob", email: "bob@x.co", displayName: "Bob", role: "WORKSPACE_ROLE_MEMBER" }] }), { status: 200 });
+      if (u.pathname.startsWith("/api/workspaces/f1/members"))
+        return new Response(
+          JSON.stringify({
+            members: [
+              { userId: "ann", email: "ann@x.co", displayName: "Ann", role: "WORKSPACE_ROLE_OWNER" },
+              { userId: "bob", email: "bob@x.co", displayName: "Bob", role: "WORKSPACE_ROLE_MEMBER" },
+            ],
+          }),
+          { status: 200 },
+        );
+      if (u.pathname === "/api/calendar/countries") return new Response(JSON.stringify({ countries: (opts.calendarCountries ?? []).map((country) => ({ country })) }), { status: 200 });
       if (u.pathname === "/api/me/settings") {
         if (c.method === "GET") return new Response(JSON.stringify({ settingsJson: opts.mySettings }), { status: 200 });
         return new Response("{}", { status: 200 });
@@ -262,7 +344,9 @@ describe("money app", () => {
       post: (c) => {
         if (!c.path.endsWith("/transactions")) return undefined;
         n++;
-        return n === 1 ? new Response(JSON.stringify({ error: { code: "unavailable", message: "try later" } }), { status: 503 }) : new Response(JSON.stringify({ transaction: { id: `t${n}`, type: "TRANSACTION_TYPE_EXPENSE", amountMinor: "100", currency: "VND" } }), { status: 200 });
+        return n === 1
+          ? new Response(JSON.stringify({ error: { code: "unavailable", message: "try later" } }), { status: 503 })
+          : new Response(JSON.stringify({ transaction: { id: `t${n}`, type: "TRANSACTION_TYPE_EXPENSE", amountMinor: "100", currency: "VND" } }), { status: 200 });
       },
     });
     const user = userEvent.setup();
@@ -334,6 +418,32 @@ describe("money app", () => {
     expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ name: "Pets", icon: "paw-print", colour: "teal" });
   });
 
+  it("lets a workspace only hide and name a system category: no delete, no icon or colour, the name stays as it is", async () => {
+    const food = { ...cat("c-food", "Food"), systemKey: "food", systemNames: { vi: "Ăn uống" }, version: "4" };
+    const fee = { ...cat("c-fee", "Transfer fee"), systemKey: "transfer_fee", protected: true };
+    const mine = cat("c-pet", "Pets");
+    const { calls } = setup({ path: "/w/p1/categories", categories: [food, fee, mine], post: (c) => (c.method === "PUT" ? new Response(JSON.stringify({ category: food }), { status: 200 }) : undefined) });
+    const user = userEvent.setup();
+    expect(await screen.findAllByTestId("system-badge")).toHaveLength(2);
+    // a protected one can only be named; a system one cannot be deleted; a category of the workspace can
+    const rows = screen.getAllByRole("row");
+    const rowOf = (name: string) => rows.find((r) => r.textContent?.includes(name))!;
+    expect(within(rowOf("Transfer fee")).queryByRole("button", { name: /Hide/ })).toBeNull();
+    expect(within(rowOf("Transfer fee")).queryByRole("button", { name: /Merge/ })).toBeNull();
+    expect(within(rowOf("Food")).getByRole("button", { name: /Hide/ })).toBeTruthy();
+    expect(within(rowOf("Food")).queryByRole("button", { name: /Delete/ })).toBeNull();
+    expect(within(rowOf("Pets")).getByRole("button", { name: /Delete/ })).toBeTruthy();
+    // editing: only the names per language, with the names of the administrator as the hint
+    await user.click(within(rowOf("Food")).getByRole("button", { name: /Edit/ }));
+    expect(await screen.findByTestId("system-note")).toBeTruthy();
+    expect(screen.queryByLabelText("Name (default)")).toBeNull();
+    expect((screen.getByLabelText("Tiếng Việt") as HTMLInputElement).placeholder).toBe("Ăn uống");
+    await user.type(screen.getByLabelText("Tiếng Việt"), "Món nhà");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(calls.find((c) => c.method === "PUT")!.body).toMatchObject({ name: "Food", names: { vi: "Món nhà" }, expectedVersion: "4" });
+  });
+
   it("lists the other members when a restricted account is created, and sends their grants", async () => {
     const { calls } = setup({ path: "/w/f1/accounts", post: (c) => (c.path.endsWith("/accounts") ? new Response(JSON.stringify({ account: acct("a2", "Joint", "0") }), { status: 200 }) : undefined) });
     const user = userEvent.setup();
@@ -364,7 +474,8 @@ describe("money app", () => {
     await waitFor(() => expect(amount).toHaveFocus());
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByTestId("transaction-form")).toBeNull());
-    window.matchMedia = ((q: string) => ({ matches: q.includes("pointer: coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as unknown as MediaQueryList) as typeof window.matchMedia;
+    window.matchMedia = ((q: string) =>
+      ({ matches: q.includes("pointer: coarse"), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as unknown as MediaQueryList) as typeof window.matchMedia;
     try {
       await user.click(screen.getByTestId("quick-add"));
       const phone = within(await screen.findByTestId("transaction-form")).getByLabelText("Amount");
@@ -416,11 +527,19 @@ describe("money app", () => {
       path: "/w/p1/accounts/a1",
       post: (c) => {
         if (c.path.endsWith("/accounts/move/preview"))
-          return new Response(JSON.stringify({
-            group: [{ accountId: "a1", name: "Wallet", currency: "VND", reason: "requested" }, { accountId: "a2", name: "Bank", currency: "VND", reason: "transfer", viaAccountId: "a1" }],
-            counts: { transactions: 4, ledgerEntries: 7, debts: 0, payments: 0 }, categories: [{ categoryId: "c9", name: "Pets", kind: "CATEGORY_KIND_EXPENSE", action: "create" }],
-            targetFamily: true, targetManager: true,
-          }), { status: 200 });
+          return new Response(
+            JSON.stringify({
+              group: [
+                { accountId: "a1", name: "Wallet", currency: "VND", reason: "requested" },
+                { accountId: "a2", name: "Bank", currency: "VND", reason: "transfer", viaAccountId: "a1" },
+              ],
+              counts: { transactions: 4, ledgerEntries: 7, debts: 0, payments: 0 },
+              categories: [{ categoryId: "c9", name: "Pets", kind: "CATEGORY_KIND_EXPENSE", action: "create" }],
+              targetFamily: true,
+              targetManager: true,
+            }),
+            { status: 200 },
+          );
         if (c.path.endsWith("/accounts/move")) return new Response(JSON.stringify({ accounts: [acct("a1", "Wallet", "1000000")] }), { status: 200 });
         return undefined;
       },
@@ -534,8 +653,7 @@ afterEach(async () => {
 
 describe("planned transactions", () => {
   const upcoming = [planned("pl1", "2026-11-12"), planned("pl2", "2026-11-20", { note: "Gift" })];
-  const completed = (c: Call) =>
-    c.path.endsWith("/complete") ? new Response(JSON.stringify({ transaction: planned("pl1", "2026-11-12", { status: "TRANSACTION_STATUS_POSTED", version: "2" }) }), { status: 200 }) : undefined;
+  const completed = (c: Call) => (c.path.endsWith("/complete") ? new Response(JSON.stringify({ transaction: planned("pl1", "2026-11-12", { status: "TRANSACTION_STATUS_POSTED", version: "2" }) }), { status: 200 }) : undefined);
 
   it("lists the upcoming transactions on the dashboard, with an overdue badge, and completes one with a confirmation", async () => {
     const { calls } = setup({ path: "/w/p1/dashboard", dashboard: { upcoming, today: "2026-11-15" }, post: completed });
@@ -625,6 +743,38 @@ describe("planned transactions", () => {
   });
 });
 
+describe("workspace country", () => {
+  it("reads the country and saves another one on its own Save", async () => {
+    const { calls } = setup({
+      path: "/w/p1/settings",
+      settings: { timezone: "Asia/Ho_Chi_Minh", country: "VN", notifications: { budget: true } },
+      post: (c) => (c.method === "PUT" ? new Response(JSON.stringify({ settings: { currency: "VND" } }), { status: 200 }) : undefined),
+    });
+    const user = userEvent.setup();
+    const box = await screen.findByRole("combobox", { name: "Country" });
+    expect(box).toHaveTextContent("Vietnam (VN)");
+    await user.click(box);
+    await user.click(await screen.findByRole("option", { name: "Singapore (SG)" }));
+    await user.click(screen.getByRole("button", { name: "Save country" }));
+    expect(await screen.findByText("Country saved.")).toBeTruthy();
+    expect(calls.filter((c) => c.method === "PUT").map((c) => c.body)).toEqual([{ country: "SG" }]);
+  });
+});
+
+describe("country list from the calendar service", () => {
+  it("offers the countries that have a calendar, so one the admin added shows up", async () => {
+    setup({
+      path: "/w/p1/settings",
+      settings: { timezone: "Asia/Ho_Chi_Minh", country: "VN", notifications: { budget: true } },
+      calendarCountries: ["VN", "TH"],
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("combobox", { name: "Country" }));
+    expect(await screen.findByRole("option", { name: "Thailand (TH)" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Singapore (SG)" })).toBeNull();
+  });
+});
+
 describe("settings panels", () => {
   it("saves the time zone on its own Save, and a toggled notification stays stored", async () => {
     const { calls } = setup({
@@ -640,15 +790,36 @@ describe("settings panels", () => {
     await user.click(await screen.findByRole("option", { name: "Europe/Paris" }));
     await user.click(screen.getByRole("button", { name: "Save time zone" }));
     expect(await screen.findByText("Time zone saved.")).toBeTruthy();
-    expect(calls.filter((c) => c.method === "PUT").map((c) => c.body)).toEqual([{ notifications: { budget: true, debtDue: true, accountAccess: false, memberActivity: false, plannedDue: false, savings: false, installments: false } }, { timezone: "Europe/Paris" }]);
+    expect(calls.filter((c) => c.method === "PUT").map((c) => c.body)).toEqual([
+      { notifications: { budget: true, debtDue: true, accountAccess: false, memberActivity: false, plannedDue: false, savings: false, installments: false } },
+      { timezone: "Europe/Paris" },
+    ]);
   });
 });
 
 describe("savings goals", () => {
   const goal = (over: Record<string, unknown> = {}) => ({
-    id: "g1", name: "House", currency: "VND", targetMinor: "500000000", startDate: "2026-01-01", targetDate: "2027-01-01", allocatedMinor: "30000000", percent: 6, expectedMinor: "100000000",
-    pace: "SAVINGS_PACE_BEHIND", status: "SAVINGS_STATUS_ACTIVE", visibility: "ACCOUNT_VISIBILITY_PRIVATE", ownerUserId: "ann", canWrite: true, canManage: true, version: "3",
-    allocations: [{ accountId: "a1", amountMinor: "20000000" }, { accountId: "x9", masked: true, amountMinor: "10000000" }], ...over,
+    id: "g1",
+    name: "House",
+    currency: "VND",
+    targetMinor: "500000000",
+    startDate: "2026-01-01",
+    targetDate: "2027-01-01",
+    allocatedMinor: "30000000",
+    percent: 6,
+    expectedMinor: "100000000",
+    pace: "SAVINGS_PACE_BEHIND",
+    status: "SAVINGS_STATUS_ACTIVE",
+    visibility: "ACCOUNT_VISIBILITY_PRIVATE",
+    ownerUserId: "ann",
+    canWrite: true,
+    canManage: true,
+    version: "3",
+    allocations: [
+      { accountId: "a1", amountMinor: "20000000" },
+      { accountId: "x9", masked: true, amountMinor: "10000000" },
+    ],
+    ...over,
   });
   const car = goal({ id: "g2", name: "Car", targetMinor: "200000000", allocatedMinor: "200000000", percent: 100, pace: "SAVINGS_PACE_COMPLETED", status: "SAVINGS_STATUS_COMPLETED", allocations: [] });
   const entries = [
@@ -730,6 +901,115 @@ describe("savings goals", () => {
     expect(post.body).toMatchObject({ accountId: "a1", amountMinor: "5000000" });
   });
 
+  it("uses the money of a goal for an expense: the field offers only a goal that holds money on the account, and the request carries it", async () => {
+    const { calls } = setup({
+      path: "/w/p1/dashboard",
+      savings: { goals: [goal(), car] },
+      post: (c) => (c.path.endsWith("/transactions") ? new Response(JSON.stringify({ transaction: { id: "t1", type: "TRANSACTION_TYPE_EXPENSE", amountMinor: "45000", currency: "VND", occurredOn: "2026-11-15" } }), { status: 200 }) : undefined),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("quick-add"));
+    const form = await screen.findByTestId("transaction-form");
+    await user.type(within(form).getByLabelText("Amount"), "45k");
+    await user.click(within(form).getByRole("button", { name: "Food" }));
+    await user.click(await within(form).findByRole("combobox", { name: "Related saving goal" }));
+    // the goal that holds nothing (Car) is not offered
+    expect(screen.queryByRole("option", { name: /Car/ })).toBeNull();
+    await user.click(await screen.findByRole("option", { name: /House/ }));
+    expect(within(form).getByLabelText("Taken from the goal")).toHaveValue("45,000");
+    await user.click(within(form).getByTestId("save"));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
+    const post = calls.find((c) => c.method === "POST")!;
+    expect(post.body).toMatchObject({ amountMinor: "45000", savingsUse: { goalId: "g1", amountMinor: "45000", markUsed: false, releaseUnused: false } });
+  });
+
+  it("shows a used goal apart, with what happened to its money, and takes it back with Reopen", async () => {
+    const used = goal({ status: "SAVINGS_STATUS_USED", usedAt: "2026-11-14T00:00:00Z", allocatedMinor: "0", percent: 0, allocations: [] });
+    const history = [
+      { id: "e1", goalId: "g1", accountId: "a1", kind: "SAVINGS_ENTRY_KIND_CONTRIBUTION", amountMinor: "20000000", currency: "VND", occurredOn: "2026-11-10" },
+      { id: "e2", goalId: "g1", accountId: "a1", kind: "SAVINGS_ENTRY_KIND_USE", amountMinor: "19000000", currency: "VND", occurredOn: "2026-11-12", transactionId: "t1" },
+      { id: "e3", goalId: "g1", accountId: "a1", kind: "SAVINGS_ENTRY_KIND_WITHDRAWAL", amountMinor: "1000000", currency: "VND", occurredOn: "2026-11-14", closing: true },
+    ];
+    const { calls } = setup({
+      path: "/w/p1/savings/g1",
+      savings: { goal: used, entries: history },
+      post: (c) => (c.path.endsWith("/reopen") ? new Response(JSON.stringify({ goal: goal() }), { status: 200 }) : undefined),
+    });
+    const user = userEvent.setup();
+    expect((await screen.findAllByText("Used")).length).toBeGreaterThan(0);
+    expect(screen.getByText("Unused")).toBeTruthy();
+    expect(screen.queryByTestId("contribute")).toBeNull();
+    await user.click(screen.getByTestId("reopen"));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path.endsWith("/savings/goals/g1/reopen"))).toBe(true));
+  });
+
+  it("lists the used goals in their own group", async () => {
+    setup({ path: "/w/p1/savings", savings: { goals: [goal(), goal({ id: "g3", name: "Phone", status: "SAVINGS_STATUS_USED", allocations: [], allocatedMinor: "0" })] } });
+    const group = await screen.findByTestId("used-goals");
+    expect(within(group).getByText("Phone")).toBeTruthy();
+    expect(within(group).queryByText("House")).toBeNull();
+  });
+
+  it("hides the used goals that hold nothing until asked; the server sorts them, the one used last first", async () => {
+    const mk = (id: string, name: string, percent: number) => goal({ id, name, status: "SAVINGS_STATUS_USED", usedAt: "2026-11-01T00:00:00Z", percent, allocations: [], allocatedMinor: "0" });
+    const { calls } = setup({ path: "/w/p1/savings", savings: { goals: [mk("g5", "New", 0), mk("g3", "Old", 0), mk("g4", "Kept", 6)] } });
+    const group = await screen.findByTestId("used-goals");
+    expect(await within(group).findByText("Kept")).toBeTruthy();
+    expect(within(group).queryByText("New")).toBeNull();
+    expect(calls.some((c) => c.path.includes("group=SAVINGS_GROUP_USED") && c.path.includes("hideEmpty=1"))).toBe(true);
+    await userEvent.setup().click(within(group).getByTestId("toggle-empty-used"));
+    await waitFor(() => expect(within(group).getAllByTestId("goal-card")).toHaveLength(3));
+    expect(
+      within(group)
+        .getAllByTestId("goal-card")
+        .map((c) => c.textContent ?? "")[0],
+    ).toContain("New");
+  });
+
+  it("closes the used goals when none of them holds anything, and opening it shows them all", async () => {
+    const mk = (id: string, name: string) => goal({ id, name, status: "SAVINGS_STATUS_USED", usedAt: "2026-11-01T00:00:00Z", percent: 0, allocations: [], allocatedMinor: "0" });
+    const { calls } = setup({ path: "/w/p1/savings", savings: { goals: [mk("g3", "Phone"), mk("g4", "Trip")] } });
+    const group = await screen.findByTestId("used-goals");
+    expect(within(group).queryByText("Phone")).toBeNull();
+    expect(within(group).queryByTestId("toggle-empty-used")).toBeNull();
+    expect(calls.some((c) => c.path.includes("group=SAVINGS_GROUP_USED"))).toBe(false);
+    await userEvent.setup().click(within(group).getByTestId("used-goals-toggle"));
+    expect(await within(group).findByText("Phone")).toBeTruthy();
+    expect(within(group).getByText("Trip")).toBeTruthy();
+    expect(within(group).queryByTestId("toggle-empty-used")).toBeNull();
+  });
+
+  it("keeps the archived goals out of sight and out of the request until asked, then reads them a page at a time", async () => {
+    const arch = (n: number) => goal({ id: `a${n}`, name: `Old ${n}`, archived: true, status: "SAVINGS_STATUS_ARCHIVED", allocations: [], allocatedMinor: "0" });
+    const { calls } = setup({ path: "/w/p1/savings", savings: { goals: [goal(), ...Array.from({ length: 14 }, (_, i) => arch(i + 1))] } });
+    const user = userEvent.setup();
+    const group = await screen.findByTestId("archived-goals");
+    expect(calls.some((c) => c.path.includes("group=SAVINGS_GROUP_ARCHIVED"))).toBe(false);
+    expect(within(group).queryByText("Old 1")).toBeNull();
+    await user.click(within(group).getByTestId("archived-goals-toggle"));
+    await waitFor(() => expect(within(group).getAllByTestId("goal-card")).toHaveLength(12));
+    await user.click(within(group).getByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(within(group).getAllByTestId("goal-card")).toHaveLength(14));
+    await user.click(within(group).getByTestId("archived-goals-toggle"));
+    expect(within(group).queryByText("Old 1")).toBeNull();
+  });
+
+  it("marks a goal as used and gives back what is left", async () => {
+    const { calls } = setup({
+      path: "/w/p1/savings/g1",
+      savings: { goal: goal(), entries },
+      post: (c) => (c.path.endsWith("/mark-used") ? new Response(JSON.stringify({ goal: goal({ status: "SAVINGS_STATUS_USED" }) }), { status: 200 }) : undefined),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("mark-used"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Mark as used" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
+    const post = calls.find((c) => c.method === "POST")!;
+    expect(post.path).toBe("/api/finance/workspaces/p1/savings/goals/g1/mark-used");
+    expect(post.body).toMatchObject({ releaseUnused: true });
+  });
+
   it("creates a goal with a target, a deadline and a reminder day", async () => {
     const { calls } = setup({
       path: "/w/p1/savings",
@@ -788,7 +1068,12 @@ describe("savings goals", () => {
       savings: {
         goals: [goal()],
         report: {
-          currency: "VND", allocated: [{ currency: "VND", amountMinor: "30000000" }], goalsOnTrack: 1, goalsBehind: 1, goalsCompleted: 2, goalsUnderfunded: 1,
+          currency: "VND",
+          allocated: [{ currency: "VND", amountMinor: "30000000" }],
+          goalsOnTrack: 1,
+          goalsBehind: 1,
+          goalsCompleted: 2,
+          goalsUnderfunded: 1,
           months: [{ month: "2026-11", contributedMinor: "5000000", withdrawnMinor: "0", netMinor: "5000000", incomeMinor: "20000000" }],
         },
       },
@@ -848,7 +1133,19 @@ describe("transactions page", () => {
   });
 
   it("opens the detail of a transaction, but not from its action menu", async () => {
-    setup({ path: "/w/p1/transactions", transactions: [posted("t1", { note: "Lunch", amountMinor: "150000", splits: [{ categoryId: "c-food", amountMinor: "100000" }, { categoryId: "c-fun", amountMinor: "50000", note: "Dessert" }] })] });
+    setup({
+      path: "/w/p1/transactions",
+      transactions: [
+        posted("t1", {
+          note: "Lunch",
+          amountMinor: "150000",
+          splits: [
+            { categoryId: "c-food", amountMinor: "100000" },
+            { categoryId: "c-fun", amountMinor: "50000", note: "Dessert" },
+          ],
+        }),
+      ],
+    });
     const user = userEvent.setup();
     const line = await screen.findByTestId("tx-line");
     await user.click(within(line).getByTestId("tx-actions").querySelector("button") as HTMLElement);
@@ -861,6 +1158,18 @@ describe("transactions page", () => {
     expect(within(detail).getByText("Fun")).toBeTruthy();
     expect(within(detail).getByText("Dessert")).toBeTruthy();
     expect(within(detail).getByText("Wallet")).toBeTruthy();
+    // typed in Money: no source line
+    expect(within(detail).queryByTestId("tx-source")).toBeNull();
+  });
+
+  it("shows the bill as the source of a transaction made by a bill payment, in the language of the app", async () => {
+    setup({ path: "/w/p1/transactions", transactions: [posted("t1", { note: "Electricity", source: { type: "BILL_PAYMENT", id: "pay1" } })] });
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("Electricity"));
+    const detail = await screen.findByTestId("tx-detail");
+    expect(within(detail).getByTestId("tx-source")).toHaveTextContent("Bill");
+    await i18n.changeLanguage("vi");
+    expect(await within(await screen.findByTestId("tx-detail")).findByTestId("tx-source")).toHaveTextContent("Hóa đơn");
   });
 });
 
@@ -1030,6 +1339,24 @@ describe("installments", () => {
     expect(screen.queryByRole("button", { name: "Mark charged" })).toBeNull();
   });
 
+  it("turns on the move to the next working day after a confirmation, and warns when the calendar is incomplete", async () => {
+    const { calls } = setup({
+      path: "/w/p1/installments/p1",
+      installments: { plan: plan() },
+      post: (c) => (c.method === "PUT" ? new Response(JSON.stringify({ plan: plan({ nextBusinessDay: true, version: "2" }), calendarIncomplete: true }), { status: 200 }) : undefined),
+    });
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Laptop" });
+    expect(screen.queryByTestId("plan-next-business-day")).toBeNull(); // the switch says it
+    expect(screen.getByRole("switch", { name: "Move to the next working day" })).not.toBeChecked();
+    await user.click(screen.getByRole("switch", { name: "Move to the next working day" }));
+    await user.click(await screen.findByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.path === "/api/finance/workspaces/p1/installments/p1")).toBe(true));
+    const put = calls.find((c) => c.method === "PUT" && c.path === "/api/finance/workspaces/p1/installments/p1")!;
+    expect(put.body).toMatchObject({ name: "Laptop", nextBusinessDay: true });
+    expect(await screen.findByTestId("calendar-incomplete")).toBeTruthy();
+  });
+
   it("hides every action of a plan from someone who cannot write", async () => {
     setup({ perms: ["workspace:workspace:read", "finance:ledger:read"], path: "/w/p1/installments/p1" });
     await screen.findByRole("heading", { name: "Laptop" });
@@ -1060,7 +1387,13 @@ describe("installments", () => {
     const post = posts(calls)[0]!;
     expect(post.path).toBe("/api/finance/workspaces/p1/installments");
     expect(post.body).toMatchObject({
-      accountId: "c1", planType: "INSTALLMENT_PLAN_TYPE_BANK_CONVERSION", name: "Laptop 6M", principalMinor: "6000000", interestTotalMinor: "600000", installmentCount: 6, originalTransactionId: "t9",
+      accountId: "c1",
+      planType: "INSTALLMENT_PLAN_TYPE_BANK_CONVERSION",
+      name: "Laptop 6M",
+      principalMinor: "6000000",
+      interestTotalMinor: "600000",
+      installmentCount: 6,
+      originalTransactionId: "t9",
     });
     expect(post.body!.imported).toBeUndefined();
     expect(String(post.body!.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
@@ -1184,8 +1517,13 @@ describe("installments", () => {
     expect(post.path).toBe("/api/finance/workspaces/p1/installments/p1/settle");
     expect(post.body).not.toHaveProperty("planId");
     expect(post.body).toMatchObject({
-      principalSettledMinor: "4000000", interestBilledMinor: "100000", interestWaivedMinor: "0", settlementFeeMinor: "200000",
-      settlementFeeTreatment: "INSTALLMENT_FEE_TREATMENT_CHARGED_TO_CARD", actualSettlementMinor: "4300000", create: { fundingAccountId: "a1" },
+      principalSettledMinor: "4000000",
+      interestBilledMinor: "100000",
+      interestWaivedMinor: "0",
+      settlementFeeMinor: "200000",
+      settlementFeeTreatment: "INSTALLMENT_FEE_TREATMENT_CHARGED_TO_CARD",
+      actualSettlementMinor: "4300000",
+      create: { fundingAccountId: "a1" },
     });
     expect(String(post.body!.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
   });
@@ -1206,7 +1544,12 @@ describe("installments", () => {
   it("shows what a settlement left unadjusted, and offers to undo it inside the grace period", async () => {
     setup({
       path: "/w/p1/installments/p1",
-      installments: { plan: plan({ status: "INSTALLMENT_PLAN_STATUS_SETTLED", settlement: { id: "s1", settledOn: "2026-11-30", principalSettledMinor: "3000000", feeMinor: "200000", actualSettlementMinor: "3200000", balanceAdjustmentNeededMinor: "1000000", canUndo: true } }) },
+      installments: {
+        plan: plan({
+          status: "INSTALLMENT_PLAN_STATUS_SETTLED",
+          settlement: { id: "s1", settledOn: "2026-11-30", principalSettledMinor: "3000000", feeMinor: "200000", actualSettlementMinor: "3200000", balanceAdjustmentNeededMinor: "1000000", canUndo: true },
+        }),
+      },
     });
     const card = await screen.findByTestId("settlement-card");
     expect(within(card).getByTestId("settlement-adjust").textContent).toMatch(/1[.,]000[.,]000/);
@@ -1334,7 +1677,22 @@ describe("installments", () => {
   });
 
   it("shows what was paid back before the app on the debt", async () => {
-    setup({ path: "/w/p1/debts/d1", debt: { id: "d1", kind: "DEBT_KIND_BORROW", counterparty: "Bob", currency: "VND", principalMinor: "6000000", paidBeforeMinor: "4000000", outstandingMinor: "6000000", principalPaidMinor: "0", status: "DEBT_STATUS_OPEN", version: "1", accountId: "a1" } });
+    setup({
+      path: "/w/p1/debts/d1",
+      debt: {
+        id: "d1",
+        kind: "DEBT_KIND_BORROW",
+        counterparty: "Bob",
+        currency: "VND",
+        principalMinor: "6000000",
+        paidBeforeMinor: "4000000",
+        outstandingMinor: "6000000",
+        principalPaidMinor: "0",
+        status: "DEBT_STATUS_OPEN",
+        version: "1",
+        accountId: "a1",
+      },
+    });
     expect(await screen.findByText("Paid back before this app")).toBeTruthy();
     expect(screen.getByText("Original")).toBeTruthy();
   });

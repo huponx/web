@@ -26,10 +26,7 @@ describe("exportPartLink", () => {
             }),
             { status: 200 },
           );
-        return new Response(
-          JSON.stringify({ token: "tok/1", filename: "D (part 1).apkg" }),
-          { status: 200 },
-        );
+        return new Response(JSON.stringify({ token: "tok/1", filename: "D (part 1).apkg" }), { status: 200 });
       },
       navigate: () => undefined,
       storage: {
@@ -38,17 +35,11 @@ describe("exportPartLink", () => {
         removeItem: () => undefined,
       },
     });
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <AuthProvider client={client}>{children}</AuthProvider>
-    );
+    const wrapper = ({ children }: { children: ReactNode }) => <AuthProvider client={client}>{children}</AuthProvider>;
     const { result } = renderHook(() => useDictionary(), { wrapper });
     await waitFor(() => expect(result.current).toBeTruthy());
     const link = await result.current.exportPartLink("job 1", 2);
-    expect(link.url).toBe(
-      "https://api.example.com/api/dictionary/export-downloads/tok%2F1.apkg",
-    );
-    expect(calls).toContain(
-      "POST /api/dictionary/exports/job%201/parts/2/link",
-    );
+    expect(link.url).toBe("https://api.example.com/api/dictionary/export-downloads/tok%2F1.apkg");
+    expect(calls).toContain("POST /api/dictionary/exports/job%201/parts/2/link");
   });
 });

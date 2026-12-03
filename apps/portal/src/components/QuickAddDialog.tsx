@@ -42,7 +42,7 @@ function CategoryPicker({ categories, value, label, onPick, onClose }: { categor
             >
               <CategoryIcon category={c} />
               <span className="flex-1 truncate">{label(c)}</span>
-              {c.id === value ? <Check className="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" /> : null}
+              {c.id === value ? <Check className="size-4 text-success" aria-hidden="true" /> : null}
             </button>
           </li>
         ))}
@@ -77,7 +77,11 @@ function CategoryChips({ categories, value, onChange, label, error }: { categori
           </Button>
         ) : null}
       </div>
-      {error ? <InlineMessage tone="error" size="sm">{error}</InlineMessage> : null}
+      {error ? (
+        <InlineMessage tone="error" size="sm">
+          {error}
+        </InlineMessage>
+      ) : null}
       {open ? <CategoryPicker categories={categories} value={value} label={label} onPick={onChange} onClose={() => setOpen(false)} /> : null}
     </div>
   );
@@ -140,9 +144,8 @@ export function QuickAddDialog({ workspaceId, moreUrl, open, onOpenChange, onSav
 
   const account = accounts.find((a) => a.id === accountId);
   const currency = account?.currency ?? data?.currency ?? "VND";
-  const label = (c: QuickCategory) => categoryName({ names: c.names, systemKey: c.systemKey, defaultName: c.name }, lang);
-  const balance = (a: QuickAccount) =>
-    !a.liability ? formatMoney(a.balance, a.currency, lang) : t(a.balance < 0 ? "home.finance.quick.credit" : "home.finance.quick.owed", { amount: formatMoney(Math.abs(a.balance), a.currency, lang) });
+  const label = (c: QuickCategory) => categoryName({ names: c.names, systemNames: c.systemNames, systemKey: c.systemKey, defaultName: c.name }, lang);
+  const balance = (a: QuickAccount) => (!a.liability ? formatMoney(a.balance, a.currency, lang) : t(a.balance < 0 ? "home.finance.quick.credit" : "home.finance.quick.owed", { amount: formatMoney(Math.abs(a.balance), a.currency, lang) }));
   const categories = (kind === "income" ? data?.income : data?.expense) ?? [];
 
   async function save(e: FormEvent) {

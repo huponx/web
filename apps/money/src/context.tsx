@@ -1,4 +1,4 @@
-import { useAuth } from "@huponx/auth-client";
+import { useAuth, useRealtime } from "@huponx/auth-client";
 import { categoryName, formatMoney, MaskedValue, MoneyFormatProvider, MoneyKeyboardProvider, thisMonth, useLoad } from "@huponx/ui-kit";
 import { workspaceApi } from "@huponx/workspace-client";
 import type { Member, Workspace } from "@huponx/workspace-client";
@@ -11,7 +11,6 @@ import { usePrivacy } from "./privacy";
 import type { MoneyKeyboard } from "./privacy";
 import type { Account, Category, FinanceApi } from "./finance";
 import { todayIn } from "./lib/today";
-import { useRealtime } from "./realtime";
 
 /** What every page of a workspace needs: its API, the reference data (accounts, categories, members) and the month. */
 export interface FinanceContextValue {
@@ -81,11 +80,7 @@ export function FinanceProvider({ workspace, children }: { workspace: Workspace;
   const family = workspace.kind === "family";
   const privacy = usePrivacy(client);
   const data = useLoad(
-    () =>
-      Promise.all([
-        api.quickAdd(), api.accounts(true).then((r) => r.accounts), api.categories(true), family ? wsApi.members(workspace.id) : Promise.resolve<Member[]>([]),
-        api.settings().then((s) => s.timezone),
-      ]),
+    () => Promise.all([api.quickAdd(), api.accounts(true).then((r) => r.accounts), api.categories(true), family ? wsApi.members(workspace.id) : Promise.resolve<Member[]>([]), api.settings().then((s) => s.timezone)]),
     [api, wsApi, workspace.id, family],
   );
   const [tick, setTick] = useState(0);
@@ -94,7 +89,7 @@ export function FinanceProvider({ workspace, children }: { workspace: Workspace;
     setTick((n) => n + 1);
   }, [data.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   // another device or member changed something: read it again
-  useRealtime(workspace.id, reload);
+  useRealtime(`/api/finance/workspaces/${encodeURIComponent(workspace.id)}/events`, reload);
   // the month is only for the page that is open: leaving it and coming back shows the current month again
   const { pathname } = useLocation();
   const [month, setMonth] = useState(thisMonth);
@@ -121,7 +116,20 @@ export function FinanceProvider({ workspace, children }: { workspace: Workspace;
     const balanceLabel = (a: Account) =>
       !a.liability ? formatMoney(a.balance, a.currency, lang) : a.balance < 0 ? t("accounts.credit", { amount: formatMoney(-a.balance, a.currency, lang) }) : t("accounts.owed", { amount: formatMoney(a.balance, a.currency, lang) });
     return {
-      workspace, api, userId: user?.sub ?? "", currency: namedQuick.currency, accounts, categories, members, quick: namedQuick, reload, tick, month, setMonth, quickKind, setQuickKind,
+      workspace,
+      api,
+      userId: user?.sub ?? "",
+      currency: namedQuick.currency,
+      accounts,
+      categories,
+      members,
+      quick: namedQuick,
+      reload,
+      tick,
+      month,
+      setMonth,
+      quickKind,
+      setQuickKind,
       money: (minor, currency) => formatMoney(minor, currency ?? namedQuick.currency, lang),
       balanceLabel,
       balanceNode: (a) => <Hidden>{balanceLabel(a)}</Hidden>,
@@ -138,7 +146,30 @@ export function FinanceProvider({ workspace, children }: { workspace: Workspace;
       family,
       today: () => todayIn(timezone),
     };
-  }, [privacy.ready, privacy.hideBalances, privacy.setHideBalances, privacy.moneyKeyboard, privacy.setMoneyKeyboard, namedQuick, accounts, categories, members, timezone, workspace, api, user?.sub, reload, tick, month, setMonth, quickKind, lang, t, can, family]);
+  }, [
+    privacy.ready,
+    privacy.hideBalances,
+    privacy.setHideBalances,
+    privacy.moneyKeyboard,
+    privacy.setMoneyKeyboard,
+    namedQuick,
+    accounts,
+    categories,
+    members,
+    timezone,
+    workspace,
+    api,
+    user?.sub,
+    reload,
+    tick,
+    month,
+    setMonth,
+    quickKind,
+    lang,
+    t,
+    can,
+    family,
+  ]);
   if (!value) return null;
   return (
     <Context.Provider value={value}>

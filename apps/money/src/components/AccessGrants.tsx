@@ -17,7 +17,11 @@ export function AccessGrants({ members, levels, onChange }: { members: Member[];
           label={m.displayName || m.email}
           value={levels[m.userId] || "none"}
           onValueChange={(v) => onChange({ ...levels, [m.userId]: v === "none" ? "" : (v as "view" | "write") })}
-          options={[{ value: "none", label: t("accounts.noAccess") }, { value: "view", label: t("accounts.canView") }, { value: "write", label: t("accounts.canWrite") }]}
+          options={[
+            { value: "none", label: t("accounts.noAccess") },
+            { value: "view", label: t("accounts.canView") },
+            { value: "write", label: t("accounts.canWrite") },
+          ]}
         />
       ))}
     </div>
@@ -26,4 +30,6 @@ export function AccessGrants({ members, levels, onChange }: { members: Member[];
 
 /** The levels as the list the API takes. */
 export const grantList = (levels: Record<string, GrantLevel>) =>
-  Object.entries(levels).filter(([, l]) => l).map(([userId, level]) => ({ userId, level: level as "view" | "write" }));
+  Object.entries(levels)
+    .filter(([, l]) => l)
+    .map(([userId, level]) => ({ userId, level: level as "view" | "write" }));

@@ -90,13 +90,24 @@ export function Deliveries() {
               columns={[
                 { header: t("deliveries.col.when"), cell: (r) => when(r.createdAt, i18n.language) },
                 { header: t("deliveries.col.event"), cell: (r) => r.eventType },
-                { header: t("deliveries.col.to"), cell: (r) => <span>{t(`templates.channel.${r.delivery.channel}`, { defaultValue: r.delivery.channel })}: {r.delivery.address}</span> },
+                {
+                  header: t("deliveries.col.to"),
+                  cell: (r) => (
+                    <span>
+                      {t(`templates.channel.${r.delivery.channel}`, { defaultValue: r.delivery.channel })}: {r.delivery.address}
+                    </span>
+                  ),
+                },
                 {
                   header: t("deliveries.col.status"),
                   cell: (r) => (
                     <div className="flex flex-col gap-1">
                       <Badge variant={tone[r.delivery.status] ?? "secondary"}>{t(`deliveries.status.${r.delivery.status}`, { defaultValue: r.delivery.status })}</Badge>
-                      {r.delivery.lastError ? <span className="max-w-xs truncate text-xs text-muted-foreground" title={r.delivery.lastError}>{r.delivery.lastError}</span> : null}
+                      {r.delivery.lastError ? (
+                        <span className="max-w-xs truncate text-xs text-muted-foreground" title={r.delivery.lastError}>
+                          {r.delivery.lastError}
+                        </span>
+                      ) : null}
                     </div>
                   ),
                 },

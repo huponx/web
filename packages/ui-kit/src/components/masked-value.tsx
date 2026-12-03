@@ -45,21 +45,7 @@ export function MaskedGroup({ children, delayMs = 5000 }: { children: ReactNode;
  * after a tap, for `delayMs`, or until the next tap. The tap does not reach what holds the figure (a row that is a link
  * does not navigate). When `masked` is false the figure is rendered as it is.
  */
-export function MaskedValue({
-  masked,
-  children,
-  showLabel,
-  hideLabel,
-  delayMs = 5000,
-  className,
-}: {
-  masked: boolean;
-  children: ReactNode;
-  showLabel: string;
-  hideLabel: string;
-  delayMs?: number;
-  className?: string;
-}) {
+export function MaskedValue({ masked, children, showLabel, hideLabel, delayMs = 5000, className }: { masked: boolean; children: ReactNode; showLabel: string; hideLabel: string; delayMs?: number; className?: string }) {
   const group = useContext(GroupContext);
   const own = useReveal(delayMs);
   const { shown, toggle } = group ?? own;

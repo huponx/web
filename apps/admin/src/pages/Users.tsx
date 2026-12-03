@@ -47,10 +47,7 @@ function Stats() {
           <div
             key={key}
             aria-hidden={!expanded && i >= 2 ? true : undefined}
-            className={cn(
-              "grid grid-rows-[1fr] opacity-100 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
-              !expanded && hiddenWhenCollapsed(i),
-            )}
+            className={cn("grid grid-rows-[1fr] opacity-100 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none", !expanded && hiddenWhenCollapsed(i))}
           >
             {/* no padding on the clipping box: padding would keep a hidden row from collapsing to 0 */}
             <div className="min-h-0 overflow-hidden">
@@ -72,16 +69,7 @@ function Stats() {
           </div>
         ))}
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="self-center"
-        data-testid="stats-toggle"
-        aria-expanded={expanded}
-        aria-label={expanded ? t("users.stats.collapse") : t("users.stats.expand")}
-        onClick={() => setExpanded((v) => !v)}
-      >
+      <Button type="button" variant="ghost" size="icon" className="self-center" data-testid="stats-toggle" aria-expanded={expanded} aria-label={expanded ? t("users.stats.collapse") : t("users.stats.expand")} onClick={() => setExpanded((v) => !v)}>
         <Toggle aria-hidden="true" />
       </Button>
     </section>
@@ -117,10 +105,7 @@ export function Users() {
   const searchKey = JSON.stringify(search);
   const roles = useLoad(() => (can(ROUTES.listRoles) ? api.listRoles() : Promise.resolve(undefined)), [api, can]);
   const set = (patch: UserFilter) => setDraft((d) => ({ ...d, ...patch }));
-  const paged = usePaged(
-    (token) => api.listUsers(search, token).then((r) => ({ items: r.users ?? [], next: r.nextPageToken ?? "" })),
-    [api, searchKey],
-  );
+  const paged = usePaged((token) => api.listUsers(search, token).then((r) => ({ items: r.users ?? [], next: r.nextPageToken ?? "" })), [api, searchKey]);
   // quick approve / reject of a row; the list reloads after it
   const decide = useAction();
   const { confirm, dialog } = useConfirm();
@@ -169,10 +154,7 @@ export function Users() {
                 label={t("users.search.status")}
                 value={draft.status || ALL}
                 onValueChange={(v) => set({ status: v === ALL ? "" : (v as UserFilter["status"]) })}
-                options={[
-                  { value: ALL, label: t("users.search.any") },
-                  ...(["awaiting_approval", "pending", "active", "disabled"] as const).map((x) => ({ value: x, label: t(`users.status.${x}`) })),
-                ]}
+                options={[{ value: ALL, label: t("users.search.any") }, ...(["awaiting_approval", "pending", "active", "disabled"] as const).map((x) => ({ value: x, label: t(`users.status.${x}`) }))]}
               />
               {roles.data ? (
                 <SelectField
@@ -257,7 +239,9 @@ export function Users() {
                       ) : null}
                       <Button asChild variant="outline" size="sm" className={ROW_ACTION}>
                         <Link to={`/users/${encodeURIComponent(u.id)}`} aria-label={t("users.manageAria", { email: u.email })}>
-                          <ActionLabel icon={Pencil} iconClassName={iconTone.edit}>{t("users.manage")}</ActionLabel>
+                          <ActionLabel icon={Pencil} iconClassName={iconTone.edit}>
+                            {t("users.manage")}
+                          </ActionLabel>
                         </Link>
                       </Button>
                     </div>

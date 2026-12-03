@@ -97,13 +97,7 @@ export function Progress({ value, max = 100, shape = "linear", tone = "primary",
     const c = 2 * Math.PI * r;
     return (
       <div {...aria} data-shape="circle" className={cn("relative inline-grid shrink-0 place-items-center", toneText[tone], className)} style={{ width: size, height: size }} {...props}>
-        <svg
-          viewBox={`0 0 ${size} ${size}`}
-          width={size}
-          height={size}
-          aria-hidden="true"
-          className={cn("-rotate-90", indeterminate && "origin-center motion-safe:animate-[progress-spin_1.1s_linear_infinite]")}
-        >
+        <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true" className={cn("-rotate-90", indeterminate && "origin-center motion-safe:animate-[progress-spin_1.1s_linear_infinite]")}>
           {tone === "primary" ? (
             <defs>
               <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
@@ -132,19 +126,12 @@ export function Progress({ value, max = 100, shape = "linear", tone = "primary",
   }
 
   return (
-    <div
-      {...aria}
-      data-shape="linear"
-      className={cn("relative h-2 w-full overflow-hidden rounded-full bg-muted mono:rounded-none", className)}
-      {...props}
-    >
+    <div {...aria} data-shape="linear" className={cn("relative h-2 w-full overflow-hidden rounded-full bg-muted mono:rounded-none", className)} {...props}>
       <div
         className={cn(
           "h-full w-full origin-left rounded-[inherit] will-change-transform",
           toneBg[tone],
-          indeterminate
-            ? "w-2/5 motion-safe:animate-[progress-slide_1.4s_ease-in-out_infinite]"
-            : "transition-transform duration-500 ease-out motion-reduce:transition-none",
+          indeterminate ? "w-2/5 motion-safe:animate-[progress-slide_1.4s_ease-in-out_infinite]" : "transition-transform duration-500 ease-out motion-reduce:transition-none",
         )}
         style={indeterminate ? undefined : { transform: `scaleX(${fraction ?? 0})` }}
       />

@@ -1,10 +1,11 @@
-import { Button, cn, DatePicker, ErrorAlert, MoneyField, SelectField, TextField, ToggleGroup, ToggleGroupItem, useAction, isPhone, InlineMessage } from "@huponx/ui-kit";
+import { Button, CategoryChips, cn, DatePicker, ErrorAlert, MoneyField, SelectField, TextField, ToggleGroup, ToggleGroupItem, useAction, isPhone, InlineMessage } from "@huponx/ui-kit";
 import { Plus, Split as SplitIcon, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useFinanceContext } from "../context";
-import { CategoryChips } from "./CategoryPicker";
+import { GoalUseField, goalUseInput, NO_GOAL } from "./GoalUseField";
+import type { GoalUseDraft } from "./GoalUseField";
 import { newKey } from "../finance";
 import type { Split, Transaction } from "../finance";
 
@@ -36,6 +37,13 @@ type Problem = { field: "amount" | "from" | "to" | "account" | "category" | "spl
 export function TransactionForm({ initialKind = "expense", onSaved, compact, another, onClose }: TransactionFormProps) {
   const { t, i18n } = useTranslation();
   const ctx = useFinanceContext();
+  const categoryLabels = {
+    category: t("form.category"),
+    choose: t("form.chooseCategory"),
+    search: t("form.searchCategories"),
+    noMatch: t("form.noCategoryMatch"),
+    more: (count: number) => t("form.moreCategories", { count }),
+  };
   const { api, quick, currency, family, members, userId } = ctx;
   const act = useAction();
   const [kind, setKind] = useState<FormKind>(initialKind);
@@ -50,6 +58,8 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
   const [note, setNote] = useState("");
   const [paidBy, setPaidBy] = useState(quick.lastPayer || userId);
   const [fee, setFee] = useState<number | null>(null);
+  // the goal whose money an expense or a transfer uses (optional)
+  const [use, setUse] = useState<GoalUseDraft>(NO_GOAL);
   // a mistake of the form is written under the field it is about
   const [problem, setProblem] = useState<Problem | null>(null);
   const at = (f: Problem["field"]) => (problem?.field === f ? problem.message : undefined);
@@ -68,6 +78,8 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
 
   // changing what the mistake is about takes the message away
   useEffect(() => setProblem(null), [kind, amount, categoryId, accountId, toId, rows]);
+  // an income takes no money out of a goal; another account has other goals
+  useEffect(() => setUse(NO_GOAL), [kind, accountId]);
 
   const cats = kind === "income" ? quick.income : quick.expense;
   const acct = accounts.find((a) => a.id === accountId);
@@ -77,7 +89,10 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
 
   function startSplit() {
     setSplitting(true);
-    setRows([{ categoryId: categoryId || cats[0]?.id || "", amount: amount }, { categoryId: "", amount: null }]);
+    setRows([
+      { categoryId: categoryId || cats[0]?.id || "", amount: amount },
+      { categoryId: "", amount: null },
+    ]);
   }
   function stopSplit() {
     setSplitting(false);
@@ -89,10 +104,14 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
     setAmount(null);
     setNote("");
     setFee(null);
+    setUse(NO_GOAL);
     setCategoryId("");
     stopSplit();
     setProblem(null);
   }
+
+  // a goal gives money to what really happened: not to an income, not to what is planned for later
+  const usable = kind !== "income" && date <= ctx.today();
 
   function build(): { run: () => Promise<Transaction>; hash: string; undo: (id: string) => Promise<unknown> } | Problem {
     const no = (field: Problem["field"], message: string): Problem => ({ field, message });
@@ -102,7 +121,7 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
       if (!toId) return no("to", t("form.chooseAccounts"));
       if (accountId === toId) return no("to", t("form.sameAccount"));
       const f = fee ?? 0;
-      const body = { from: accountId, to: toId, amount, date, note, paidBy: family ? paidBy : undefined, fee: f };
+      const body = { from: accountId, to: toId, amount, date, note, paidBy: family ? paidBy : undefined, fee: f, savingsUse: usable ? goalUseInput(use) : undefined };
       return { hash: JSON.stringify(["transfer", body]), run: () => api.createTransfer({ key: attempt.current!.key, ...body }), undo: (id) => api.deleteTransfer(id) };
     }
     if (!accountId) return no("account", t("form.chooseAccount"));
@@ -116,7 +135,7 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
       if (!categoryId) return no("category", t("form.categoryRequired"));
       splits = [{ categoryId, amount }];
     }
-    const body = { type: kind, accountId, amount, date, note, paidBy: family ? paidBy : undefined, splits };
+    const body = { type: kind, accountId, amount, date, note, paidBy: family ? paidBy : undefined, splits, savingsUse: usable ? goalUseInput(use) : undefined };
     return { hash: JSON.stringify(["tx", body]), run: () => api.createTransaction({ key: attempt.current!.key, ...body }), undo: (id) => api.deleteTransaction(id) };
   }
 
@@ -166,14 +185,23 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
             <div className="flex flex-col gap-2">
               {rows.map((r, i) => (
                 <div key={i} className="grid grid-cols-[1fr_9rem_auto] items-end gap-2">
-                  <SelectField label={t("form.category")} value={r.categoryId} onValueChange={(v) => setRow(i, { categoryId: v })} options={[{ value: "", label: "—" }, ...cats.map((c) => ({ value: c.id, label: c.name }))].filter((o) => o.value !== "")} />
+                  <SelectField
+                    label={t("form.category")}
+                    value={r.categoryId}
+                    onValueChange={(v) => setRow(i, { categoryId: v })}
+                    options={[{ value: "", label: "—" }, ...cats.map((c) => ({ value: c.id, label: c.name }))].filter((o) => o.value !== "")}
+                  />
                   <MoneyField label={t("form.amount")} value={r.amount} onValueChange={(v) => setRow(i, { amount: v })} currency={cur} shorthand locale={lang} />
                   <Button type="button" variant="ghost" size="icon" aria-label={t("form.removeRow")} disabled={rows.length <= 2} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
                     <X aria-hidden="true" />
                   </Button>
                 </div>
               ))}
-              {at("split") ? <InlineMessage tone="error" size="sm">{at("split")}</InlineMessage> : null}
+              {at("split") ? (
+                <InlineMessage tone="error" size="sm">
+                  {at("split")}
+                </InlineMessage>
+              ) : null}
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Button type="button" variant="outline" size="sm" onClick={() => setRows((rs) => [...rs, { categoryId: "", amount: null }])} disabled={rows.length >= 20}>
                   <Plus aria-hidden="true" />
@@ -192,8 +220,12 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
             </div>
           ) : (
             <>
-              <CategoryChips categories={cats} value={categoryId} onChange={setCategoryId} />
-              {at("category") ? <InlineMessage tone="error" size="sm">{at("category")}</InlineMessage> : null}
+              <CategoryChips categories={cats} value={categoryId} onChange={setCategoryId} labels={categoryLabels} />
+              {at("category") ? (
+                <InlineMessage tone="error" size="sm">
+                  {at("category")}
+                </InlineMessage>
+              ) : null}
               {/* splitting is its own action, apart from choosing a category */}
               <Button type="button" variant="outline" size="sm" className="self-start" onClick={startSplit} disabled={cats.length < 2}>
                 <SplitIcon aria-hidden="true" />
@@ -213,6 +245,8 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
       ) : (
         <SelectField label={t("form.account")} value={accountId} onValueChange={setAccountId} options={accountOptions} error={at("account")} />
       )}
+
+      <GoalUseField accountId={accountId} currency={cur} cost={amount} value={use} onChange={setUse} hidden={!usable} />
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t("form.date")}</span>
@@ -236,9 +270,7 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
       ) : null}
 
       <TextField label={t("form.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-      {family ? (
-        <SelectField label={t("form.paidBy")} value={paidBy} onValueChange={setPaidBy} options={members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))} />
-      ) : null}
+      {family ? <SelectField label={t("form.paidBy")} value={paidBy} onValueChange={setPaidBy} options={members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))} /> : null}
 
       <ErrorAlert error={act.error} />
       <div className="flex flex-wrap items-center justify-end gap-2">

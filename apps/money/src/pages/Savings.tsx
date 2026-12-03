@@ -1,6 +1,33 @@
 import {
-  Actions, Button, Card, CardContent, CardHeader, CardTitle, DataTable, DatePicker, ErrorAlert, Loading, MoneyField, PageTitle, PerCurrency, ResponsiveDialog, SelectField, StatCard, StatGrid,
-  Tabs, TabsContent, TabsList, TabsTrigger, TextField, ToggleGroup, ToggleGroupItem, useAction, useLoad,
+  Actions,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CollapsibleGroup,
+  DataTable,
+  DatePicker,
+  ErrorAlert,
+  LoadMore,
+  Loading,
+  MoneyField,
+  PageTitle,
+  PerCurrency,
+  ResponsiveDialog,
+  SelectField,
+  StatCard,
+  StatGrid,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  TextField,
+  ToggleGroup,
+  ToggleGroupItem,
+  useAction,
+  useLoad,
+  usePaged,
 } from "@huponx/ui-kit";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -36,7 +63,17 @@ function NewGoal({ onClose }: { onClose: () => void }) {
     if (!valid || !target) return;
     const r = await act.run(() =>
       api.createSavingsGoal({
-        key, name: name.trim(), note: note.trim(), currency: cur, target, startDate: today(), targetDate, monthly: monthly ?? 0, reminderDay: day === "none" ? 0 : Number(day), visibility, grants: grantList(levels),
+        key,
+        name: name.trim(),
+        note: note.trim(),
+        currency: cur,
+        target,
+        startDate: today(),
+        targetDate,
+        monthly: monthly ?? 0,
+        reminderDay: day === "none" ? 0 : Number(day),
+        visibility,
+        grants: grantList(levels),
       }),
     );
     if (r) {
@@ -57,13 +94,7 @@ function NewGoal({ onClose }: { onClose: () => void }) {
           <DatePicker value={targetDate} onChange={setTargetDate} locale={i18n.resolvedLanguage} clearable aria-label={t("savings.targetDate")} />
         </div>
         <MoneyField label={t("savings.monthly")} value={monthly} onValueChange={setMonthly} currency={cur} shorthand locale={i18n.resolvedLanguage} />
-        <SelectField
-          label={t("savings.reminderDay")}
-          hint={t("savings.reminderDayHint")}
-          value={day}
-          onValueChange={setDay}
-          options={[{ value: "none", label: t("common.none") }, ...REMINDER_DAYS.map((d) => ({ value: d, label: d }))]}
-        />
+        <SelectField label={t("savings.reminderDay")} hint={t("savings.reminderDayHint")} value={day} onValueChange={setDay} options={[{ value: "none", label: t("common.none") }, ...REMINDER_DAYS.map((d) => ({ value: d, label: d }))]} />
         <TextField label={t("savings.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         {family ? (
           <div className="flex flex-col gap-2">
@@ -86,6 +117,24 @@ function NewGoal({ onClose }: { onClose: () => void }) {
         </Actions>
       </form>
     </ResponsiveDialog>
+  );
+}
+
+/**
+ * A group of goals that is kept out of the way (the used ones, the archived ones): a header that opens and closes it, the
+ * goals a page at a time, and room for one more action. Both groups look the same, so one is not a child of the other.
+ */
+function GoalGroup({ title, open, onToggle, paged, testId, children }: { title: string; open: boolean; onToggle: () => void; paged: ReturnType<typeof usePaged<SavingsGoal>>; testId: string; children?: React.ReactNode }) {
+  return (
+    <CollapsibleGroup title={title} open={open} onToggle={onToggle} testId={testId}>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {(paged.items ?? []).map((g) => (
+          <GoalCard key={g.id} goal={g} />
+        ))}
+      </div>
+      <LoadMore paged={paged} />
+      {children}
+    </CollapsibleGroup>
   );
 }
 
@@ -168,19 +217,19 @@ function Analytics() {
             ))}
           </ul>
           <div className="hidden sm:block">
-          <DataTable
-            empty={t("savings.analytics.noData")}
-            rows={r.months}
-            rowKey={(m) => m.month}
-            columns={[
-              { header: t("savings.analytics.month"), cell: (m) => monthLabel(m.month) },
-              { header: t("savings.analytics.contributed"), className: "hidden text-right sm:table-cell", cell: (m) => money(m.contributed, r.currency) },
-              { header: t("savings.analytics.withdrawn"), className: "hidden text-right sm:table-cell", cell: (m) => money(m.withdrawn, r.currency) },
-              { header: t("savings.analytics.monthly"), className: "text-right font-medium", cell: (m) => money(m.net, r.currency) },
-              { header: t("savings.analytics.income"), className: "hidden text-right md:table-cell", cell: (m) => money(m.income, r.currency) },
-              { header: t("savings.analytics.rate"), className: "text-right", cell: (m) => rate(m.net, m.income) },
-            ]}
-          />
+            <DataTable
+              empty={t("savings.analytics.noData")}
+              rows={r.months}
+              rowKey={(m) => m.month}
+              columns={[
+                { header: t("savings.analytics.month"), cell: (m) => monthLabel(m.month) },
+                { header: t("savings.analytics.contributed"), className: "hidden text-right sm:table-cell", cell: (m) => money(m.contributed, r.currency) },
+                { header: t("savings.analytics.withdrawn"), className: "hidden text-right sm:table-cell", cell: (m) => money(m.withdrawn, r.currency) },
+                { header: t("savings.analytics.monthly"), className: "text-right font-medium", cell: (m) => money(m.net, r.currency) },
+                { header: t("savings.analytics.income"), className: "hidden text-right md:table-cell", cell: (m) => money(m.income, r.currency) },
+                { header: t("savings.analytics.rate"), className: "text-right", cell: (m) => rate(m.net, m.income) },
+              ]}
+            />
           </div>
         </CardContent>
       </Card>
@@ -193,10 +242,22 @@ export function Savings() {
   const { t } = useTranslation();
   const { api, tick, canWrite } = useFinanceContext();
   const [creating, setCreating] = useState(false);
-  const list = useLoad(() => api.savingsGoals(true), [api, tick]);
-  const goals = list.data?.goals ?? [];
-  const live = goals.filter((g) => !g.archived);
-  const archived = goals.filter((g) => g.archived);
+  // the used goals (those that hold nothing are behind a toggle) and the archived ones are out of the way and come a page at a time
+  const [usedOpen, setUsedOpen] = useState<boolean>();
+  const [showEmptyUsed, setShowEmptyUsed] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const list = useLoad(() => api.savingsGoalsGroup({ group: "active" }, ""), [api, tick]);
+  const usedCount = list.data?.usedCount ?? 0;
+  const archivedCount = list.data?.archivedCount ?? 0;
+  // all the used goals hold nothing: the group is closed, and opening it shows them all. Otherwise it is open and shows those that
+  // hold something; the ones that hold nothing come with the button
+  const usedWithMoney = usedCount - (list.data?.usedEmptyCount ?? 0) > 0;
+  const showUsed = usedOpen ?? usedWithMoney;
+  const hideEmpty = usedWithMoney && !showEmptyUsed;
+  const nothing = { items: [], next: "" };
+  const used = usePaged((tok) => (usedCount > 0 && showUsed ? api.savingsGoalsGroup({ group: "used", hideEmpty }, tok) : Promise.resolve(nothing)), [api, tick, usedCount, showUsed, hideEmpty]);
+  const archived = usePaged((tok) => (archivedCount > 0 && showArchived ? api.savingsGoalsGroup({ group: "archived" }, tok) : Promise.resolve(nothing)), [api, tick, archivedCount, showArchived]);
+  const live = list.data?.items ?? [];
   return (
     <>
       <PageTitle
@@ -227,22 +288,22 @@ export function Savings() {
               </StatCard>
             </StatGrid>
           ) : null}
-          {list.data && live.length === 0 ? <p className="text-sm text-muted-foreground">{t("savings.empty")}</p> : null}
+          {list.data && live.length === 0 && usedCount === 0 ? <p className="text-sm text-muted-foreground">{t("savings.empty")}</p> : null}
           <div className="grid gap-3 lg:grid-cols-2">
             {live.map((g) => (
               <GoalCard key={g.id} goal={g} />
             ))}
           </div>
-          {archived.length > 0 ? (
-            <section className="flex flex-col gap-2">
-              <h2 className="text-sm font-medium text-muted-foreground">{t("savings.archivedCount", { count: archived.length })}</h2>
-              <div className="grid gap-3 lg:grid-cols-2">
-                {archived.map((g) => (
-                  <GoalCard key={g.id} goal={g} />
-                ))}
-              </div>
-            </section>
+          {usedCount > 0 ? (
+            <GoalGroup title={t("savings.usedCount", { count: usedCount })} open={showUsed} onToggle={() => setUsedOpen(!showUsed)} paged={used} testId="used-goals">
+              {usedWithMoney && list.data && list.data.usedEmptyCount > 0 ? (
+                <Button variant="ghost" size="sm" className="self-start px-0 hover:bg-transparent" onClick={() => setShowEmptyUsed((o) => !o)} aria-pressed={showEmptyUsed} data-testid="toggle-empty-used">
+                  {showEmptyUsed ? t("savings.hideEmptyUsed") : t("savings.showEmptyUsed", { count: list.data.usedEmptyCount })}
+                </Button>
+              ) : null}
+            </GoalGroup>
           ) : null}
+          {archivedCount > 0 ? <GoalGroup title={t("savings.archivedCount", { count: archivedCount })} open={showArchived} onToggle={() => setShowArchived((o) => !o)} paged={archived} testId="archived-goals" /> : null}
         </TabsContent>
         <TabsContent value="analytics">
           <Analytics />

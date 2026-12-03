@@ -1,5 +1,7 @@
 import { useAuth } from "@huponx/auth-client";
 import type { AuthClient } from "@huponx/auth-client";
+import { integrationApi } from "@huponx/integration-client";
+import type { IntegrationApi } from "@huponx/integration-client";
 import type { SessionItem } from "@huponx/ui-kit";
 import { thisMonth } from "@huponx/ui-kit";
 import { useMemo } from "react";
@@ -64,8 +66,7 @@ export function identityApi(c: AuthClient) {
     listMyPasskeys: () => c.api<{ passkeys?: MyPasskey[]; max?: number }>("GET", "/api/me/passkeys"),
     /** Checks the password; the options (a JSON string) are for navigator.credentials.create. */
     beginMyPasskey: (password: string) => c.api<{ ceremonyId?: string; optionsJson?: string }>("POST", "/api/me/passkeys/begin", { password }),
-    finishMyPasskey: (ceremonyId: string, credential: unknown, name: string) =>
-      c.api<{ passkey?: MyPasskey }>("POST", "/api/me/passkeys", { ceremony_id: ceremonyId, credential_json: JSON.stringify(credential), name }),
+    finishMyPasskey: (ceremonyId: string, credential: unknown, name: string) => c.api<{ passkey?: MyPasskey }>("POST", "/api/me/passkeys", { ceremony_id: ceremonyId, credential_json: JSON.stringify(credential), name }),
     renameMyPasskey: (id: string, name: string) => c.api<unknown>("PUT", `/api/me/passkeys/${encodeURIComponent(id)}`, { name }),
     deleteMyPasskey: (id: string, password: string) => c.api<unknown>("DELETE", `/api/me/passkeys/${encodeURIComponent(id)}`, { password }),
     /** The own sessions (browsers and devices), newest first; the one of this token has `current`. */
@@ -87,8 +88,7 @@ export function identityApi(c: AuthClient) {
     /** Replaces the whole object of the application. */
     putMySettings: (app: string, settings: Record<string, unknown>) => c.api<unknown>("PUT", "/api/me/settings", { app, settings_json: JSON.stringify(settings) }),
     /** Ends every session of the user when it works: the user signs in again. */
-    changePassword: (currentPassword: string, newPassword: string) =>
-      c.api<unknown>("POST", "/api/me/password", { current_password: currentPassword, new_password: newPassword }),
+    changePassword: (currentPassword: string, newPassword: string) => c.api<unknown>("POST", "/api/me/password", { current_password: currentPassword, new_password: newPassword }),
   };
 }
 
@@ -109,11 +109,7 @@ export function dictionaryApi(c: AuthClient) {
      */
     review: async (): Promise<ReviewSummary> => {
       const { groups } = await c.api<{ groups?: { id: string }[] }>("GET", "/api/dictionary/dictionaries");
-      const parts = await Promise.all(
-        (groups ?? []).map((g) =>
-          c.api<Record<string, unknown>>("GET", `/api/dictionary/review?group=${encodeURIComponent(g.id)}&limit=1`).then(parseReviewSummary),
-        ),
-      );
+      const parts = await Promise.all((groups ?? []).map((g) => c.api<Record<string, unknown>>("GET", `/api/dictionary/review?group=${encodeURIComponent(g.id)}&limit=1`).then(parseReviewSummary)));
       return mergeReviewSummaries(parts);
     },
   };
@@ -124,14 +120,6 @@ export type DictionaryApi = ReturnType<typeof dictionaryApi>;
 export function useDictionary(): DictionaryApi {
   const { client } = useAuth();
   return useMemo(() => dictionaryApi(client), [client]);
-}
-
-/** A workspace of the user, as the portal needs it for the Money panel. */
-export interface FinanceWorkspace {
-  id: string;
-  kind: "personal" | "family";
-  /** Empty for a personal workspace. */
-  name: string;
 }
 
 /** What the Money panel shows: the numbers of the dashboard of one workspace, in its currency. */
@@ -148,6 +136,7 @@ export interface QuickCategory {
   id: string;
   name: string;
   names: Record<string, string>;
+  systemNames: Record<string, string>;
   icon: string;
   colour: string;
   systemKey: string;
@@ -176,25 +165,16 @@ type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 // protojson: an int64 is a string and a zero is left out
 const num = (v: unknown): number => (v === undefined || v === null || v === "" ? 0 : Number(v));
 const amountIn = (list: Raw[] | undefined, currency: string): number => num((list ?? []).find((m) => m.currency === currency)?.amountMinor);
-const category = (c: Raw): QuickCategory => ({ id: c.id ?? "", name: c.name ?? "", names: c.names ?? {}, icon: c.icon ?? "", colour: c.colour ?? "", systemKey: c.systemKey ?? "" });
+const category = (c: Raw): QuickCategory => ({ id: c.id ?? "", name: c.name ?? "", names: c.names ?? {}, systemNames: c.systemNames ?? {}, icon: c.icon ?? "", colour: c.colour ?? "", systemKey: c.systemKey ?? "" });
 
 const base = (ws: string) => `/api/finance/workspaces/${encodeURIComponent(ws)}`;
 
 /**
- * The calls of the portal to Money. The portal is on another origin than Money, so it cannot read the last workspace of the
- * user there: the panel lists the workspaces and keeps the choice itself. The gateway checks `finance:ledger:read` (and
- * `finance:ledger:write` for the quick add).
+ * The calls of the portal to Money, for the workspace chosen in the sidebar (the ids are the ones of the workspace service).
+ * The gateway checks `finance:ledger:read` (and `finance:ledger:write` for the quick add).
  */
 export function financeApi(c: AuthClient) {
   return {
-    workspaces: async (): Promise<FinanceWorkspace[]> => {
-      const { workspaces } = await c.api<{ workspaces?: Raw[] }>("GET", "/api/workspaces");
-      return (workspaces ?? [])
-        .filter((w) => w.id)
-        .map((w) => ({ id: String(w.id), kind: w.kind === "WORKSPACE_KIND_FAMILY" ? "family" : "personal", name: String(w.name ?? "") }) as FinanceWorkspace)
-        // personal first, then the families in the order the server gives
-        .sort((a, b) => Number(b.kind === "personal") - Number(a.kind === "personal"));
-    },
     summary: async (ws: string): Promise<FinanceSummary> => {
       const r = await c.api<Raw>("GET", `${base(ws)}/dashboard?month=${thisMonth()}`);
       const currency = String(r.currency ?? "VND");
@@ -240,4 +220,62 @@ export type FinanceApi = ReturnType<typeof financeApi>;
 export function useFinance(): FinanceApi {
   const { client } = useAuth();
   return useMemo(() => financeApi(client), [client]);
+}
+
+/** What the Bill panel shows of one workspace: what is left to pay and to collect this month, per currency, and what is due next. */
+export interface BillSummary {
+  payable: BillSide[];
+  receivable: BillSide[];
+  upcoming: BillDue[];
+}
+export interface BillSide {
+  currency: string;
+  remaining: number;
+  overdue: number;
+}
+export interface BillDue {
+  id: string;
+  name: string;
+  direction: "payable" | "receivable";
+  currency: string;
+  remaining: number;
+  dueOn: string;
+}
+
+const side = (r: Raw): BillSide => ({ currency: String(r.currency ?? ""), remaining: num(r.remainingMinor), overdue: num(r.overdueMinor) });
+
+/**
+ * The calls of the portal to Bill: the overview of one workspace (`billing:bill:read`).
+ */
+export function billApi(c: AuthClient) {
+  return {
+    summary: async (ws: string): Promise<BillSummary> => {
+      const r = await c.api<Raw>("GET", `/api/billing/workspaces/${encodeURIComponent(ws)}/overview`);
+      return {
+        payable: ((r.payable ?? []) as Raw[]).map(side),
+        receivable: ((r.receivable ?? []) as Raw[]).map(side),
+        upcoming: ((r.upcoming ?? []) as Raw[]).map((b) => ({
+          id: String(b.id ?? ""),
+          name: String(b.name ?? ""),
+          direction: b.direction === "receivable" ? "receivable" : "payable",
+          currency: String(b.currency ?? ""),
+          remaining: num(b.remainingMinor),
+          dueOn: String(b.dueOn ?? ""),
+        })),
+      };
+    },
+  };
+}
+
+export type BillApi = ReturnType<typeof billApi>;
+
+export function useBill(): BillApi {
+  const { client } = useAuth();
+  return useMemo(() => billApi(client), [client]);
+}
+
+/** The calls of the portal to the integration service: the accounts of a workspace and their records (`integration.use`). */
+export function useIntegration(): IntegrationApi {
+  const { client } = useAuth();
+  return useMemo(() => integrationApi(client), [client]);
 }

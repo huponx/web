@@ -355,9 +355,7 @@ describe("account MFA", () => {
   const enrollment = { json: { enabled: false, qr: "data:image/png;base64,AAAA", secret: "ABCDEF" } };
 
   it("enrolls in three steps: connect the authenticator, verify it, save the recovery codes, then Continue", async () => {
-    const calls = renderAt("/account/mfa?return_to=%2Foauth2%2Fauthorize%3Fq%3D1", (c) =>
-      c.method === "GET" ? enrollment : { json: { recoveryCodes: ["aaaa-bbbb", "cccc-dddd"], redirect: "/oauth2/authorize?q=1" } },
-    );
+    const calls = renderAt("/account/mfa?return_to=%2Foauth2%2Fauthorize%3Fq%3D1", (c) => (c.method === "GET" ? enrollment : { json: { recoveryCodes: ["aaaa-bbbb", "cccc-dddd"], redirect: "/oauth2/authorize?q=1" } }));
     const user = userEvent.setup();
     // 1. connect: the key to type stays hidden until the user cannot scan
     expect(await screen.findByAltText("QR code")).toHaveAttribute("src", "data:image/png;base64,AAAA");

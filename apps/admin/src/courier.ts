@@ -112,8 +112,7 @@ export function courierApi(c: AuthClient) {
     getTemplate: (t: string, l: string, ch: string) => c.api<TemplateDoc>("GET", tpl(t, l, ch)),
     saveTemplate: (t: string, l: string, ch: string, content: Content) => c.api<{ version?: number }>("PUT", tpl(t, l, ch), { content }),
     revertTemplate: (t: string, l: string, ch: string) => c.api<unknown>("DELETE", tpl(t, l, ch)),
-    previewTemplate: (t: string, l: string, ch: string, content: Content) =>
-      c.api<{ rendered?: Content }>("POST", `${tpl(t, l, ch)}/preview`, { content }).then((r) => r.rendered ?? {}),
+    previewTemplate: (t: string, l: string, ch: string, content: Content) => c.api<{ rendered?: Content }>("POST", `${tpl(t, l, ch)}/preview`, { content }).then((r) => r.rendered ?? {}),
     versions: (t: string, l: string, ch: string) => c.api<{ versions?: TemplateVersion[] }>("GET", `${tpl(t, l, ch)}/versions`).then((r) => r.versions ?? []),
 
     createBroadcast: (eventType: string, audience: Audience, data: Record<string, string>, channels: string[] = []) =>

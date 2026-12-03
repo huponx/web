@@ -37,27 +37,8 @@ export function LoginPassword() {
       <Alert variant="success">{t("passwordChange.notice")}</Alert>
       <ErrorAlert error={s.error} />
       <Form onSubmit={() => void submit()}>
-        <TextField
-          label={t("passwordChange.new")}
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          minLength={12}
-          required
-          autoFocus
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <TextField
-          label={t("passwordChange.repeat")}
-          type="password"
-          name="password2"
-          autoComplete="new-password"
-          minLength={12}
-          required
-          value={password2}
-          onChange={(e) => setPassword2(e.target.value)}
-        />
+        <TextField label={t("passwordChange.new")} type="password" name="password" autoComplete="new-password" minLength={12} required autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+        <TextField label={t("passwordChange.repeat")} type="password" name="password2" autoComplete="new-password" minLength={12} required value={password2} onChange={(e) => setPassword2(e.target.value)} />
         <SubmitButton busy={s.busy}>{t("passwordChange.submit")}</SubmitButton>
       </Form>
     </AuthLayout>
