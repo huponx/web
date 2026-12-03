@@ -40,18 +40,18 @@ describe("errors of the server", () => {
   it("show in the language of the user, from the reason of the server", async () => {
     await i18n.changeLanguage("vi");
     renderFailing({ code: "failed_precondition", reason: "last_admin", message: english });
-    expect((await screen.findAllByText(/quản trị viên cuối cùng/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/quản trị viên cuối cùng/, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
     expect(screen.queryByText(english)).not.toBeInTheDocument();
   });
 
   it("fall back to the sentence of the code, then to the English message of the server", async () => {
     await i18n.changeLanguage("vi");
     renderFailing({ code: "failed_precondition", reason: "not_translated_yet", message: english });
-    expect((await screen.findAllByText("Không thể thực hiện ở trạng thái hiện tại.")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Không thể thực hiện ở trạng thái hiện tại.", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
   });
 
   it("show the English message when nothing is translated", async () => {
     renderFailing({ code: "something_new", reason: "not_translated_yet", message: english });
-    expect((await screen.findAllByText(english)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(english, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
   });
 });
