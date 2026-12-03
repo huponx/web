@@ -1,6 +1,7 @@
-import { ArrowLeftRight, BookOpen, FileText, KeyRound, LayoutDashboard, Megaphone, Send, Webhook as WebhookIcon, Settings as SettingsIcon, Shield, SlidersHorizontal, Users as UsersIcon } from "lucide-react";
+import { ArrowLeftRight, BookOpen, CalendarDays, Plug, Wallet, FileText, KeyRound, LayoutDashboard, Megaphone, Send, Webhook as WebhookIcon, Settings as SettingsIcon, Shield, SlidersHorizontal, Users as UsersIcon } from "lucide-react";
 import type { ComponentType, ReactElement } from "react";
 import { Announcements } from "./pages/Announcements";
+import { Calendar } from "./pages/Calendar";
 import { ClientForm } from "./pages/ClientForm";
 import { Clients } from "./pages/Clients";
 import { Deliveries } from "./pages/Deliveries";
@@ -8,6 +9,8 @@ import { Dictionary } from "./pages/Dictionary";
 import { Exchange } from "./pages/Exchange";
 import { ExchangeForm } from "./pages/ExchangeForm";
 import { Home } from "./pages/Home";
+import { Integrations } from "./pages/Integrations";
+import { Money } from "./pages/Money";
 import { RoleForm } from "./pages/RoleForm";
 import { Roles } from "./pages/Roles";
 import { Settings } from "./pages/Settings";
@@ -19,7 +22,6 @@ import { Webhooks } from "./pages/Webhooks";
 import { Users } from "./pages/Users";
 import { ROUTES } from "./authz";
 
-
 /**
  * A page of the app. This one table drives the sidebar, the breadcrumb and the permission guard, so a page is
  * added in one place. A menu item is shown, and the page served, only with `needs` (the gateway and identity
@@ -30,8 +32,8 @@ export interface AppRoute {
   /** Key of the translation of the title (menu item, breadcrumb). */
   labelKey: string;
   icon: ComponentType<{ className?: string }>;
-  /** Route or capability needed to see the page; none: every signed in user. */
-  needs?: string;
+  /** Route or capability needed to see the page (any of them, when several); none: every signed in user. */
+  needs?: string | string[];
   /** The home item matches only "/". */
   end?: boolean;
   element: ReactElement;
@@ -64,6 +66,22 @@ export const routes: AppRoute[] = [
     testId: "nav-dictionary",
   },
   {
+    path: "/money",
+    labelKey: "nav.money",
+    icon: Wallet,
+    needs: [ROUTES.getWorkspaceLimits, ROUTES.listSystemCategories],
+    element: <Money />,
+    testId: "nav-money",
+  },
+  {
+    path: "/calendar",
+    labelKey: "nav.calendar",
+    icon: CalendarDays,
+    needs: ROUTES.putCalendarDay,
+    element: <Calendar />,
+    testId: "nav-calendar",
+  },
+  {
     path: "/templates",
     labelKey: "nav.templates",
     icon: FileText,
@@ -94,6 +112,14 @@ export const routes: AppRoute[] = [
     needs: ROUTES.listWebhooks,
     element: <Webhooks />,
     testId: "nav-webhooks",
+  },
+  {
+    path: "/integrations",
+    labelKey: "nav.integrations",
+    icon: Plug,
+    needs: ROUTES.integrationAdmin,
+    element: <Integrations />,
+    testId: "nav-integrations",
   },
   {
     path: "/system",

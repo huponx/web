@@ -16,9 +16,7 @@ export function Logout() {
   const s = useSubmit();
 
   async function submit() {
-    const r = await s.run(() =>
-      authApi.logout({ postLogoutRedirectUri: p.get("post_logout_redirect_uri") ?? "", state: p.get("state") ?? "", clientId: p.get("client_id") ?? "" }),
-    );
+    const r = await s.run(() => authApi.logout({ postLogoutRedirectUri: p.get("post_logout_redirect_uri") ?? "", state: p.get("state") ?? "", clientId: p.get("client_id") ?? "" }));
     if (!r) return;
     if (r.redirect) go(r, true);
     else setDone(true);

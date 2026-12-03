@@ -41,7 +41,8 @@ export function Exchange() {
   return (
     <>
       {dialog}
-      <PageTitle description={t("exchange.intro")}
+      <PageTitle
+        description={t("exchange.intro")}
         actions={
           <Can route={ROUTES.putExchange}>
             <Button asChild>
@@ -66,13 +67,7 @@ export function Exchange() {
             }}
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label={t("exchange.search")}
-                value={draft.query}
-                onChange={(e) => setDraft((d) => ({ ...d, query: e.target.value }))}
-                onClear={() => setDraft((d) => ({ ...d, query: "" }))}
-                hint={t("exchange.searchHint")}
-              />
+              <TextField label={t("exchange.search")} value={draft.query} onChange={(e) => setDraft((d) => ({ ...d, query: e.target.value }))} onClear={() => setDraft((d) => ({ ...d, query: "" }))} hint={t("exchange.searchHint")} />
               <TextField
                 label={t("exchange.filter.audience")}
                 value={draft.audience}
@@ -117,17 +112,13 @@ export function Exchange() {
                     <Actions>
                       <Button asChild variant="outline" size="sm" className={ROW_ACTION}>
                         <Link to={policyPath(p)} aria-label={t("exchange.manageAria", { client: p.clientId, audience: p.audience })}>
-                          <ActionLabel icon={Pencil} iconClassName={iconTone.edit}>{t("exchange.manage")}</ActionLabel>
+                          <ActionLabel icon={Pencil} iconClassName={iconTone.edit}>
+                            {t("exchange.manage")}
+                          </ActionLabel>
                         </Link>
                       </Button>
                       <Can route={ROUTES.putExchange}>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          className={ROW_ACTION}
-                          onClick={() => void remove(p)}
-                          aria-label={t("exchange.deleteAria", { client: p.clientId, audience: p.audience })}
-                        >
+                        <Button variant="destructive" size="sm" className={ROW_ACTION} onClick={() => void remove(p)} aria-label={t("exchange.deleteAria", { client: p.clientId, audience: p.audience })}>
                           <ActionLabel icon={Trash2}>{t("common.delete")}</ActionLabel>
                         </Button>
                       </Can>

@@ -22,5 +22,7 @@ export default defineConfig({
     // a font is never inlined as a data: URI (the CSP is font-src 'self'): it is a file of the app
     assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
   },
-  test: { environment: "jsdom", globals: true, css: false, setupFiles: ["./src/test-setup.ts"] },
+  // testTimeout: choosing a time zone opens a list of hundreds of options in jsdom (about 1.2 s alone); with every package of
+  // the workspace testing at once the default 5 s was not enough now and then
+  test: { environment: "jsdom", globals: true, css: false, setupFiles: ["./src/test-setup.ts"], testTimeout: 20_000 },
 });

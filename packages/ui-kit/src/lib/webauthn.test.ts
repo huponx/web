@@ -1,18 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  createPasskey,
-  credentialToJSON,
-  forgetPasskeyHint,
-  getPasskey,
-  hasPasskeyHint,
-  parseCreationOptions,
-  parseRequestOptions,
-  passkeyFailure,
-  passkeysSupported,
-  rememberPasskey,
-  toBase64Url,
-  toBuffer,
-} from "./webauthn";
+import { createPasskey, credentialToJSON, forgetPasskeyHint, getPasskey, hasPasskeyHint, parseCreationOptions, parseRequestOptions, passkeyFailure, passkeysSupported, rememberPasskey, toBase64Url, toBuffer } from "./webauthn";
 
 const bytes = (b: ArrayBuffer) => Array.from(new Uint8Array(b));
 
@@ -56,7 +43,10 @@ describe("options without the parsers of the browser", () => {
 
   it("uses the parsers of the browser when it has them", () => {
     const parse = vi.fn(() => ({ challenge: new ArrayBuffer(1) }));
-    vi.stubGlobal("PublicKeyCredential", Object.assign(function () {}, { parseRequestOptionsFromJSON: parse }));
+    vi.stubGlobal(
+      "PublicKeyCredential",
+      Object.assign(function () {}, { parseRequestOptionsFromJSON: parse }),
+    );
     parseRequestOptions({ publicKey: { challenge: "AQID" } });
     expect(parse).toHaveBeenCalledWith({ challenge: "AQID" });
   });

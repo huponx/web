@@ -14,7 +14,7 @@ const link = NavLink as unknown as ShellLink;
 function Guarded({ route }: { route: AppRoute }) {
   const { can } = useAuth();
   const { t } = useTranslation();
-  if (route.needs && !can(route.needs)) return <PageMessage>{t("common.notAllowed")}</PageMessage>;
+  if (route.needs && ![route.needs].flat().some(can)) return <PageMessage>{t("common.notAllowed")}</PageMessage>;
   return route.element;
 }
 
@@ -31,16 +31,13 @@ function Shell() {
   const { pathname } = useLocation();
 
   const toItem = (r: AppRoute): NavItem => ({ to: r.path, label: t(r.labelKey), icon: r.icon, end: r.end, testId: r.testId });
-  const items = routes.filter((r) => !r.needs || can(r.needs)).map(toItem);
+  const items = routes.filter((r) => !r.needs || [r.needs].flat().some(can)).map(toItem);
 
   // Home > parent > ... > this page; every crumb but the last is a link
   const current = allRoutes.find((r) => r.path !== "/" && matchPath({ path: r.path, end: true }, pathname));
   const chain: AppRoute[] = [];
   for (let r: AppRoute | undefined = current; r; r = r.parent ? allRoutes.find((p) => p.path === r?.parent) : undefined) chain.unshift(r);
-  const breadcrumbs: Crumb[] = [
-    { label: t("nav.home"), to: current ? "/" : undefined },
-    ...chain.map((r, i): Crumb => ({ label: t(r.labelKey), to: i < chain.length - 1 ? r.path : undefined })),
-  ];
+  const breadcrumbs: Crumb[] = [{ label: t("nav.home"), to: current ? "/" : undefined }, ...chain.map((r, i): Crumb => ({ label: t(r.labelKey), to: i < chain.length - 1 ? r.path : undefined }))];
 
   const labels: ShellLabels = {
     navigation: t("shell.navigation"),
@@ -67,7 +64,8 @@ function Shell() {
       breadcrumbs={breadcrumbs}
       link={link}
       labels={labels}
-      userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} settings={{ to: "/settings", labelKey: "nav.settings" }} />} notifications={<HeaderNotifications />}
+      userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} settings={{ to: "/settings", labelKey: "nav.settings" }} />}
+      notifications={<HeaderNotifications />}
     >
       <Routes>
         {allRoutes.map((r) => (
@@ -100,19 +98,19 @@ export function App() {
   };
   return (
     <UiMessagesProvider value={messages}>
-    <RequireAuth
-      loading={<Loading label={t("common.signingIn")} />}
-      signingOut={<Loading label={t("common.signingOut")} />}
-      error={({ message, retry }) => (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-          <p>{message}</p>
-          <Button onClick={retry}>{t("common.tryAgain")}</Button>
-        </div>
-      )}
-    >
-      <SystemStyle />
-      <Shell />
-    </RequireAuth>
+      <RequireAuth
+        loading={<Loading label={t("common.signingIn")} />}
+        signingOut={<Loading label={t("common.signingOut")} />}
+        error={({ message, retry }) => (
+          <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+            <p>{message}</p>
+            <Button onClick={retry}>{t("common.tryAgain")}</Button>
+          </div>
+        )}
+      >
+        <SystemStyle />
+        <Shell />
+      </RequireAuth>
     </UiMessagesProvider>
   );
 }

@@ -73,7 +73,8 @@ export function parseMoney(text: string, currency: string, opts: { shorthand?: b
   const group = decimal === "," ? "." : ",";
   // a separator is the decimal mark only when it is the one of the locale and the currency has decimals; otherwise grouping
   const parts = s.split(decimal);
-  let whole: string, frac = "";
+  let whole: string,
+    frac = "";
   if (e > 0 && parts.length === 2 && !parts[1]!.includes(group)) {
     whole = parts[0]!.split(group).join("");
     frac = parts[1]!;

@@ -1,5 +1,23 @@
-import { Alert, Button, buttonVariants, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, iconTone, passkeysSupported, Stepper } from "@huponx/ui-kit";
-import { MoreHorizontal, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
+import {
+  Alert,
+  Button,
+  buttonVariants,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  iconTone,
+  passkeysSupported,
+  Stepper,
+} from "@huponx/ui-kit";
+import { Ellipsis, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -162,7 +180,7 @@ export function AccountMfa() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={t("account.actions")}>
-                  <MoreHorizontal aria-hidden="true" />
+                  <Ellipsis aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -186,9 +204,7 @@ export function AccountMfa() {
             <Form onSubmit={() => void submitAction()}>
               <DialogHeader>
                 <DialogTitle>{action === "change" ? t("account.changeTitle") : t("account.disableTitle")}</DialogTitle>
-                <DialogDescription>
-                  {astep === 1 ? (action === "change" ? t("account.changeConfirm") : t("account.disableConfirm")) : t("account.reauth")}
-                </DialogDescription>
+                <DialogDescription>{astep === 1 ? (action === "change" ? t("account.changeConfirm") : t("account.disableConfirm")) : t("account.reauth")}</DialogDescription>
               </DialogHeader>
               <ErrorAlert error={s.error} />
               {astep === 2 ? (

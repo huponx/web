@@ -48,7 +48,7 @@ export function WorkspaceSwitcher({ workspaces, activeId, onSelect, onCreate, la
     <DropdownMenuItem key={w.id} onSelect={() => onSelect(w.id)} data-testid={`workspace-${w.id}`}>
       <Icon kind={w.kind} />
       <span className="flex-1 truncate">{w.name}</span>
-      {w.id === active?.id ? <Check className="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" /> : null}
+      {w.id === active?.id ? <Check className="size-4 text-success" aria-hidden="true" /> : null}
     </DropdownMenuItem>
   );
   const trigger = (
@@ -65,9 +65,7 @@ export function WorkspaceSwitcher({ workspaces, activeId, onSelect, onCreate, la
       {collapsed ? null : (
         <>
           <span className="flex-1 truncate text-left font-medium">{active?.name}</span>
-          {active ? (
-            <Badge className="shrink-0 font-normal">{active.kind === "family" ? labels.families.replace(/s$/, "") : labels.personal}</Badge>
-          ) : null}
+          {active ? <Badge className="shrink-0 font-normal">{active.kind === "family" ? labels.families.replace(/s$/, "") : labels.personal}</Badge> : null}
           <ChevronsUpDown className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
         </>
       )}
@@ -104,7 +102,7 @@ export function WorkspaceSwitcher({ workspaces, activeId, onSelect, onCreate, la
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onCreate} data-testid="workspace-create">
-                <Plus className="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                <Plus className="size-4 text-success" aria-hidden="true" />
                 {labels.create}
               </DropdownMenuItem>
             </>

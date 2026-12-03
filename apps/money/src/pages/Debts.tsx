@@ -1,4 +1,31 @@
-import { formatDate, Actions, Badge, Button, Card, CardContent, DatePicker, ErrorAlert, LoadMore, Loading, MoneyField, PageTitle, Progress, ResponsiveDialog, SelectField, SwitchRow, Tabs, TabsList, TabsTrigger, TextField, ToggleGroup, ToggleGroupItem, useAction, useLoad, usePaged, PerCurrency } from "@huponx/ui-kit";
+import {
+  formatDate,
+  Actions,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  DatePicker,
+  ErrorAlert,
+  LoadMore,
+  Loading,
+  MoneyField,
+  PageTitle,
+  Progress,
+  ResponsiveDialog,
+  SelectField,
+  SwitchRow,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TextField,
+  ToggleGroup,
+  ToggleGroupItem,
+  useAction,
+  useLoad,
+  usePaged,
+  PerCurrency,
+} from "@huponx/ui-kit";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,7 +62,23 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!amount || !who.trim() || !accountId || paidBeforeError) return;
-    if (await act.run(() => api.createDebt({ key, kind, counterparty: who.trim(), amount: remaining ?? amount, accountId, date, due, note, existing, paidBefore: existing ? (paidBefore ?? 0) : 0, schedule: schedule.filter((r) => r.dueOn && r.principal).map((r) => ({ dueOn: r.dueOn, principal: r.principal ?? 0 })) }))) {
+    if (
+      await act.run(() =>
+        api.createDebt({
+          key,
+          kind,
+          counterparty: who.trim(),
+          amount: remaining ?? amount,
+          accountId,
+          date,
+          due,
+          note,
+          existing,
+          paidBefore: existing ? (paidBefore ?? 0) : 0,
+          schedule: schedule.filter((r) => r.dueOn && r.principal).map((r) => ({ dueOn: r.dueOn, principal: r.principal ?? 0 })),
+        }),
+      )
+    ) {
       reload();
       onClose();
     }
@@ -46,8 +89,12 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <ErrorAlert error={act.error} />
         <ToggleGroup type="single" value={kind} onValueChange={(v) => v && setKind(v as DebtKind)} aria-label={t("debts.kind")} className="self-start">
-          <ToggleGroupItem value="lend" className="h-8 w-auto px-3 text-sm">{t("debts.lend")}</ToggleGroupItem>
-          <ToggleGroupItem value="borrow" className="h-8 w-auto px-3 text-sm">{t("debts.borrow")}</ToggleGroupItem>
+          <ToggleGroupItem value="lend" className="h-8 w-auto px-3 text-sm">
+            {t("debts.lend")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="borrow" className="h-8 w-auto px-3 text-sm">
+            {t("debts.borrow")}
+          </ToggleGroupItem>
         </ToggleGroup>
         <p className="text-xs text-muted-foreground">{kind === "lend" ? t("debts.lendHint") : t("debts.borrowHint")}</p>
         <TextField label={t("debts.counterparty")} value={who} onChange={(e) => setWho(e.target.value)} maxLength={100} required autoFocus />
@@ -83,10 +130,14 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
                 <div className="min-w-0 flex-1">
                   <MoneyField label={t("debts.principal")} value={r.principal} onValueChange={(v) => setSchedule(schedule.map((x) => (x.k === r.k ? { ...x, principal: v } : x)))} currency={cur ?? "VND"} shorthand locale={i18n.resolvedLanguage} />
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setSchedule(schedule.filter((x) => x.k !== r.k))}>{t("installments.removeRow")}</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setSchedule(schedule.filter((x) => x.k !== r.k))}>
+                  {t("installments.removeRow")}
+                </Button>
               </div>
             ))}
-            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setSchedule([...schedule, { k: schedule.reduce((m, x) => Math.max(m, x.k), 0) + 1, dueOn: date, principal: null }])}>{t("debts.addScheduleRow")}</Button>
+            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setSchedule([...schedule, { k: schedule.reduce((m, x) => Math.max(m, x.k), 0) + 1, dueOn: date, principal: null }])}>
+              {t("debts.addScheduleRow")}
+            </Button>
           </div>
         ) : null}
         <TextField label={t("form.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
@@ -115,7 +166,8 @@ export function Debts() {
   const totals = all.data ? (kind === "lend" ? all.data.receivables : all.data.payables) : undefined;
   return (
     <>
-      <PageTitle description={t("debts.hint")}
+      <PageTitle
+        description={t("debts.hint")}
         actions={
           <>
             {canWrite ? (
@@ -136,7 +188,11 @@ export function Debts() {
           <TabsTrigger value="borrow">{t("debts.payable")}</TabsTrigger>
         </TabsList>
       </Tabs>
-      {totals ? <p className="text-sm text-muted-foreground">{t("debts.outstanding")}: <PerCurrency list={totals} className="inline font-medium text-foreground" /></p> : null}
+      {totals ? (
+        <p className="text-sm text-muted-foreground">
+          {t("debts.outstanding")}: <PerCurrency list={totals} className="inline font-medium text-foreground" />
+        </p>
+      ) : null}
       {paged.loading ? <Loading /> : <ErrorAlert error={paged.error} />}
       {paged.items && paged.items.length === 0 ? <p className="text-sm text-muted-foreground">{t("debts.empty")}</p> : null}
       <div className="flex flex-col gap-3">
@@ -153,7 +209,12 @@ export function Debts() {
                 <span>{t("debts.original", { amount: money(d.principal + d.paidBefore, d.currency) })}</span>
                 <span className="font-medium text-foreground tabular-nums">{money(d.outstanding, d.currency)}</span>
               </div>
-              <Progress value={d.principal + d.paidBefore ? ((d.principal + d.paidBefore - Math.min(d.principal + d.paidBefore, d.outstanding)) / (d.principal + d.paidBefore)) * 100 : 0} tone="success" aria-label={t("debts.paidShare")} className="h-1.5" />
+              <Progress
+                value={d.principal + d.paidBefore ? ((d.principal + d.paidBefore - Math.min(d.principal + d.paidBefore, d.outstanding)) / (d.principal + d.paidBefore)) * 100 : 0}
+                tone="success"
+                aria-label={t("debts.paidShare")}
+                className="h-1.5"
+              />
               {d.dueOn ? <span className="text-xs text-muted-foreground">{t("debts.dueOn", { date: formatDate(d.dueOn, i18n.resolvedLanguage) })}</span> : null}
             </CardContent>
           </Card>

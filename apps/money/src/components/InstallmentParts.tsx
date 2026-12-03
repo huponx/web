@@ -35,8 +35,7 @@ export const remainingAfter = (principal: number, count: number, paid: number): 
 /** A period that is not paid or waived yet: it can still be paid. */
 export const isOpen = (p: InstallmentPeriod): boolean => p.remaining > 0 && (p.status === "planned" || p.status === "charged" || p.status === "partially_paid");
 
-export const periodVariant = (p: InstallmentPeriod) =>
-  p.overdue ? "destructive" : p.status === "paid" ? "success" : p.status === "waived" || p.status === "cancelled" ? "outline" : p.status === "partially_paid" || p.due ? "warning" : "secondary";
+export const periodVariant = (p: InstallmentPeriod) => (p.overdue ? "destructive" : p.status === "paid" ? "success" : p.status === "waived" || p.status === "cancelled" ? "outline" : p.status === "partially_paid" || p.due ? "warning" : "secondary");
 
 /** The status of a period, and the derived Due / Overdue flag next to it. */
 export function PeriodBadges({ p }: { p: InstallmentPeriod }) {
@@ -86,18 +85,35 @@ export function ExistingPlanRows({ rows, onChange, currency, firstDue }: { rows:
           <legend className="px-1 text-xs text-muted-foreground">{t("installments.existingRow", { n: i + 1 })}</legend>
           <TextField label={t("installments.name")} value={r.name} onChange={(e) => set(i, { name: e.target.value })} maxLength={100} />
           <ToggleGroup type="single" value={r.planType} onValueChange={(v) => v && set(i, { planType: v as PlanType })} aria-label={t("installments.type")} className="self-start">
-            <ToggleGroupItem value="bank_conversion" className="h-8 w-auto px-3 text-sm">{t("installments.planType.bank_conversion")}</ToggleGroupItem>
-            <ToggleGroupItem value="merchant" className="h-8 w-auto px-3 text-sm">{t("installments.planType.merchant")}</ToggleGroupItem>
+            <ToggleGroupItem value="bank_conversion" className="h-8 w-auto px-3 text-sm">
+              {t("installments.planType.bank_conversion")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="merchant" className="h-8 w-auto px-3 text-sm">
+              {t("installments.planType.merchant")}
+            </ToggleGroupItem>
           </ToggleGroup>
           {r.planType === "merchant" ? (
-            <SelectField label={t("installments.collection")} value={r.collection} onValueChange={(v) => set(i, { collection: v as CollectionMethod })} options={(["full_upfront", "monthly_charges"] as const).map((c) => ({ value: c, label: t(`installments.collectionMethod.${c}`) }))} />
+            <SelectField
+              label={t("installments.collection")}
+              value={r.collection}
+              onValueChange={(v) => set(i, { collection: v as CollectionMethod })}
+              options={(["full_upfront", "monthly_charges"] as const).map((c) => ({ value: c, label: t(`installments.collectionMethod.${c}`) }))}
+            />
           ) : null}
           <MoneyField label={t("installments.original")} value={r.original} onValueChange={(v) => set(i, { original: v })} currency={currency} shorthand locale={lang} />
           <div className="grid grid-cols-2 gap-3">
             <TextField label={t("installments.count")} type="number" min={1} value={r.count} onChange={(e) => set(i, { count: e.target.value })} />
             <TextField label={t("installments.paidCount")} type="number" min={0} value={r.paid} onChange={(e) => set(i, { paid: e.target.value })} />
           </div>
-          <MoneyField label={t("installments.remainingOverride")} value={r.remaining} onValueChange={(v) => set(i, { remaining: v })} currency={currency} shorthand locale={lang} hint={t("installments.remainingHint", { amount: money(existingRemaining({ ...r, remaining: null }), currency) })} />
+          <MoneyField
+            label={t("installments.remainingOverride")}
+            value={r.remaining}
+            onValueChange={(v) => set(i, { remaining: v })}
+            currency={currency}
+            shorthand
+            locale={lang}
+            hint={t("installments.remainingHint", { amount: money(existingRemaining({ ...r, remaining: null }), currency) })}
+          />
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium">{t("installments.nextDue")}</span>
             <DatePicker value={r.nextDue || firstDue} onChange={(v) => set(i, { nextDue: v || firstDue })} locale={lang} clearable={false} aria-label={t("installments.nextDue")} />
@@ -141,6 +157,7 @@ export function CreatePlanDialog({ account, onClose }: { account: Account; onClo
   const [count, setCount] = useState("6");
   const [first, setFirst] = useState(() => addMonths(today(), 1));
   const [started, setStarted] = useState(false);
+  const [nextBD, setNextBD] = useState(false);
   const [paid, setPaid] = useState("0");
   const [remainingOverride, setRemainingOverride] = useState<number | null>(null);
   const [key] = useState(newKey);
@@ -152,7 +169,7 @@ export function CreatePlanDialog({ account, onClose }: { account: Account; onClo
   const k = started ? Number(paid) : 0;
   const total = principal ?? 0;
   // an imported plan schedules only what is left: the typed remaining principal wins over the equal split
-  const left = started ? (remainingOverride || remainingAfter(total, n, k)) : total;
+  const left = started ? remainingOverride || remainingAfter(total, n, k) : total;
   const leftCount = n - k;
   const leftInterest = started && n > 0 ? Math.floor(((interest ?? 0) * leftCount) / n) : (interest ?? 0);
   const rows = schedulePreview(left, leftInterest, leftCount, first);
@@ -170,10 +187,25 @@ export function CreatePlanDialog({ account, onClose }: { account: Account; onClo
     if (!valid) return;
     const r = await act.run(() =>
       api.createInstallmentPlan({
-        key, accountId: account.id, planType, collection: planType === "merchant" ? collection : undefined, chargeAccountId: monthly ? chargeId : undefined, name: name.trim(),
-        principal: total, interestTotal: interest ?? 0, fee: fee ?? 0, feeTreatment: treatment, feeAccountId: fee && treatment === "paid_from_bank" ? feeAccountId : undefined, count: n, firstDueOn: first,
-        originalTransactionId: linking ? purchaseId : undefined, createPurchase: !started && !monthly && planType === "merchant" && source === "create" ? { categoryId: purchaseCategory, date: purchaseDate } : undefined,
-        imported: started, paidCount: k, remainingPrincipal: started ? left : undefined,
+        key,
+        accountId: account.id,
+        planType,
+        collection: planType === "merchant" ? collection : undefined,
+        chargeAccountId: monthly ? chargeId : undefined,
+        name: name.trim(),
+        principal: total,
+        interestTotal: interest ?? 0,
+        fee: fee ?? 0,
+        feeTreatment: treatment,
+        feeAccountId: fee && treatment === "paid_from_bank" ? feeAccountId : undefined,
+        count: n,
+        firstDueOn: first,
+        nextBusinessDay: nextBD,
+        originalTransactionId: linking ? purchaseId : undefined,
+        createPurchase: !started && !monthly && planType === "merchant" && source === "create" ? { categoryId: purchaseCategory, date: purchaseDate } : undefined,
+        imported: started,
+        paidCount: k,
+        remainingPrincipal: started ? left : undefined,
       }),
     );
     if (r) {
@@ -188,29 +220,45 @@ export function CreatePlanDialog({ account, onClose }: { account: Account; onClo
         <ErrorAlert error={act.error} />
         <TextField label={t("installments.name")} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required autoFocus />
         <ToggleGroup type="single" value={planType} onValueChange={(v) => v && setPlanType(v as PlanType)} aria-label={t("installments.type")} className="self-start">
-          <ToggleGroupItem value="bank_conversion" className="h-8 w-auto px-3 text-sm">{t("installments.planType.bank_conversion")}</ToggleGroupItem>
-          <ToggleGroupItem value="merchant" className="h-8 w-auto px-3 text-sm">{t("installments.planType.merchant")}</ToggleGroupItem>
+          <ToggleGroupItem value="bank_conversion" className="h-8 w-auto px-3 text-sm">
+            {t("installments.planType.bank_conversion")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="merchant" className="h-8 w-auto px-3 text-sm">
+            {t("installments.planType.merchant")}
+          </ToggleGroupItem>
         </ToggleGroup>
         <p className="text-xs text-muted-foreground">{t(`installments.planTypeHint.${planType}`)}</p>
         {planType === "merchant" ? (
           <>
-            <SelectField label={t("installments.collection")} value={collection} onValueChange={(v) => setCollection(v as CollectionMethod)} options={(["full_upfront", "monthly_charges"] as const).map((c) => ({ value: c, label: t(`installments.collectionMethod.${c}`) }))} />
+            <SelectField
+              label={t("installments.collection")}
+              value={collection}
+              onValueChange={(v) => setCollection(v as CollectionMethod)}
+              options={(["full_upfront", "monthly_charges"] as const).map((c) => ({ value: c, label: t(`installments.collectionMethod.${c}`) }))}
+            />
             <p className="text-xs text-muted-foreground">{t(`installments.collectionHint.${collection}`)}</p>
           </>
         ) : null}
-        {monthly ? (
-          <SelectField label={t("installments.chargeAccount")} value={chargeId} onValueChange={setChargeId} options={chargeable.map((a) => ({ value: a.id, label: `${a.name} · ${t(`accounts.types.${a.type}`)}` }))} />
-        ) : null}
+        {monthly ? <SelectField label={t("installments.chargeAccount")} value={chargeId} onValueChange={setChargeId} options={chargeable.map((a) => ({ value: a.id, label: `${a.name} · ${t(`accounts.types.${a.type}`)}` }))} /> : null}
         {!started && !monthly && planType === "merchant" ? (
           <ToggleGroup type="single" value={source} onValueChange={(v) => v && setSource(v as "link" | "create")} aria-label={t("installments.purchase")} className="self-start">
-            <ToggleGroupItem value="link" className="h-8 w-auto px-3 text-sm">{t("installments.linkPurchase")}</ToggleGroupItem>
-            <ToggleGroupItem value="create" className="h-8 w-auto px-3 text-sm">{t("installments.createPurchase")}</ToggleGroupItem>
+            <ToggleGroupItem value="link" className="h-8 w-auto px-3 text-sm">
+              {t("installments.linkPurchase")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="create" className="h-8 w-auto px-3 text-sm">
+              {t("installments.createPurchase")}
+            </ToggleGroupItem>
           </ToggleGroup>
         ) : null}
         {linking ? (
           <>
-            <SelectField label={t("installments.purchase")} value={purchaseId} onValueChange={pickPurchase} hint={t("installments.pickPurchase")}
-              options={posted.map((x) => ({ value: x.id, label: `${x.occurredOn} · ${[x.splits[0] ? categoryName(x.splits[0].categoryId) : "", x.note].filter(Boolean).join(" — ")} · ${money(x.amount, x.currency)}` }))} />
+            <SelectField
+              label={t("installments.purchase")}
+              value={purchaseId}
+              onValueChange={pickPurchase}
+              hint={t("installments.pickPurchase")}
+              options={posted.map((x) => ({ value: x.id, label: `${x.occurredOn} · ${[x.splits[0] ? categoryName(x.splits[0].categoryId) : "", x.note].filter(Boolean).join(" — ")} · ${money(x.amount, x.currency)}` }))}
+            />
             {purchases.data && posted.length === 0 ? <p className="text-xs text-muted-foreground">{t("installments.noPurchase")}</p> : null}
           </>
         ) : null}
@@ -237,11 +285,20 @@ export function CreatePlanDialog({ account, onClose }: { account: Account; onClo
           <span className="text-sm font-medium">{started ? t("installments.nextDue") : t("installments.firstDue")}</span>
           <DatePicker value={first} onChange={(v) => setFirst(v || first)} locale={lang} clearable={false} aria-label={started ? t("installments.nextDue") : t("installments.firstDue")} />
         </div>
+        <SwitchRow label={t("installments.nextBusinessDay")} hint={t("installments.nextBusinessDayHint")} checked={nextBD} onChange={setNextBD} />
         <SwitchRow label={t("installments.started")} hint={t("installments.startedHint")} checked={started} onChange={setStarted} />
         {started ? (
           <>
             <TextField label={t("installments.paidCount")} type="number" min={0} value={paid} onChange={(e) => setPaid(e.target.value)} />
-            <MoneyField label={t("installments.remainingOverride")} value={remainingOverride} onValueChange={setRemainingOverride} currency={account.currency} shorthand locale={lang} hint={t("installments.remainingHint", { amount: money(remainingAfter(total, n, k), account.currency) })} />
+            <MoneyField
+              label={t("installments.remainingOverride")}
+              value={remainingOverride}
+              onValueChange={setRemainingOverride}
+              currency={account.currency}
+              shorthand
+              locale={lang}
+              hint={t("installments.remainingHint", { amount: money(remainingAfter(total, n, k), account.currency) })}
+            />
           </>
         ) : null}
         {rows.length > 0 && left > 0 ? (

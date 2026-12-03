@@ -11,10 +11,10 @@ export function GoalBadges({ goal }: { goal: SavingsGoal }) {
   const { t } = useTranslation();
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      {goal.archived ? <Badge>{t("savings.status.archived")}</Badge> : <Badge variant={paceVariant(goal.pace)}>{t(`savings.pace.${goal.pace}`)}</Badge>}
+      {goal.archived ? <Badge>{t("savings.status.archived")}</Badge> : goal.status === "used" ? <Badge variant="success">{t("savings.status.used")}</Badge> : <Badge variant={paceVariant(goal.pace)}>{t(`savings.pace.${goal.pace}`)}</Badge>}
       {goal.underfunded ? (
         <Badge variant="destructive" className="gap-1" data-testid="underfunded">
-          <TriangleAlert className="size-3" aria-hidden="true" />
+          <TriangleAlert className="size-3.5" aria-hidden="true" />
           {t("savings.underfunded")}
         </Badge>
       ) : null}

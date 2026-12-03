@@ -119,7 +119,9 @@ describe("templates", () => {
       if (c.url.endsWith("/versions")) return { versions: [] };
       return { content: { subject: "{{.count}} waiting", text: "{{.items}}" } };
     });
-    expect(await screen.findByLabelText("Subject")).toHaveValue("{{.count}} waiting");
+    // the field is there before the template is loaded into it: wait for the value, not only for the field
+    const subject = await screen.findByLabelText("Subject");
+    await waitFor(() => expect(subject).toHaveValue("{{.count}} waiting"));
     expect(screen.getByText("{{.count}}", { selector: "code" })).toBeInTheDocument();
     expect(screen.getByText("{{.items}}", { selector: "code" })).toBeInTheDocument();
     expect(screen.getByText(/replaces several events of this type that come within 10m/)).toBeInTheDocument();
@@ -130,7 +132,13 @@ describe("templates", () => {
   it("edits, previews and saves a template", async () => {
     const calls = renderApp(READ, "/templates/system_announcement/en/email", (c) => {
       if (c.url === "/api/courier/event-types") return EVENT_TYPES;
-      if (c.method === "GET" && c.url.endsWith("/versions")) return { versions: [{ version: 2, content: { subject: "{{.title}}", text: "v2" }, updatedBy: "ann", updatedAt: "1700000000" }, { version: 1, content: { subject: "old", text: "v1" } }] };
+      if (c.method === "GET" && c.url.endsWith("/versions"))
+        return {
+          versions: [
+            { version: 2, content: { subject: "{{.title}}", text: "v2" }, updatedBy: "ann", updatedAt: "1700000000" },
+            { version: 1, content: { subject: "old", text: "v1" } },
+          ],
+        };
       if (c.method === "GET") return doc;
       if (c.url.endsWith("/preview")) return { rendered: { subject: "Maintenance", text: "Hello Alex\nTonight" } };
       if (c.method === "PUT") return { version: 3 };
@@ -158,7 +166,13 @@ describe("templates", () => {
   it("loads an older version into the editor and reverts to the built-in template", async () => {
     const calls = renderApp(READ, "/templates/system_announcement/en/email", (c) => {
       if (c.url === "/api/courier/event-types") return EVENT_TYPES;
-      if (c.method === "GET" && c.url.endsWith("/versions")) return { versions: [{ version: 2, content: { subject: "two", text: "t2" } }, { version: 1, content: { subject: "one", text: "t1" } }] };
+      if (c.method === "GET" && c.url.endsWith("/versions"))
+        return {
+          versions: [
+            { version: 2, content: { subject: "two", text: "t2" } },
+            { version: 1, content: { subject: "one", text: "t1" } },
+          ],
+        };
       if (c.method === "GET") return doc;
       return {};
     });
@@ -209,12 +223,22 @@ describe("announcements", () => {
   it("sends on the channels that stay checked", async () => {
     const calls = renderApp(READ, "/announcements", (c) => {
       if (c.url === "/api/courier/event-types") return EVENT_TYPES;
-      if (c.method === "GET") return { broadcasts: [{ id: "b1", eventType: "system.announcement", audience: { all: true }, createdBy: "ann", createdAt: "1700000000", recipients: 2, channels: ["in_app"] }, { id: "b0", eventType: "system.announcement", audience: { all: true }, recipients: 1 }] };
+      if (c.method === "GET")
+        return {
+          broadcasts: [
+            { id: "b1", eventType: "system.announcement", audience: { all: true }, createdBy: "ann", createdAt: "1700000000", recipients: 2, channels: ["in_app"] },
+            { id: "b0", eventType: "system.announcement", audience: { all: true }, recipients: 1 },
+          ],
+        };
       return { broadcast: { id: "b2", recipients: 3 } };
     });
     const group = await screen.findByTestId("announcement-channels");
     // the boxes are the channels of the event type in the catalog
-    expect(within(group).getAllByRole("checkbox").map((c) => c.getAttribute("id"))).toEqual(["ch-email", "ch-in_app"]);
+    expect(
+      within(group)
+        .getAllByRole("checkbox")
+        .map((c) => c.getAttribute("id")),
+    ).toEqual(["ch-email", "ch-in_app"]);
     await userEvent.type(screen.getByLabelText("Title"), "Heads up");
     await userEvent.type(screen.getByLabelText("Message"), "Bell only please");
     await userEvent.click(within(group).getByRole("checkbox", { name: "E-mail" }));
@@ -296,7 +320,9 @@ describe("webhooks", () => {
   });
 
   it("creates a signed webhook and shows its secret once", async () => {
-    const calls = renderApp(READ, "/webhooks", (c) => (c.method === "GET" ? hooks : { webhook: { id: "w2", name: "svc", kind: "generic", url: "https://svc.example.com/h", events: ["bvchain.failed"], enabled: true, hasSecret: true }, secret: "abc123secret" }));
+    const calls = renderApp(READ, "/webhooks", (c) =>
+      c.method === "GET" ? hooks : { webhook: { id: "w2", name: "svc", kind: "generic", url: "https://svc.example.com/h", events: ["bvchain.failed"], enabled: true, hasSecret: true }, secret: "abc123secret" },
+    );
     await userEvent.click(await screen.findByRole("button", { name: "Add a webhook" }));
     const form = await screen.findByTestId("webhook-form");
     await userEvent.type(within(form).getByLabelText("Name"), "svc");

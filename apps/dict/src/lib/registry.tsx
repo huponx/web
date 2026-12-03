@@ -1,12 +1,5 @@
 import { useAuth } from "@huponx/auth-client";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { dictionaryOn, useDictionary } from "../api";
@@ -15,12 +8,10 @@ import { useSettings } from "./settings";
 import { ROUTES } from "../authz";
 
 /** The name of a dictionary for the screen: `lookup.dictionaries.<id>`, the id itself when there is no translation. */
-export const dictionaryLabel = (t: TFunction, id: string): string =>
-  t(`lookup.dictionaries.${id}`, { defaultValue: id });
+export const dictionaryLabel = (t: TFunction, id: string): string => t(`lookup.dictionaries.${id}`, { defaultValue: id });
 
 /** The name of a group: `lookup.groups.<id>`, the id itself when there is no translation. */
-export const groupLabel = (t: TFunction, id: string): string =>
-  t(`lookup.groups.${id}`, { defaultValue: id });
+export const groupLabel = (t: TFunction, id: string): string => t(`lookup.groups.${id}`, { defaultValue: id });
 
 interface Value {
   /** Every group of the registry, in its order. */
@@ -65,43 +56,29 @@ export function RegistryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!allowed) return;
     let live = true;
-    api
-      .listDictionaries()
-      .then(
-        (g) => {
-          if (!live) return;
-          // together: a page must not see a group before the registry counts as read
-          setAll(g);
-          setLoaded(true);
-        },
-        // the pages say that no dictionary is available
-        () => live && setLoaded(true),
-      );
+    api.listDictionaries().then(
+      (g) => {
+        if (!live) return;
+        // together: a page must not see a group before the registry counts as read
+        setAll(g);
+        setLoaded(true);
+      },
+      // the pages say that no dictionary is available
+      () => live && setLoaded(true),
+    );
     return () => {
       live = false;
     };
   }, [api, allowed]);
 
   const { system, user } = settings;
-  const enabled = useCallback(
-    (id: string) =>
-      dictionaryOn(system.dictionaries, id) &&
-      dictionaryOn(user.dictionaries, id),
-    [system.dictionaries, user.dictionaries],
-  );
+  const enabled = useCallback((id: string) => dictionaryOn(system.dictionaries, id) && dictionaryOn(user.dictionaries, id), [system.dictionaries, user.dictionaries]);
 
   const value = useMemo((): Value => {
     const usable = all.filter((g) => g.dictionaries.some((d) => enabled(d.id)));
     const groups = usable.length > 0 ? usable : all;
-    const ofDefault = groups.find((g) =>
-      g.dictionaries.some(
-        (d) => d.id === user.defaultDictionary && enabled(d.id),
-      ),
-    );
-    const group =
-      picked && groups.some((g) => g.id === picked)
-        ? picked
-        : (ofDefault ?? groups[0])?.id ?? "";
+    const ofDefault = groups.find((g) => g.dictionaries.some((d) => d.id === user.defaultDictionary && enabled(d.id)));
+    const group = picked && groups.some((g) => g.id === picked) ? picked : ((ofDefault ?? groups[0])?.id ?? "");
     return {
       all,
       groups,
@@ -113,11 +90,7 @@ export function RegistryProvider({ children }: { children: ReactNode }) {
     };
   }, [all, loaded, picked, enabled, user.defaultDictionary]);
 
-  return (
-    <RegistryContext.Provider value={value}>
-      {children}
-    </RegistryContext.Provider>
-  );
+  return <RegistryContext.Provider value={value}>{children}</RegistryContext.Provider>;
 }
 
 export function useRegistry(): Value {

@@ -54,11 +54,7 @@ export interface ExchangePolicy {
   maxChainDepth: number;
 }
 
-export type UserStatus =
-  | "USER_STATUS_PENDING"
-  | "USER_STATUS_ACTIVE"
-  | "USER_STATUS_DISABLED"
-  | "USER_STATUS_PENDING_APPROVAL";
+export type UserStatus = "USER_STATUS_PENDING" | "USER_STATUS_ACTIVE" | "USER_STATUS_DISABLED" | "USER_STATUS_PENDING_APPROVAL";
 
 export interface User {
   id: string;
@@ -120,9 +116,7 @@ export interface SystemApp {
 }
 
 /** The status of a user, with a fallback for answers that carry only `disabled`. */
-export function statusOf(
-  u: Pick<User, "status" | "disabled">,
-): "awaiting_approval" | "pending" | "active" | "disabled" {
+export function statusOf(u: Pick<User, "status" | "disabled">): "awaiting_approval" | "pending" | "active" | "disabled" {
   if (u.status === "USER_STATUS_DISABLED" || u.disabled) return "disabled";
   if (u.status === "USER_STATUS_PENDING_APPROVAL") return "awaiting_approval";
   if (u.status === "USER_STATUS_PENDING") return "pending";
@@ -270,9 +264,7 @@ function settingsOf(r: Record<string, unknown>): DictionarySettings {
   };
 }
 
-function quotaOf(
-  r: Partial<Record<keyof StorageQuota, Int64>> | undefined,
-): StorageQuota {
+function quotaOf(r: Partial<Record<keyof StorageQuota, Int64>> | undefined): StorageQuota {
   return {
     content: Number(r?.content ?? 0),
     image: Number(r?.image ?? 0),
@@ -280,11 +272,7 @@ function quotaOf(
   };
 }
 
-function userQuotaOf(r: {
-  used?: object;
-  override?: object;
-  effective?: object;
-}): UserQuota {
+function userQuotaOf(r: { used?: object; override?: object; effective?: object }): UserQuota {
   return {
     used: quotaOf(r.used),
     override: quotaOf(r.override),
@@ -327,9 +315,7 @@ function query(params: Record<string, string | undefined>): string {
 }
 
 /** Follows the page tokens until the list is complete (for pickers, which need every item). */
-async function drain<T>(
-  page: (token: string) => Promise<Page<T>>,
-): Promise<T[]> {
+async function drain<T>(page: (token: string) => Promise<Page<T>>): Promise<T[]> {
   const out: T[] = [];
   let token = "";
   do {
@@ -342,187 +328,84 @@ async function drain<T>(
 
 /** Typed calls of the routes in gatekeeper/routes.yaml. */
 export function identityApi(c: AuthClient) {
-  const rolesPage = (
-    q: string,
-    token: string,
-    size?: string,
-  ): Promise<Page<Role>> =>
+  const rolesPage = (q: string, token: string, size?: string): Promise<Page<Role>> =>
+    c.api<{ roles?: Role[]; nextPageToken?: string }>("GET", `/api/roles${query({ query: q, page_size: size, page_token: token })}`).then((r) => ({ items: r.roles ?? [], next: r.nextPageToken ?? "" }));
+  const permissionsPage = (q: string, token: string, size?: string): Promise<Page<Permission>> =>
+    c.api<{ permissions?: Permission[]; nextPageToken?: string }>("GET", `/api/permissions${query({ query: q, page_size: size, page_token: token })}`).then((r) => ({
+      items: r.permissions ?? [],
+      next: r.nextPageToken ?? "",
+    }));
+  const clientsPage = (f: { query?: string; type?: ClientType }, token: string, size?: string): Promise<Page<IdentityClient>> =>
+    c.api<{ clients?: IdentityClient[]; nextPageToken?: string }>("GET", `/api/clients${query({ query: f.query, type: f.type, page_size: size, page_token: token })}`).then((r) => ({ items: r.clients ?? [], next: r.nextPageToken ?? "" }));
+  const policiesPage = (f: { clientId?: string; query?: string; audience?: string }, token: string, size?: string): Promise<Page<ExchangePolicy>> =>
     c
-      .api<{ roles?: Role[]; nextPageToken?: string }>(
-        "GET",
-        `/api/roles${query({ query: q, page_size: size, page_token: token })}`,
-      )
-      .then((r) => ({ items: r.roles ?? [], next: r.nextPageToken ?? "" }));
-  const permissionsPage = (
-    q: string,
-    token: string,
-    size?: string,
-  ): Promise<Page<Permission>> =>
-    c
-      .api<{ permissions?: Permission[]; nextPageToken?: string }>(
-        "GET",
-        `/api/permissions${query({ query: q, page_size: size, page_token: token })}`,
-      )
-      .then((r) => ({
-        items: r.permissions ?? [],
-        next: r.nextPageToken ?? "",
-      }));
-  const clientsPage = (
-    f: { query?: string; type?: ClientType },
-    token: string,
-    size?: string,
-  ): Promise<Page<IdentityClient>> =>
-    c
-      .api<{ clients?: IdentityClient[]; nextPageToken?: string }>(
-        "GET",
-        `/api/clients${query({ query: f.query, type: f.type, page_size: size, page_token: token })}`,
-      )
-      .then((r) => ({ items: r.clients ?? [], next: r.nextPageToken ?? "" }));
-  const policiesPage = (
-    f: { clientId?: string; query?: string; audience?: string },
-    token: string,
-    size?: string,
-  ): Promise<Page<ExchangePolicy>> =>
-    c
-      .api<{ policies?: ExchangePolicy[]; nextPageToken?: string }>(
-        "GET",
-        `/api/exchange-policies${query({ client_id: f.clientId, query: f.query, audience: f.audience, page_size: size, page_token: token })}`,
-      )
+      .api<{ policies?: ExchangePolicy[]; nextPageToken?: string }>("GET", `/api/exchange-policies${query({ client_id: f.clientId, query: f.query, audience: f.audience, page_size: size, page_token: token })}`)
       .then((r) => ({ items: r.policies ?? [], next: r.nextPageToken ?? "" }));
 
   return {
     // roles
     /** Every role (follows the pages); see listRolesPage for a single page. */
     listRoles: (q = "") => drain((t) => rolesPage(q, t)),
-    listRolesPage: (q = "", token = "") =>
-      rolesPage(q, token, String(PAGE_SIZE)),
-    createRole: (role: Role) =>
-      c.api<{ role: Role }>("POST", "/api/roles", { role }).then((r) => r.role),
+    listRolesPage: (q = "", token = "") => rolesPage(q, token, String(PAGE_SIZE)),
+    createRole: (role: Role) => c.api<{ role: Role }>("POST", "/api/roles", { role }).then((r) => r.role),
     setRolePermissions: (role: string, permissions: string[]) =>
       c
         .api<{ role: Role }>("PUT", `/api/roles/${e(role)}/permissions`, {
           permissions,
         })
         .then((r) => r.role),
-    updateRole: (
-      name: string,
-      role: { description: string; permissions: string[] },
-    ) =>
-      c
-        .api<{ role: Role }>("PUT", `/api/roles/${e(name)}`, role)
-        .then((r) => r.role),
-    deleteRole: (name: string) =>
-      c.api<unknown>("DELETE", `/api/roles/${e(name)}`),
+    updateRole: (name: string, role: { description: string; permissions: string[] }) => c.api<{ role: Role }>("PUT", `/api/roles/${e(name)}`, role).then((r) => r.role),
+    deleteRole: (name: string) => c.api<unknown>("DELETE", `/api/roles/${e(name)}`),
     // permission catalog
     listPermissions: (q = "") => drain((t) => permissionsPage(q, t)),
-    listPermissionsPage: (q = "", token = "") =>
-      permissionsPage(q, token, String(PAGE_SIZE)),
-    assignRole: (role: string, who: { user_id?: string; client_id?: string }) =>
-      c.api<unknown>("POST", `/api/roles/${e(role)}/assignments`, who),
-    revokeRole: (
-      role: string,
-      who: { user_id?: string; client_id?: string },
-    ) => {
+    listPermissionsPage: (q = "", token = "") => permissionsPage(q, token, String(PAGE_SIZE)),
+    assignRole: (role: string, who: { user_id?: string; client_id?: string }) => c.api<unknown>("POST", `/api/roles/${e(role)}/assignments`, who),
+    revokeRole: (role: string, who: { user_id?: string; client_id?: string }) => {
       const q = new URLSearchParams(who as Record<string, string>);
       return c.api<unknown>("DELETE", `/api/roles/${e(role)}/assignments?${q}`);
     },
 
     // clients
-    listClients: (f: { query?: string; type?: ClientType } = {}) =>
-      drain((t) => clientsPage(f, t)),
-    listClientsPage: (
-      f: { query?: string; type?: ClientType } = {},
-      token = "",
-    ) => clientsPage(f, token, String(PAGE_SIZE)),
-    createClient: (client: NewClient) =>
-      c.api<{ client: IdentityClient; clientSecret: string }>(
-        "POST",
-        "/api/clients",
-        { client },
-      ),
-    updateClient: (id: string, fields: Omit<NewClient, "client_id" | "type">) =>
-      c
-        .api<{ client: IdentityClient }>("PUT", `/api/clients/${e(id)}`, fields)
-        .then((r) => r.client),
-    setClientDisabled: (id: string, disabled: boolean) =>
-      c
-        .api<{ client: IdentityClient }>(
-          "PUT",
-          `/api/clients/${e(id)}/disabled`,
-          { disabled },
-        )
-        .then((r) => r.client),
-    deleteClient: (id: string) =>
-      c.api<unknown>("DELETE", `/api/clients/${e(id)}`),
-    rotateSecret: (id: string) =>
-      c
-        .api<{ clientSecret: string }>(
-          "POST",
-          `/api/clients/${e(id)}/rotate-secret`,
-        )
-        .then((r) => r.clientSecret),
+    listClients: (f: { query?: string; type?: ClientType } = {}) => drain((t) => clientsPage(f, t)),
+    listClientsPage: (f: { query?: string; type?: ClientType } = {}, token = "") => clientsPage(f, token, String(PAGE_SIZE)),
+    createClient: (client: NewClient) => c.api<{ client: IdentityClient; clientSecret: string }>("POST", "/api/clients", { client }),
+    updateClient: (id: string, fields: Omit<NewClient, "client_id" | "type">) => c.api<{ client: IdentityClient }>("PUT", `/api/clients/${e(id)}`, fields).then((r) => r.client),
+    setClientDisabled: (id: string, disabled: boolean) => c.api<{ client: IdentityClient }>("PUT", `/api/clients/${e(id)}/disabled`, { disabled }).then((r) => r.client),
+    deleteClient: (id: string) => c.api<unknown>("DELETE", `/api/clients/${e(id)}`),
+    rotateSecret: (id: string) => c.api<{ clientSecret: string }>("POST", `/api/clients/${e(id)}/rotate-secret`).then((r) => r.clientSecret),
 
     // dictionary settings
-    getDictionarySettings: () =>
-      c
-        .api<{ settings: Record<string, unknown> }>(
-          "GET",
-          "/api/dictionary/settings",
-        )
-        .then((r) => settingsOf(r.settings)),
+    getDictionarySettings: () => c.api<{ settings: Record<string, unknown> }>("GET", "/api/dictionary/settings").then((r) => settingsOf(r.settings)),
     updateDictionarySettings: (s: DictionarySettings) =>
       c
-        .api<{ settings: Record<string, unknown> }>(
-          "PUT",
-          "/api/dictionary/settings",
-          {
-            settings: {
-              max_saved_words: s.maxSavedWords,
-              allow_export_deck: s.allowExportDeck,
-              allow_export_link: s.allowExportLink,
-              dictionaries: s.dictionaries,
-              remove_after_export: s.removeAfterExport,
-              exported_retention_hours: s.exportedRetentionHours,
-              max_categories: s.maxCategories,
-              max_category_name_length: s.maxCategoryNameLength,
-              export_max_bytes: s.exportMaxBytes,
-              export_part_max_bytes: s.exportPartMaxBytes,
-              export_sync_max_words: s.exportSyncMaxWords,
-              max_content_bytes: s.maxContentBytes,
-              content_user_quota: s.contentUserQuota,
-              image_user_quota: s.imageUserQuota,
-              audio_user_quota: s.audioUserQuota,
-            },
+        .api<{ settings: Record<string, unknown> }>("PUT", "/api/dictionary/settings", {
+          settings: {
+            max_saved_words: s.maxSavedWords,
+            allow_export_deck: s.allowExportDeck,
+            allow_export_link: s.allowExportLink,
+            dictionaries: s.dictionaries,
+            remove_after_export: s.removeAfterExport,
+            exported_retention_hours: s.exportedRetentionHours,
+            max_categories: s.maxCategories,
+            max_category_name_length: s.maxCategoryNameLength,
+            export_max_bytes: s.exportMaxBytes,
+            export_part_max_bytes: s.exportPartMaxBytes,
+            export_sync_max_words: s.exportSyncMaxWords,
+            max_content_bytes: s.maxContentBytes,
+            content_user_quota: s.contentUserQuota,
+            image_user_quota: s.imageUserQuota,
+            audio_user_quota: s.audioUserQuota,
           },
-        )
+        })
         .then((r) => settingsOf(r.settings)),
 
     /** The registry: the groups and their dictionaries in the order of the service, for the list of switches. */
-    listDictionaries: () =>
-      c
-        .api<{ groups?: DictionaryGroup[] }>(
-          "GET",
-          "/api/dictionary/dictionaries",
-        )
-        .then((r) => r.groups ?? []),
+    listDictionaries: () => c.api<{ groups?: DictionaryGroup[] }>("GET", "/api/dictionary/dictionaries").then((r) => r.groups ?? []),
 
     // the storage limits of one user
-    getUserQuota: (userId: string) =>
-      c
-        .api<{ used?: object; override?: object; effective?: object }>(
-          "GET",
-          `/api/dictionary/users/${encodeURIComponent(userId)}/quota`,
-        )
-        .then(userQuotaOf),
+    getUserQuota: (userId: string) => c.api<{ used?: object; override?: object; effective?: object }>("GET", `/api/dictionary/users/${encodeURIComponent(userId)}/quota`).then(userQuotaOf),
     /** Sets all three own limits; 0 for a kind removes its limit. */
-    setUserQuota: (userId: string, q: StorageQuota) =>
-      c
-        .api<{ used?: object; override?: object; effective?: object }>(
-          "PUT",
-          `/api/dictionary/users/${encodeURIComponent(userId)}/quota`,
-          { quotas: q },
-        )
-        .then(userQuotaOf),
+    setUserQuota: (userId: string, q: StorageQuota) => c.api<{ used?: object; override?: object; effective?: object }>("PUT", `/api/dictionary/users/${encodeURIComponent(userId)}/quota`, { quotas: q }).then(userQuotaOf),
     /** Recomputes the counters of the user from what is stored; answers the new usage and the counters before. */
     recalculateUserStorage: (userId: string): Promise<RecalculatedQuota> =>
       c
@@ -531,41 +414,19 @@ export function identityApi(c: AuthClient) {
           override?: object;
           effective?: object;
           previous?: object;
-        }>(
-          "POST",
-          `/api/dictionary/users/${encodeURIComponent(userId)}/storage/recalculate`,
-          {},
-        )
+        }>("POST", `/api/dictionary/users/${encodeURIComponent(userId)}/storage/recalculate`, {})
         .then((r) => ({ ...userQuotaOf(r), previous: quotaOf(r.previous) })),
     /**
      * Asks the dictionary worker to run its cleanup now; answers at once with the request (pending). With `force` it
      * does not wait for the retention: the words that left the list go however recently.
      */
-    runDictionaryCleanup: (force = false): Promise<CleanupRun> =>
-      c
-        .api<{ run?: Record<string, Int64 | string | boolean> }>(
-          "POST",
-          "/api/dictionary/cleanup",
-          force ? { force: true } : {},
-        )
-        .then((r) => cleanupOf(r.run)),
+    runDictionaryCleanup: (force = false): Promise<CleanupRun> => c.api<{ run?: Record<string, Int64 | string | boolean> }>("POST", "/api/dictionary/cleanup", force ? { force: true } : {}).then((r) => cleanupOf(r.run)),
     /** The latest cleanup that was asked for. */
-    getDictionaryCleanup: (): Promise<CleanupRun> =>
-      c
-        .api<{ run?: Record<string, Int64 | string | boolean> }>(
-          "GET",
-          "/api/dictionary/cleanup",
-        )
-        .then((r) => cleanupOf(r.run)),
+    getDictionaryCleanup: (): Promise<CleanupRun> => c.api<{ run?: Record<string, Int64 | string | boolean> }>("GET", "/api/dictionary/cleanup").then((r) => cleanupOf(r.run)),
 
     // token exchange
-    listPolicies: (
-      f: { clientId?: string; query?: string; audience?: string } = {},
-    ) => drain((t) => policiesPage(f, t)),
-    listPoliciesPage: (
-      f: { clientId?: string; query?: string; audience?: string } = {},
-      token = "",
-    ) => policiesPage(f, token, String(PAGE_SIZE)),
+    listPolicies: (f: { clientId?: string; query?: string; audience?: string } = {}) => drain((t) => policiesPage(f, t)),
+    listPoliciesPage: (f: { clientId?: string; query?: string; audience?: string } = {}, token = "") => policiesPage(f, token, String(PAGE_SIZE)),
     setPolicy: (policy: ExchangePolicy, del = false) =>
       c.api<unknown>("PUT", "/api/exchange-policies", {
         policy: {
@@ -584,10 +445,7 @@ export function identityApi(c: AuthClient) {
         uiStyle: r.uiStyle ?? "saas",
         uiPalettes: r.uiPalettes ?? {},
       })),
-    updateUiStyle: (v: {
-      uiStyle: string;
-      uiPalettes: Record<string, string>;
-    }) =>
+    updateUiStyle: (v: { uiStyle: string; uiPalettes: Record<string, string> }) =>
       c
         .api<SystemStyleReply>("PUT", "/api/ui-style", {
           ui_style: v.uiStyle,
@@ -599,10 +457,7 @@ export function identityApi(c: AuthClient) {
         })),
     // self-registration: does a new account wait for an administrator (identity:settings:read / :write); registrationEnabled is
     // the read-only switch of the server (IDENTITY_REGISTRATION_ENABLED)
-    getRegistrationSettings: () =>
-      c
-        .api<RegistrationSettingsReply>("GET", "/api/registration-settings")
-        .then(registrationSettingsOf),
+    getRegistrationSettings: () => c.api<RegistrationSettingsReply>("GET", "/api/registration-settings").then(registrationSettingsOf),
     updateRegistrationSettings: (v: { requiresApproval: boolean }) =>
       c
         .api<RegistrationSettingsReply>("PUT", "/api/registration-settings", {
@@ -615,28 +470,18 @@ export function identityApi(c: AuthClient) {
           }),
         ),
     // the own sessions (browsers and devices): no permission needed, the user is the one of the token
-    listMySessions: () =>
-      c.api<{ sessions?: SessionItem[] }>("GET", "/api/me/sessions"),
-    revokeMySession: (id: string) =>
-      c.api<unknown>("DELETE", `/api/me/sessions/${e(id)}`),
-    revokeMyOtherSessions: () =>
-      c.api<{ revoked?: number }>("POST", "/api/me/sessions/revoke-others", {}),
+    listMySessions: () => c.api<{ sessions?: SessionItem[] }>("GET", "/api/me/sessions"),
+    revokeMySession: (id: string) => c.api<unknown>("DELETE", `/api/me/sessions/${e(id)}`),
+    revokeMyOtherSessions: () => c.api<{ revoked?: number }>("POST", "/api/me/sessions/revoke-others", {}),
     /** identity:user:read: the sessions of a user (`current` is never set). */
-    listUserSessions: (id: string) =>
-      c.api<{ sessions?: SessionItem[] }>(
-        "GET",
-        `/api/users/${e(id)}/sessions`,
-      ),
+    listUserSessions: (id: string) => c.api<{ sessions?: SessionItem[] }>("GET", `/api/users/${e(id)}/sessions`),
     /** identity:user:write: ends every session and refresh token of the user and the access tokens issued so far. */
-    revokeUserSessions: (id: string) =>
-      c.api<{ revoked?: number }>("DELETE", `/api/users/${e(id)}/sessions`),
+    revokeUserSessions: (id: string) => c.api<{ revoked?: number }>("DELETE", `/api/users/${e(id)}/sessions`),
     // the signed in user: no permission needed, the user is the one of the session
     getMe: () => c.api<{ user: User }>("GET", "/api/me").then((r) => r.user),
-    updateMe: (u: { name?: string; locale?: string; theme?: string }) =>
-      c.api<{ user: User }>("PUT", "/api/me", u).then((r) => r.user),
+    updateMe: (u: { name?: string; locale?: string; theme?: string }) => c.api<{ user: User }>("PUT", "/api/me", u).then((r) => r.user),
     /** Stores the picture; without one the picture is removed. */
-    setMyAvatar: (a?: AvatarImage) =>
-      c.api<unknown>("PUT", "/api/me/avatar", a ?? {}),
+    setMyAvatar: (a?: AvatarImage) => c.api<unknown>("PUT", "/api/me/avatar", a ?? {}),
 
     // users
     listUsers: (f: UserFilter | string, pageToken = "") => {
@@ -644,69 +489,36 @@ export function identityApi(c: AuthClient) {
       const q = new URLSearchParams({ page_size: "25" });
       if (filter.email) q.set("query", filter.email);
       if (filter.name) q.set("name", filter.name);
-      if (filter.status)
-        q.set(
-          "status",
-          filter.status === "awaiting_approval"
-            ? "USER_STATUS_PENDING_APPROVAL"
-            : `USER_STATUS_${filter.status.toUpperCase()}`,
-        );
+      if (filter.status) q.set("status", filter.status === "awaiting_approval" ? "USER_STATUS_PENDING_APPROVAL" : `USER_STATUS_${filter.status.toUpperCase()}`);
       if (filter.role) q.set("role", filter.role);
       if (pageToken) q.set("page_token", pageToken);
-      return c.api<{ users: User[]; nextPageToken: string }>(
-        "GET",
-        `/api/users?${q}`,
-      );
+      return c.api<{ users: User[]; nextPageToken: string }>("GET", `/api/users?${q}`);
     },
     getUserStats: () => c.api<UserStats>("GET", "/api/user-stats"),
     /** How many roles / catalog permissions there are (the `total` of a one item page). */
-    countRoles: () =>
-      c
-        .api<{ total?: string }>("GET", "/api/roles?page_size=1")
-        .then((r) => Number(r.total ?? 0)),
-    countPermissions: () =>
-      c
-        .api<{ total?: string }>("GET", "/api/permissions?page_size=1")
-        .then((r) => Number(r.total ?? 0)),
+    countRoles: () => c.api<{ total?: string }>("GET", "/api/roles?page_size=1").then((r) => Number(r.total ?? 0)),
+    countPermissions: () => c.api<{ total?: string }>("GET", "/api/permissions?page_size=1").then((r) => Number(r.total ?? 0)),
     /** The applications of the system (ArgoCD); fails with 404 when the gateway has no ArgoCD configured. */
-    systemStatus: () =>
-      c.api<{ apps?: SystemApp[]; checkedAt?: string }>(
-        "GET",
-        "/api/system/status",
-      ),
-    getUser: (id: string) =>
-      c.api<{ user: User }>("GET", `/api/users/${e(id)}`).then((r) => r.user),
-    createUser: (u: NewUser) =>
-      c.api<{ user: User }>("POST", "/api/users", u).then((r) => r.user),
-    updateUser: (id: string, u: { name: string; locale: string }) =>
-      c
-        .api<{ user: User }>("PUT", `/api/users/${e(id)}`, u)
-        .then((r) => r.user),
+    systemStatus: () => c.api<{ apps?: SystemApp[]; checkedAt?: string }>("GET", "/api/system/status"),
+    getUser: (id: string) => c.api<{ user: User }>("GET", `/api/users/${e(id)}`).then((r) => r.user),
+    createUser: (u: NewUser) => c.api<{ user: User }>("POST", "/api/users", u).then((r) => r.user),
+    updateUser: (id: string, u: { name: string; locale: string }) => c.api<{ user: User }>("PUT", `/api/users/${e(id)}`, u).then((r) => r.user),
     /** Stores the picture; without one the picture is removed. */
-    setAvatar: (id: string, a?: AvatarImage) =>
-      c.api<unknown>("PUT", `/api/users/${e(id)}/avatar`, a ?? {}),
-    sendWelcome: (id: string) =>
-      c.api<unknown>("POST", `/api/users/${e(id)}/welcome`),
-    setDisabled: (id: string, disabled: boolean) =>
-      c.api<unknown>("PUT", `/api/users/${e(id)}/disabled`, { disabled }),
+    setAvatar: (id: string, a?: AvatarImage) => c.api<unknown>("PUT", `/api/users/${e(id)}/avatar`, a ?? {}),
+    sendWelcome: (id: string) => c.api<unknown>("POST", `/api/users/${e(id)}/welcome`),
+    setDisabled: (id: string, disabled: boolean) => c.api<unknown>("PUT", `/api/users/${e(id)}/disabled`, { disabled }),
     /** identity:user:approve: accepts a self-registered user; the welcome email goes out. */
-    approveUser: (id: string) =>
-      c.api<unknown>("POST", `/api/users/${e(id)}/approve`),
+    approveUser: (id: string) => c.api<unknown>("POST", `/api/users/${e(id)}/approve`),
     /** identity:user:approve: deletes a self-registered user and tells them by email. */
-    rejectUser: (id: string) =>
-      c.api<unknown>("POST", `/api/users/${e(id)}/reject`),
-    sendReset: (id: string) =>
-      c.api<unknown>("POST", `/api/users/${e(id)}/password-reset`),
+    rejectUser: (id: string) => c.api<unknown>("POST", `/api/users/${e(id)}/reject`),
+    sendReset: (id: string) => c.api<unknown>("POST", `/api/users/${e(id)}/password-reset`),
     deleteUser: (id: string) => c.api<unknown>("DELETE", `/api/users/${e(id)}`),
 
     // MFA
     getMfa: (id: string) => c.api<UserMfa>("GET", `/api/users/${e(id)}/mfa`),
-    setMfa: (id: string, enabled: boolean) =>
-      c.api<unknown>("PUT", `/api/users/${e(id)}/mfa`, { enabled }),
-    enforceMfa: (id: string, enforced: boolean) =>
-      c.api<unknown>("PUT", `/api/users/${e(id)}/mfa/enforced`, { enforced }),
-    resetMfa: (id: string) =>
-      c.api<unknown>("POST", `/api/users/${e(id)}/mfa/reset`),
+    setMfa: (id: string, enabled: boolean) => c.api<unknown>("PUT", `/api/users/${e(id)}/mfa`, { enabled }),
+    enforceMfa: (id: string, enforced: boolean) => c.api<unknown>("PUT", `/api/users/${e(id)}/mfa/enforced`, { enforced }),
+    resetMfa: (id: string) => c.api<unknown>("POST", `/api/users/${e(id)}/mfa/reset`),
   };
 }
 

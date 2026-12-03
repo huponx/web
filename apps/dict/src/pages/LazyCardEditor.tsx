@@ -39,9 +39,7 @@ export function CardEditor(props: CardEditorProps) {
   const { t } = useTranslation();
   return (
     // in a dialog (stickyActions) the editor is a flex child that scrolls inside: this wrapper must pass the height on
-    <div
-      className={`duration-200 animate-in fade-in-0 motion-reduce:animate-none ${props.stickyActions ? "flex min-h-0 flex-1 flex-col" : ""}`}
-    >
+    <div className={`duration-200 animate-in fade-in-0 motion-reduce:animate-none ${props.stickyActions ? "flex min-h-0 flex-1 flex-col" : ""}`}>
       <Suspense
         fallback={
           <div className="min-h-48">

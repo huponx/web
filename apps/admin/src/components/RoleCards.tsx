@@ -52,13 +52,7 @@ export function RoleCards({ selected, onChange, disabled }: { selected: string[]
       {roles.data && all.length === 0 ? <p className="text-sm text-muted-foreground">{t("users.roles.none")}</p> : null}
       <div role="group" aria-label={t("users.roles.title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {all.map((r) => (
-          <RoleCard
-            key={r.name}
-            role={r}
-            checked={selected.includes(r.name)}
-            disabled={disabled}
-            onChange={(v) => onChange(v ? [...selected, r.name] : selected.filter((x) => x !== r.name))}
-          />
+          <RoleCard key={r.name} role={r} checked={selected.includes(r.name)} disabled={disabled} onChange={(v) => onChange(v ? [...selected, r.name] : selected.filter((x) => x !== r.name))} />
         ))}
       </div>
     </section>

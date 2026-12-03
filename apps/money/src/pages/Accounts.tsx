@@ -1,4 +1,28 @@
-import { ActionLabel, Actions, Badge, Button, Card, CardContent, CardHeader, CardTitle, Collapse, DatePicker, ErrorAlert, MoneyField, PageTitle, ResponsiveDialog, SelectField, SwitchRow, TextField, ToggleGroup, ToggleGroupItem, tone, useAction, ROW_ACTION, PerCurrency } from "@huponx/ui-kit";
+import {
+  ActionLabel,
+  Actions,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Collapse,
+  DatePicker,
+  ErrorAlert,
+  MoneyField,
+  PageTitle,
+  ResponsiveDialog,
+  SelectField,
+  SwitchRow,
+  TextField,
+  ToggleGroup,
+  ToggleGroupItem,
+  tone,
+  useAction,
+  ROW_ACTION,
+  PerCurrency,
+} from "@huponx/ui-kit";
 import { ArchiveRestore, Lock, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,13 +67,32 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
     // a retry after a failed plan finds the account again by its key, and each plan by its own
     const r = await act.run(async () => {
       const acc = await api.createAccount({
-        key, name: name.trim(), type, currency: cur, opening: existing ? (opening ?? 0) : 0, openedOn: existing ? openedOn : undefined, creditLimit: card ? (limit ?? 0) : 0, visibility, includeInOverview: overview, grants: grantList(levels),
+        key,
+        name: name.trim(),
+        type,
+        currency: cur,
+        opening: existing ? (opening ?? 0) : 0,
+        openedOn: existing ? openedOn : undefined,
+        creditLimit: card ? (limit ?? 0) : 0,
+        visibility,
+        includeInOverview: overview,
+        grants: grantList(levels),
       });
       for (const p of used) {
         try {
           await api.createInstallmentPlan({
-            key: p.key, accountId: acc.id, planType: p.planType, collection: p.planType === "merchant" ? p.collection : undefined, chargeAccountId: p.planType === "merchant" && p.collection === "monthly_charges" ? acc.id : undefined,
-            name: p.name.trim(), principal: p.original ?? 0, count: Number(p.count), firstDueOn: p.nextDue, imported: true, paidCount: Number(p.paid), remainingPrincipal: existingRemaining(p),
+            key: p.key,
+            accountId: acc.id,
+            planType: p.planType,
+            collection: p.planType === "merchant" ? p.collection : undefined,
+            chargeAccountId: p.planType === "merchant" && p.collection === "monthly_charges" ? acc.id : undefined,
+            name: p.name.trim(),
+            principal: p.original ?? 0,
+            count: Number(p.count),
+            firstDueOn: p.nextDue,
+            imported: true,
+            paidCount: Number(p.paid),
+            remainingPrincipal: existingRemaining(p),
           });
         } catch (err) {
           setPartial({ name: acc.name, plan: p.name.trim() });
@@ -83,8 +126,12 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
         <SelectField label={t("accounts.type")} value={type} onValueChange={(v) => setType(v as AccountType)} options={ACCOUNT_TYPES.map((x) => ({ value: x, label: t(`accounts.types.${x}`) }))} />
         <SelectField label={t("accounts.currency")} value={cur} onValueChange={setCur} options={["VND", "USD", "EUR", "JPY", "GBP", "SGD", "AUD"].map((c) => ({ value: c, label: c }))} />
         <ToggleGroup type="single" value={existing ? "existing" : "new"} onValueChange={(v) => v && setExisting(v === "existing")} aria-label={t("accounts.origin")} className="self-start">
-          <ToggleGroupItem value="new" className="h-8 w-auto px-3 text-sm">{t("accounts.originNew")}</ToggleGroupItem>
-          <ToggleGroupItem value="existing" className="h-8 w-auto px-3 text-sm">{t("accounts.originExisting")}</ToggleGroupItem>
+          <ToggleGroupItem value="new" className="h-8 w-auto px-3 text-sm">
+            {t("accounts.originNew")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="existing" className="h-8 w-auto px-3 text-sm">
+            {t("accounts.originExisting")}
+          </ToggleGroupItem>
         </ToggleGroup>
         <p className="text-xs text-muted-foreground">{existing ? t("accounts.originExistingHint") : t("accounts.originNewHint")}</p>
         {existing ? (
@@ -92,9 +139,21 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">{t("accounts.startDate")}</span>
               <DatePicker value={openedOn} onChange={(v) => setOpenedOn(v || openedOn)} max={today()} locale={i18n.resolvedLanguage} clearable={false} aria-label={t("accounts.startDate")} />
-              {future ? <p role="alert" className="text-sm font-medium text-destructive">{t("accounts.startDateFuture")}</p> : null}
+              {future ? (
+                <p role="alert" className="text-sm font-medium text-destructive">
+                  {t("accounts.startDateFuture")}
+                </p>
+              ) : null}
             </div>
-            <MoneyField label={card ? t("accounts.owedNow") : t("accounts.currentBalance")} value={opening} onValueChange={setOpening} currency={cur} shorthand locale={i18n.resolvedLanguage} hint={card ? t("accounts.owedHint") : t("accounts.currentBalanceHint")} />
+            <MoneyField
+              label={card ? t("accounts.owedNow") : t("accounts.currentBalance")}
+              value={opening}
+              onValueChange={setOpening}
+              currency={cur}
+              shorthand
+              locale={i18n.resolvedLanguage}
+              hint={card ? t("accounts.owedHint") : t("accounts.currentBalanceHint")}
+            />
           </>
         ) : null}
         {existing && card ? (
@@ -150,19 +209,26 @@ function Group({ title, accounts, owed }: { title: string; accounts: Account[]; 
       </CardHeader>
       <CardContent className="flex flex-col gap-1">
         {accounts.map((a) => (
-          <Link key={a.id} to={`/w/${workspace.id}/accounts/${a.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-3 py-3 outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50" data-testid="account-row">
+          <Link
+            key={a.id}
+            to={`/w/${workspace.id}/accounts/${a.id}`}
+            className="-mx-2 flex items-center gap-3 rounded-lg px-3 py-3 outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            data-testid="account-row"
+          >
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex items-center gap-2 truncate text-sm font-medium">
                 {a.name}
                 {a.visibility !== "shared" && workspace.kind === "family" ? (
                   <Badge className="gap-1">
-                    <Lock className="size-3" aria-hidden="true" />
+                    <Lock className="size-3.5" aria-hidden="true" />
                     {t(`accounts.${a.visibility}`)}
                   </Badge>
                 ) : null}
               </span>
               <span className="flex flex-col text-xs text-muted-foreground">
-                <span>{t(`accounts.types.${a.type}`)} · {a.currency}</span>
+                <span>
+                  {t(`accounts.types.${a.type}`)} · {a.currency}
+                </span>
                 {a.type === "credit_card" && a.creditLimit > 0 ? <span>{t("accounts.available", { amount: money(Math.max(0, a.creditLimit - a.balance), a.currency) })}</span> : null}
               </span>
               {a.allocated > 0 ? (
@@ -191,7 +257,8 @@ export function Accounts() {
   const archived = accounts.filter((a) => a.archived);
   return (
     <>
-      <PageTitle description={t("accounts.hint")}
+      <PageTitle
+        description={t("accounts.hint")}
         actions={
           <>
             {canWrite ? (

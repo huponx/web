@@ -2,9 +2,16 @@ import { formatCount, mergeReviewSummaries, parseReviewSummary, splitInterval } 
 
 describe("parseReviewSummary", () => {
   it("reads the counts, with int64 as strings", () => {
-    expect(
-      parseReviewSummary({ newCount: 3, learningCount: "2", dueCount: 5, totalCount: "40", nextDueAt: "2030-01-01T00:00:00Z", newHeld: 1, dueHeld: "4", countsCapped: true, cards: [{ word: "x" }] }),
-    ).toEqual({ newCount: 3, learningCount: 2, dueCount: 5, totalCount: 40, nextDueAt: "2030-01-01T00:00:00Z", newHeld: 1, dueHeld: 4, countsCapped: true });
+    expect(parseReviewSummary({ newCount: 3, learningCount: "2", dueCount: 5, totalCount: "40", nextDueAt: "2030-01-01T00:00:00Z", newHeld: 1, dueHeld: "4", countsCapped: true, cards: [{ word: "x" }] })).toEqual({
+      newCount: 3,
+      learningCount: 2,
+      dueCount: 5,
+      totalCount: 40,
+      nextDueAt: "2030-01-01T00:00:00Z",
+      newHeld: 1,
+      dueHeld: 4,
+      countsCapped: true,
+    });
   });
 
   it("takes a missing field as zero and an empty next due as none", () => {

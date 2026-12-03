@@ -26,9 +26,7 @@ export function CompleteDialog({ tx, onClose }: { tx: Transaction; onClose: () =
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (invalid || !amount) return;
-    const r = await act.run(() =>
-      api.completeTransaction(tx, transfer ? { key, fromAccountId: fromId, toAccountId: toId, amount, date, note } : { key, accountId, amount, date, note }),
-    );
+    const r = await act.run(() => api.completeTransaction(tx, transfer ? { key, fromAccountId: fromId, toAccountId: toId, amount, date, note } : { key, accountId, amount, date, note }));
     if (r) {
       reload();
       onClose();

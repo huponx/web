@@ -1,8 +1,32 @@
 import {
-  Actions, Amount, Badge, Button, Card, CardContent, CardHeader, CardTitle, DataTable, DatePicker, ErrorAlert, formatDate, LoadMore, Loading, MoneyField, PageTitle, ResponsiveDialog, SelectField,
-  TextField, ToggleGroup, ToggleGroupItem, tone, useAction, useConfirm, useLoad, usePaged,
+  Actions,
+  Amount,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  DataTable,
+  DatePicker,
+  ErrorAlert,
+  formatDate,
+  LoadMore,
+  Loading,
+  MoneyField,
+  PageTitle,
+  ResponsiveDialog,
+  SelectField,
+  TextField,
+  ToggleGroup,
+  ToggleGroupItem,
+  tone,
+  useAction,
+  useConfirm,
+  useLoad,
+  usePaged,
 } from "@huponx/ui-kit";
-import { ArchiveRestore, Archive, HandCoins, Pencil, PiggyBank, Share2 } from "lucide-react";
+import { ArchiveRestore, Archive, CircleCheck, HandCoins, Link2, Pencil, PiggyBank, RotateCcw, Share2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
@@ -11,8 +35,101 @@ import type { GrantLevel } from "../components/AccessGrants";
 import { GoalBadges, GoalProgress } from "../components/SavingsParts";
 import { useFinanceContext } from "../context";
 import { newKey } from "../finance";
-import type { SavingsAllocation, SavingsGoal, Visibility } from "../finance";
+import type { SavingsAllocation, SavingsGoal, Transaction, Visibility } from "../finance";
 import { REMINDER_DAYS } from "./Savings";
+
+/** Confirms that the goal did its job. What it still holds goes back to its accounts, or stays on the goal. */
+function MarkUsedDialog({ goal, onClose }: { goal: SavingsGoal; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { api, reload, money } = useFinanceContext();
+  const act = useAction();
+  const [release, setRelease] = useState("release");
+  const [key] = useState(newKey);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (await act.run(() => api.markSavingsGoalUsed(goal.id, { key, releaseUnused: goal.allocated > 0 && release === "release" }))) {
+      reload();
+      onClose();
+    }
+  }
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("savings.markUsedTitle")} description={t("savings.markUsedHint")}>
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        <ErrorAlert error={act.error} />
+        {goal.allocated > 0 ? (
+          <SelectField
+            label={t("savings.unused")}
+            value={release}
+            onValueChange={setRelease}
+            options={[
+              { value: "release", label: t("savings.releaseRest", { amount: money(goal.allocated, goal.currency) }) },
+              { value: "keep", label: t("savings.keepRest", { amount: money(goal.allocated, goal.currency) }) },
+            ]}
+          />
+        ) : null}
+        <Actions>
+          <Button type="submit" busy={act.busy}>
+            {t("savings.markUsed")}
+          </Button>
+        </Actions>
+      </form>
+    </ResponsiveDialog>
+  );
+}
+
+/** Gives money of the goal to an expense or a transfer of this month that exists: nothing is posted, the goal is only told. */
+function LinkDialog({ goal, onClose }: { goal: SavingsGoal; onClose: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { api, reload, money, month, accountName } = useFinanceContext();
+  const act = useAction();
+  const list = useLoad(() => api.transactions({ month, status: "posted" }, ""), [api, month]);
+  const heldOn = (id: string) => goal.allocations.find((a) => !a.masked && a.accountId === id)?.amount ?? 0;
+  const sourceOf = (x: Transaction) => (x.type === "transfer" ? x.fromAccountId : x.accountId);
+  // what can still be covered: it left an account the goal holds money on, and is not covered by goals already
+  const left = (x: Transaction) => x.amount - x.savingsUses.reduce((n, u) => n + u.amount, 0);
+  const options = (list.data?.items ?? []).filter((x) => (x.type === "expense" || x.type === "transfer") && !x.voided && !x.debtPaymentId && heldOn(sourceOf(x)) > 0 && left(x) > 0);
+  const [txId, setTxId] = useState("");
+  const [amount, setAmount] = useState<number | null>(null);
+  const [key] = useState(newKey);
+  const chosen = options.find((x) => x.id === txId);
+  const most = chosen ? Math.min(heldOn(sourceOf(chosen)), left(chosen)) : 0;
+  const label = (x: Transaction) => `${formatDate(x.occurredOn, i18n.resolvedLanguage)} · ${x.type === "transfer" ? t("form.transfer") : t("form.expense")} · ${accountName(sourceOf(x))}`;
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!chosen || !amount || amount > most) return;
+    if (await act.run(() => api.useSavings(goal.id, { key, transactionId: chosen.id, amount }))) {
+      reload();
+      onClose();
+    }
+  }
+  return (
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("savings.linkTitle")} description={t("savings.linkHint")}>
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+        <ErrorAlert error={act.error} />
+        {list.loading && !list.data ? <Loading /> : null}
+        {list.data && options.length === 0 ? <p className="text-sm text-muted-foreground">{t("savings.linkNone")}</p> : null}
+        {options.length > 0 ? (
+          <SelectField
+            label={t("savings.linkChoose")}
+            value={txId}
+            onValueChange={(v) => {
+              setTxId(v);
+              const x = options.find((o) => o.id === v);
+              setAmount(x ? Math.min(heldOn(sourceOf(x)), left(x)) : null);
+            }}
+            options={options.map((x) => ({ value: x.id, label: label(x), detail: money(x.amount, x.currency) }))}
+          />
+        ) : null}
+        {chosen ? <MoneyField label={t("savings.linkAmount")} value={amount} onValueChange={(v) => setAmount(v === null ? null : Math.min(v, most))} currency={goal.currency} shorthand locale={i18n.resolvedLanguage} /> : null}
+        <Actions>
+          <Button type="submit" busy={act.busy} disabled={!chosen || !amount}>
+            {t("savings.linkPayment")}
+          </Button>
+        </Actions>
+      </form>
+    </ResponsiveDialog>
+  );
+}
 
 /** Set money of an account aside for the goal. The picker shows what is available on each account (its balance minus what the goals already claim). */
 function ContributeDialog({ goal, onClose }: { goal: SavingsGoal; onClose: () => void }) {
@@ -40,12 +157,7 @@ function ContributeDialog({ goal, onClose }: { goal: SavingsGoal; onClose: () =>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <ErrorAlert error={act.error} />
         {usable.length === 0 ? <p className="text-sm text-muted-foreground">{t("savings.noAccounts", { currency: goal.currency })}</p> : null}
-        <SelectField
-          label={t("savings.account")}
-          value={accountId}
-          onValueChange={setAccountId}
-          options={usable.map((a) => ({ value: a.id, label: a.name, detail: t("savings.availableOf", { amount: money(a.available, a.currency) }) }))}
-        />
+        <SelectField label={t("savings.account")} value={accountId} onValueChange={setAccountId} options={usable.map((a) => ({ value: a.id, label: a.name, detail: t("savings.availableOf", { amount: money(a.available, a.currency) }) }))} />
         <MoneyField
           label={t("form.amount")}
           value={amount}
@@ -95,21 +207,8 @@ function WithdrawDialog({ goal, account, onClose }: { goal: SavingsGoal; account
     <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("savings.withdraw")} description={t("savings.withdrawHint")}>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         <ErrorAlert error={act.error} />
-        <SelectField
-          label={t("savings.account")}
-          value={accountId}
-          onValueChange={setAccountId}
-          options={held.map((h) => ({ value: h.accountId, label: label(h), detail: t("savings.heldOn", { amount: money(h.amount, goal.currency) }) }))}
-        />
-        <MoneyField
-          label={t("form.amount")}
-          value={amount}
-          onValueChange={setAmount}
-          currency={goal.currency}
-          shorthand
-          locale={i18n.resolvedLanguage}
-          error={over ? t("savings.overAllocation", { amount: money(holds, goal.currency) }) : undefined}
-        />
+        <SelectField label={t("savings.account")} value={accountId} onValueChange={setAccountId} options={held.map((h) => ({ value: h.accountId, label: label(h), detail: t("savings.heldOn", { amount: money(h.amount, goal.currency) }) }))} />
+        <MoneyField label={t("form.amount")} value={amount} onValueChange={setAmount} currency={goal.currency} shorthand locale={i18n.resolvedLanguage} error={over ? t("savings.overAllocation", { amount: money(holds, goal.currency) }) : undefined} />
         <Button type="button" variant="outline" size="sm" className="self-end" onClick={() => setAmount(holds)}>
           {t("savings.all")}
         </Button>
@@ -154,13 +253,7 @@ function EditGoalDialog({ goal, onClose }: { goal: SavingsGoal; onClose: () => v
           <DatePicker value={targetDate} onChange={setTargetDate} locale={i18n.resolvedLanguage} clearable aria-label={t("savings.targetDate")} />
         </div>
         <MoneyField label={t("savings.monthly")} value={monthly} onValueChange={setMonthly} currency={goal.currency} shorthand locale={i18n.resolvedLanguage} />
-        <SelectField
-          label={t("savings.reminderDay")}
-          hint={t("savings.reminderDayHint")}
-          value={day}
-          onValueChange={setDay}
-          options={[{ value: "none", label: t("common.none") }, ...REMINDER_DAYS.map((d) => ({ value: d, label: d }))]}
-        />
+        <SelectField label={t("savings.reminderDay")} hint={t("savings.reminderDayHint")} value={day} onValueChange={setDay} options={[{ value: "none", label: t("common.none") }, ...REMINDER_DAYS.map((d) => ({ value: d, label: d }))]} />
         <TextField label={t("savings.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         <Actions>
           <Button type="submit" busy={act.busy} disabled={!valid}>
@@ -217,7 +310,7 @@ export function SavingsDetail() {
   const { api, tick, reload, workspace, accountName, money, memberName } = useFinanceContext();
   const g = useLoad(() => api.savingsGoal(goalId), [api, goalId, tick]);
   const paged = usePaged((tok) => api.savingsEntries({ goalId }, tok), [api, goalId, tick]);
-  const [dialog, setDialog] = useState<"contribute" | "withdraw" | "edit" | "access">();
+  const [dialog, setDialog] = useState<"contribute" | "withdraw" | "edit" | "access" | "used" | "link">();
   const [from, setFrom] = useState<string>();
   const act = useAction();
   const { confirm, dialog: confirmDialog } = useConfirm({ title: t("common.confirmTitle"), confirm: t("common.confirm"), cancel: t("common.cancel"), close: t("common.close") });
@@ -232,11 +325,17 @@ export function SavingsDetail() {
   async function restore() {
     if (await act.run(() => api.restoreSavingsGoal(goal.id))) reload();
   }
+  async function reopen() {
+    if (await act.run(() => api.reopenSavingsGoal(goal.id))) reload();
+  }
+  const used = goal.status === "used";
   return (
     <>
       {confirmDialog}
       {dialog === "contribute" ? <ContributeDialog goal={goal} onClose={() => setDialog(undefined)} /> : null}
       {dialog === "withdraw" ? <WithdrawDialog goal={goal} account={from} onClose={() => setDialog(undefined)} /> : null}
+      {dialog === "used" ? <MarkUsedDialog goal={goal} onClose={() => setDialog(undefined)} /> : null}
+      {dialog === "link" ? <LinkDialog goal={goal} onClose={() => setDialog(undefined)} /> : null}
       {dialog === "edit" ? <EditGoalDialog goal={goal} onClose={() => setDialog(undefined)} /> : null}
       {dialog === "access" ? <AccessDialog goal={goal} onClose={() => setDialog(undefined)} /> : null}
       <PageTitle
@@ -268,10 +367,12 @@ export function SavingsDetail() {
         <Actions className="max-sm:justify-end max-sm:gap-1">
           {goal.canWrite ? (
             <>
-              <Button onClick={() => setDialog("contribute")} data-testid="contribute" title={t("savings.contribute")}>
-                <PiggyBank aria-hidden="true" />
-                <span className="max-sm:sr-only">{t("savings.contribute")}</span>
-              </Button>
+              {used ? null : (
+                <Button onClick={() => setDialog("contribute")} data-testid="contribute" title={t("savings.contribute")}>
+                  <PiggyBank aria-hidden="true" />
+                  <span className="max-sm:sr-only">{t("savings.contribute")}</span>
+                </Button>
+              )}
               <Button
                 variant="outline"
                 disabled={goal.allocations.length === 0}
@@ -285,6 +386,18 @@ export function SavingsDetail() {
                 <HandCoins aria-hidden="true" />
                 <span className="max-sm:sr-only">{t("savings.withdraw")}</span>
               </Button>
+              {used ? null : (
+                <>
+                  <Button variant="outline" onClick={() => setDialog("link")} data-testid="link-payment" title={t("savings.linkPayment")}>
+                    <Link2 aria-hidden="true" />
+                    <span className="max-sm:sr-only">{t("savings.linkPayment")}</span>
+                  </Button>
+                  <Button variant="outline" onClick={() => setDialog("used")} data-testid="mark-used" title={t("savings.markUsed")}>
+                    <CircleCheck aria-hidden="true" />
+                    <span className="max-sm:sr-only">{t("savings.markUsed")}</span>
+                  </Button>
+                </>
+              )}
               <Button variant="outline" className={tone.edit} onClick={() => setDialog("edit")} title={t("savings.edit")}>
                 <Pencil aria-hidden="true" />
                 <span className="max-sm:sr-only">{t("savings.edit")}</span>
@@ -297,6 +410,12 @@ export function SavingsDetail() {
                 <Button variant="outline" onClick={() => setDialog("access")} title={t("savings.access")}>
                   <Share2 aria-hidden="true" />
                   <span className="max-sm:sr-only">{t("savings.access")}</span>
+                </Button>
+              ) : null}
+              {used ? (
+                <Button variant="outline" onClick={() => void reopen()} data-testid="reopen" title={t("savings.reopen")}>
+                  <RotateCcw aria-hidden="true" />
+                  <span className="max-sm:sr-only">{t("savings.reopen")}</span>
                 </Button>
               ) : null}
               <Button variant="ghost" onClick={() => void archive()} title={t("savings.archive")}>
@@ -314,6 +433,7 @@ export function SavingsDetail() {
           </Button>
         </Actions>
       ) : null}
+      {used && !goal.archived ? <p className="text-sm text-muted-foreground">{t("savings.usedNote")}</p> : null}
       <Card>
         <CardHeader>
           <CardTitle>{t("savings.allocations")}</CardTitle>
@@ -352,8 +472,16 @@ export function SavingsDetail() {
           { header: t("form.date"), cell: (e) => formatDate(e.occurredOn, i18n.resolvedLanguage) },
           { header: t("savings.account"), className: "hidden sm:table-cell", cell: (e) => (e.accountMasked ? t("common.privateAccount") : accountName(e.accountId)) },
           { header: t("form.note"), className: "hidden md:table-cell", cell: (e) => e.note || memberName(e.createdBy) },
-          { header: "", cell: (e) => <Badge variant={e.kind === "contribution" ? "success" : "secondary"}>{t(`savings.${e.kind}`)}</Badge> },
-          { header: t("form.amount"), className: "text-right font-medium", cell: (e) => <Amount minor={e.amount} currency={e.currency} kind={e.kind === "contribution" ? "in" : undefined} /> },
+          {
+            header: "",
+            cell: (e) => (
+              <Badge variant={e.kind === "contribution" || e.kind === "unuse" ? "success" : "secondary"}>
+                {/* a use names what used the money; the withdrawal made when the goal was marked as used is the part that was not used */}
+                {e.kind === "use" && e.debtPaymentId ? t("savings.debtPaid") : e.kind === "withdrawal" && e.closing ? t("savings.unused") : t(`savings.${e.kind}`)}
+              </Badge>
+            ),
+          },
+          { header: t("form.amount"), className: "text-right font-medium", cell: (e) => <Amount minor={e.amount} currency={e.currency} kind={e.kind === "contribution" || e.kind === "unuse" ? "in" : undefined} /> },
         ]}
       />
       <LoadMore paged={paged} />

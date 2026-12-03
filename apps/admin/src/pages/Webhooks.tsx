@@ -58,7 +58,8 @@ export function Webhooks() {
   return (
     <>
       {dialog}
-      <PageTitle description={t("webhooks.intro")}
+      <PageTitle
+        description={t("webhooks.intro")}
         actions={
           <Can route={ROUTES.putWebhook}>
             <Button onClick={() => open()}>
@@ -137,12 +138,25 @@ export function Webhooks() {
                   cell: (w) => (
                     <div className="flex flex-col">
                       <strong>{w.name}</strong>
-                      <span className="max-w-xs truncate text-xs text-muted-foreground" title={w.url}>{w.url}</span>
+                      <span className="max-w-xs truncate text-xs text-muted-foreground" title={w.url}>
+                        {w.url}
+                      </span>
                     </div>
                   ),
                 },
                 { header: t("webhooks.kind"), cell: (w) => t(`webhooks.kinds.${w.kind}`) },
-                { header: t("webhooks.events"), cell: (w) => <span className="flex flex-wrap gap-1">{w.events.map((e) => <Badge key={e} variant="secondary">{e}</Badge>)}</span> },
+                {
+                  header: t("webhooks.events"),
+                  cell: (w) => (
+                    <span className="flex flex-wrap gap-1">
+                      {w.events.map((e) => (
+                        <Badge key={e} variant="secondary">
+                          {e}
+                        </Badge>
+                      ))}
+                    </span>
+                  ),
+                },
                 { header: t("webhooks.status"), cell: (w) => <Badge variant={w.enabled ? "default" : "secondary"}>{w.enabled ? t("webhooks.on") : t("webhooks.off")}</Badge> },
                 {
                   header: <span className="sr-only">{t("webhooks.actions")}</span>,

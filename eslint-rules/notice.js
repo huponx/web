@@ -13,12 +13,7 @@ const SETTER = /^set(Error|Err|Notice|Done|Result|Message|Success|Info|Status)$/
 function isClear(stmt) {
   if (stmt.type !== "ExpressionStatement" || stmt.expression.type !== "CallExpression") return false;
   const { callee, arguments: args } = stmt.expression;
-  return (
-    callee.type === "Identifier" &&
-    SETTER.test(callee.name) &&
-    args.length === 1 &&
-    ((args[0].type === "Identifier" && args[0].name === "undefined") || (args[0].type === "Literal" && args[0].value === null))
-  );
+  return callee.type === "Identifier" && SETTER.test(callee.name) && args.length === 1 && ((args[0].type === "Identifier" && args[0].name === "undefined") || (args[0].type === "Literal" && args[0].value === null));
 }
 
 function hasAsyncWork(node, visitorKeys) {
@@ -41,8 +36,7 @@ export default {
     type: "problem",
     schema: [],
     messages: {
-      clearBefore:
-        "Do not clear the notice before the async action: it disappears and comes back. Keep it on screen while the call runs and clear or replace it when the call ends (or use useAction).",
+      clearBefore: "Do not clear the notice before the async action: it disappears and comes back. Keep it on screen while the call runs and clear or replace it when the call ends (or use useAction).",
     },
   },
   create(context) {

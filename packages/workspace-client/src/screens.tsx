@@ -247,10 +247,7 @@ function InviteForm({ api, workspace, labels, link, setLink, onCreated }: { api:
           label={labels.invites.roleLabel}
           value={role}
           onValueChange={(v) => setRole(v as "admin" | "member")}
-          options={[
-            { value: "member", label: labels.roles.member },
-            ...(workspace.role === "owner" ? [{ value: "admin", label: labels.roles.admin }] : []),
-          ]}
+          options={[{ value: "member", label: labels.roles.member }, ...(workspace.role === "owner" ? [{ value: "admin", label: labels.roles.admin }] : [])]}
         />
         <Button type="submit" busy={act.busy}>
           {labels.invites.create}

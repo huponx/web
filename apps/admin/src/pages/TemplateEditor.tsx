@@ -68,11 +68,7 @@ export function TemplateEditor() {
         <Badge variant="secondary">{locale}</Badge>
         <Badge variant="secondary">{t(`templates.channel.${channel}`)}</Badge>
         {doc.data?.customized ? <Badge>{t("templateEditor.customized", { version: doc.data.version })}</Badge> : <Badge variant="secondary">{t("templateEditor.builtIn")}</Badge>}
-        {doc.data?.customized && doc.data.updatedBy ? (
-          <span className="text-muted-foreground">
-            {t("templateEditor.updatedBy", { by: doc.data.updatedBy, at: when(doc.data.updatedAt, i18n.language) })}
-          </span>
-        ) : null}
+        {doc.data?.customized && doc.data.updatedBy ? <span className="text-muted-foreground">{t("templateEditor.updatedBy", { by: doc.data.updatedBy, at: when(doc.data.updatedAt, i18n.language) })}</span> : null}
       </div>
 
       <ErrorAlert error={doc.error} />
@@ -83,7 +79,10 @@ export function TemplateEditor() {
             <CardHeader>
               <CardTitle>{t("templateEditor.content")}</CardTitle>
               <CardDescription>
-                {t("templateEditor.keys")} {keys.map((k) => <code key={k} className="mr-1 rounded bg-muted px-1">{`{{.${k}}}`}</code>)}
+                {t("templateEditor.keys")}{" "}
+                {keys.map((k) => (
+                  <code key={k} className="mr-1 rounded bg-muted px-1">{`{{.${k}}}`}</code>
+                ))}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -123,7 +122,11 @@ export function TemplateEditor() {
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 {rendered.subject ? <strong data-testid="preview-subject">{rendered.subject}</strong> : null}
-                {rendered.text ? <pre className="whitespace-pre-wrap rounded bg-muted p-3 text-sm" data-testid="preview-text">{rendered.text}</pre> : null}
+                {rendered.text ? (
+                  <pre className="whitespace-pre-wrap rounded bg-muted p-3 text-sm" data-testid="preview-text">
+                    {rendered.text}
+                  </pre>
+                ) : null}
                 {rendered.html ? <iframe title={t("templateEditor.html")} sandbox="" srcDoc={rendered.html} className="h-96 w-full rounded border bg-white" /> : null}
               </CardContent>
             </Card>
@@ -139,7 +142,11 @@ export function TemplateEditor() {
                 <div key={v.version} className="flex items-center justify-between gap-2 text-sm" data-testid="template-version">
                   <span>
                     <strong>v{v.version}</strong> · {v.updatedBy || "?"} · {when(v.updatedAt, i18n.language)}
-                    {v.reverted ? <Badge variant="secondary" className="ml-2">{t("templateEditor.revertedEntry")}</Badge> : null}
+                    {v.reverted ? (
+                      <Badge variant="secondary" className="ml-2">
+                        {t("templateEditor.revertedEntry")}
+                      </Badge>
+                    ) : null}
                   </span>
                   {!v.reverted && v.content ? (
                     <Button variant="ghost" size="sm" onClick={() => setDraft({ subject: v.content?.subject ?? "", text: v.content?.text ?? "", html: v.content?.html ?? "" })}>

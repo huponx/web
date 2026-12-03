@@ -22,10 +22,7 @@ export function Clients() {
   // the fields of the form, and the filter applied by Search
   const [draft, setDraft] = useState<Filter>({ query: "", type: ALL });
   const [filter, setFilter] = useState<Filter>({ query: "", type: ALL });
-  const paged = usePaged(
-    (token) => api.listClientsPage({ query: filter.query, type: filter.type === ALL ? undefined : filter.type }, token),
-    [api, filter.query, filter.type],
-  );
+  const paged = usePaged((token) => api.listClientsPage({ query: filter.query, type: filter.type === ALL ? undefined : filter.type }, token), [api, filter.query, filter.type]);
   const { items: data, error, loading } = paged;
   const deleted = useFlash<{ deleted?: string }>()?.deleted;
 
@@ -59,13 +56,7 @@ export function Clients() {
             }}
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label={t("clients.search")}
-                value={draft.query}
-                onChange={(e) => setDraft((d) => ({ ...d, query: e.target.value }))}
-                onClear={() => setDraft((d) => ({ ...d, query: "" }))}
-                hint={t("clients.searchHint")}
-              />
+              <TextField label={t("clients.search")} value={draft.query} onChange={(e) => setDraft((d) => ({ ...d, query: e.target.value }))} onClear={() => setDraft((d) => ({ ...d, query: "" }))} hint={t("clients.searchHint")} />
               <SelectField
                 label={t("clients.col.type")}
                 value={draft.type}
@@ -118,7 +109,9 @@ export function Clients() {
                     <Actions>
                       <Button asChild variant="outline" size="sm" className={ROW_ACTION}>
                         <Link to={`/clients/${encodeURIComponent(c.clientId)}`} aria-label={t("clients.manageAria", { id: c.clientId })}>
-                          <ActionLabel icon={Pencil} iconClassName={iconTone.edit}>{t("clients.manage")}</ActionLabel>
+                          <ActionLabel icon={Pencil} iconClassName={iconTone.edit}>
+                            {t("clients.manage")}
+                          </ActionLabel>
                         </Link>
                       </Button>
                     </Actions>

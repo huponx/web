@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@huponx/auth-client": "workspace:*",
+    "@huponx/integration-client": "workspace:*",
     "@huponx/ui-kit": "workspace:^",
     "@tailwindcss/vite": "^4.3.5",
     "i18next": "^27.2.3",

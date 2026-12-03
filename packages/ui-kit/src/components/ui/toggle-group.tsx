@@ -8,17 +8,15 @@ export function ToggleGroup({ className, ...props }: ComponentProps<typeof Toggl
 }
 
 /** forwardRef: it is the trigger of a Tooltip (`asChild`), which needs the element. */
-export const ToggleGroupItem = forwardRef<ElementRef<typeof ToggleGroupPrimitive.Item>, ComponentProps<typeof ToggleGroupPrimitive.Item>>(
-  function ToggleGroupItem({ className, ...props }, ref) {
-    return (
-      <ToggleGroupPrimitive.Item
-        ref={ref}
-        className={cn(
-          "inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground [&_svg]:size-4",
-          className,
-        )}
-        {...props}
-      />
-    );
-  },
-);
+export const ToggleGroupItem = forwardRef<ElementRef<typeof ToggleGroupPrimitive.Item>, ComponentProps<typeof ToggleGroupPrimitive.Item>>(function ToggleGroupItem({ className, ...props }, ref) {
+  return (
+    <ToggleGroupPrimitive.Item
+      ref={ref}
+      className={cn(
+        "inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground [&_svg]:size-4",
+        className,
+      )}
+      {...props}
+    />
+  );
+});

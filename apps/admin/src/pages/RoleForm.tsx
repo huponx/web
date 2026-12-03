@@ -45,15 +45,7 @@ function Editor({ role, catalog, reload, createdNote }: { role?: Role; catalog?:
             <CardTitle>{t("roles.form.details")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
-            <TextField
-              label={t("roles.new.name")}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              pattern="[a-z][a-z0-9_.\-]*"
-              hint={editing ? t("roles.form.nameFixed") : t("roles.new.nameHint")}
-              disabled={editing}
-            />
+            <TextField label={t("roles.new.name")} value={name} onChange={(e) => setName(e.target.value)} required pattern="[a-z][a-z0-9_.\-]*" hint={editing ? t("roles.form.nameFixed") : t("roles.new.nameHint")} disabled={editing} />
             <TextField label={t("roles.new.description")} value={description} onChange={(e) => setDescription(e.target.value)} disabled={!canWrite} />
           </CardContent>
         </Card>
@@ -129,13 +121,7 @@ export function RoleForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Editor
-        key={role.name}
-        role={role}
-        catalog={catalog.data}
-        reload={roles.reload}
-        createdNote={state?.created ? t("roles.new.created", { name: state.created }) : undefined}
-      />
+      <Editor key={role.name} role={role} catalog={catalog.data} reload={roles.reload} createdNote={state?.created ? t("roles.new.created", { name: state.created }) : undefined} />
       <Can route={ROUTES.putRole}>
         <DeleteSection role={role} />
       </Can>

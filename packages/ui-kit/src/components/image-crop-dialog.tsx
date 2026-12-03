@@ -144,17 +144,7 @@ export function ImageCropDialog({ file, open, onCancel, onConfirm, labels }: Pro
         </div>
         <label className="flex items-center gap-3 text-sm">
           <span>{labels.zoom}</span>
-          <input
-            type="range"
-            className="min-w-0 flex-1 accent-primary"
-            min={1}
-            max={MAX_ZOOM}
-            step={0.01}
-            value={view.zoom}
-            disabled={!size}
-            data-testid="crop-zoom"
-            onChange={(ev) => zoomBy(Number(ev.target.value) - view.zoom)}
-          />
+          <input type="range" className="min-w-0 flex-1 accent-primary" min={1} max={MAX_ZOOM} step={0.01} value={view.zoom} disabled={!size} data-testid="crop-zoom" onChange={(ev) => zoomBy(Number(ev.target.value) - view.zoom)} />
         </label>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel}>

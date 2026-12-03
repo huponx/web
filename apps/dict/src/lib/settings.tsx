@@ -1,12 +1,5 @@
 import { useAuth } from "@huponx/auth-client";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { DEFAULT_SYSTEM, DEFAULT_USER, useDictionary } from "../api";
 import type { MySettings, UserSettings } from "../api";
@@ -83,21 +76,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [api],
   );
 
-  const setFsrs = useCallback(
-    (fsrsTrainedAt: string, fsrsReviewCount: number) =>
-      setSettings((prev) => ({ ...prev, fsrsTrainedAt, fsrsReviewCount })),
-    [],
-  );
+  const setFsrs = useCallback((fsrsTrainedAt: string, fsrsReviewCount: number) => setSettings((prev) => ({ ...prev, fsrsTrainedAt, fsrsReviewCount })), []);
 
-  const value = useMemo(
-    () => ({ settings, loaded, known, save, setFsrs }),
-    [settings, loaded, known, save, setFsrs],
-  );
-  return (
-    <SettingsContext.Provider value={value}>
-      {children}
-    </SettingsContext.Provider>
-  );
+  const value = useMemo(() => ({ settings, loaded, known, save, setFsrs }), [settings, loaded, known, save, setFsrs]);
+  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 
 export function useSettings(): Value {

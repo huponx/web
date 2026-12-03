@@ -1,19 +1,8 @@
 import { AccountMenu, Can, HeaderNotifications, RequireAuth, useAuth } from "@huponx/auth-client";
 import { errorMessage } from "./lib/errors";
 import { AppShell, Button, PageMessage, systemStyleOf, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
-import type {
-  Crumb,
-  SystemStyleReply,
-  NavItem,
-  ShellLabels,
-  ShellLink,
-} from "@huponx/ui-kit";
-import {
-  BookMarked,
-  GraduationCap,
-  Search,
-  Settings as SettingsIcon,
-} from "lucide-react";
+import type { Crumb, SystemStyleReply, NavItem, ShellLabels, ShellLink } from "@huponx/ui-kit";
+import { BookMarked, GraduationCap, Search, Settings as SettingsIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { LANGUAGE_STORAGE_KEY, languages } from "./i18n";
@@ -33,9 +22,7 @@ const link = NavLink as unknown as ShellLink;
 /** Applies the style the administrator picked for the whole system (the cached one is used until it arrives). */
 function SystemStyle() {
   const { client } = useAuth();
-  useSystemStyle(() =>
-    client.api<SystemStyleReply>("GET", "/api/ui-style").then(systemStyleOf),
-  );
+  useSystemStyle(() => client.api<SystemStyleReply>("GET", "/api/ui-style").then(systemStyleOf));
   return null;
 }
 
@@ -118,7 +105,8 @@ function Shell() {
             breadcrumbs={breadcrumbs}
             link={link}
             labels={labels}
-            userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} settings={can(ROUTES.listSaved) ? { to: "/settings", labelKey: "nav.settings" } : undefined} />} notifications={<HeaderNotifications />}
+            userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} settings={can(ROUTES.listSaved) ? { to: "/settings", labelKey: "nav.settings" } : undefined} />}
+            notifications={<HeaderNotifications />}
           >
             <Routes>
               <Route
@@ -153,10 +141,7 @@ function Shell() {
                   </Can>
                 }
               />
-              <Route
-                path="*"
-                element={<PageMessage>{t("common.notFound")}</PageMessage>}
-              />
+              <Route path="*" element={<PageMessage>{t("common.notFound")}</PageMessage>} />
             </Routes>
           </AppShell>
         </LookupMemoProvider>

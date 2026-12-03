@@ -34,10 +34,7 @@ const triggerClass =
   "flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-transparent px-3 text-left text-base shadow-xs outline-none transition-colors md:text-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=open]:border-ring data-[state=open]:ring-[3px] data-[state=open]:ring-ring/50";
 
 /** The field a picker opens from. Radix puts the open state, the click and the ARIA on it. */
-const Field = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { text: string; placeholder: string; icon: ReactNode }>(function Field(
-  { text, placeholder, icon, className, ...props },
-  ref,
-) {
+const Field = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { text: string; placeholder: string; icon: ReactNode }>(function Field({ text, placeholder, icon, className, ...props }, ref) {
   return (
     <button ref={ref} type="button" aria-haspopup="dialog" className={cn(triggerClass, className)} {...props}>
       <span className={cn("min-w-0 flex-1 truncate", !text && "text-muted-foreground")} data-testid="picker-value">
@@ -246,9 +243,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const shown = splitDateTime(value);
   const text = shown.date ? `${formatDate(shown.date, locale)}, ${shown.time}` : "";
   const summary = draft.date ? `${formatDate(draft.date, locale)}, ${toTimeStr(draft.time)}` : "";
-  const calendar = (size: "md" | "lg") => (
-    <Calendar value={draft.date} onSelect={(d) => setDraft((x) => ({ ...x, date: d }))} min={min} max={max} weekStartsOn={weekStartsOn} locale={locale} size={size} />
-  );
+  const calendar = (size: "md" | "lg") => <Calendar value={draft.date} onSelect={(d) => setDraft((x) => ({ ...x, date: d }))} min={min} max={max} weekStartsOn={weekStartsOn} locale={locale} size={size} />;
   return (
     <>
       <PickerSurface
