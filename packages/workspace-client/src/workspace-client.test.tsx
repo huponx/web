@@ -8,6 +8,8 @@ import { workspaceApi } from "./api";
 import { defaultLabels } from "./labels";
 import { defaultWorkspace, useWorkspace, WorkspaceProvider } from "./provider";
 import { CreateFamilyDialog, JoinWorkspace, WorkspaceSettings } from "./screens";
+import { WorkspacePage } from "./workspace-page";
+import { WorkspaceSidebarSwitch } from "./workspace-switch";
 
 function client(handler: (method: string, path: string, body?: unknown) => unknown): AuthClient & { calls: [string, string, unknown?][] } {
   const calls: [string, string, unknown?][] = [];
@@ -22,7 +24,12 @@ function client(handler: (method: string, path: string, body?: unknown) => unkno
 
 describe("workspaceApi", () => {
   it("reads the protojson of the gateway", async () => {
-    const c = client(() => ({ workspaces: [{ id: "p", kind: "WORKSPACE_KIND_PERSONAL", role: "WORKSPACE_ROLE_OWNER", memberCount: 1 }, { id: "f", kind: "WORKSPACE_KIND_FAMILY", name: "Home", role: "WORKSPACE_ROLE_ADMIN", memberCount: 3 }] }));
+    const c = client(() => ({
+      workspaces: [
+        { id: "p", kind: "WORKSPACE_KIND_PERSONAL", role: "WORKSPACE_ROLE_OWNER", memberCount: 1 },
+        { id: "f", kind: "WORKSPACE_KIND_FAMILY", name: "Home", role: "WORKSPACE_ROLE_ADMIN", memberCount: 3 },
+      ],
+    }));
     const list = await workspaceApi(c).list();
     expect(list).toEqual([
       { id: "p", kind: "personal", name: "", role: "owner", memberCount: 1 },
@@ -69,7 +76,12 @@ function Probe() {
 
 describe("WorkspaceProvider", () => {
   it("says which workspace the URL names and remembers the choice per user", async () => {
-    const c = client(() => ({ workspaces: [{ id: "p", kind: "WORKSPACE_KIND_PERSONAL", role: "WORKSPACE_ROLE_OWNER" }, { id: "f", kind: "WORKSPACE_KIND_FAMILY", name: "Home", role: "WORKSPACE_ROLE_OWNER" }] }));
+    const c = client(() => ({
+      workspaces: [
+        { id: "p", kind: "WORKSPACE_KIND_PERSONAL", role: "WORKSPACE_ROLE_OWNER" },
+        { id: "f", kind: "WORKSPACE_KIND_FAMILY", name: "Home", role: "WORKSPACE_ROLE_OWNER" },
+      ],
+    }));
     const onSwitch = vi.fn();
     render(
       <WorkspaceProvider api={workspaceApi(c)} userId="u1" activeId="p" onSwitch={onSwitch}>
@@ -97,7 +109,13 @@ describe("WorkspaceProvider", () => {
 const family = (role: "owner" | "admin" | "member") => ({ id: "f", kind: "family" as const, name: "Home", role, memberCount: 2 });
 const settingsClient = () =>
   client((method, path) => {
-    if (path.endsWith("/members")) return { members: [{ userId: "u1", email: "me@x.co", role: "WORKSPACE_ROLE_OWNER" }, { userId: "u2", email: "kid@x.co", displayName: "Kid", role: "WORKSPACE_ROLE_MEMBER" }] };
+    if (path.endsWith("/members"))
+      return {
+        members: [
+          { userId: "u1", email: "me@x.co", role: "WORKSPACE_ROLE_OWNER" },
+          { userId: "u2", email: "kid@x.co", displayName: "Kid", role: "WORKSPACE_ROLE_MEMBER" },
+        ],
+      };
     if (path.endsWith("/invites") && method === "GET") return { invites: [{ id: "i1", role: "WORKSPACE_ROLE_MEMBER", email: "new@x.co", status: "INVITE_STATUS_PENDING" }] };
     if (path.endsWith("/invites") && method === "POST") return { invite: { id: "i2", role: "WORKSPACE_ROLE_MEMBER", status: "INVITE_STATUS_PENDING" }, link: "https://money/join/secret" };
     return {};
@@ -151,7 +169,13 @@ describe("JoinWorkspace", () => {
   });
   it("sends one request for the link even when the effect runs twice (StrictMode)", async () => {
     const c = client(() => ({ workspace: { id: "f", kind: "WORKSPACE_KIND_FAMILY", name: "Home", role: "WORKSPACE_ROLE_MEMBER" } }));
-    render(wrap(<StrictMode><JoinWorkspace api={workspaceApi(c)} token="tok" labels={defaultLabels} onJoined={() => undefined} /></StrictMode>));
+    render(
+      wrap(
+        <StrictMode>
+          <JoinWorkspace api={workspaceApi(c)} token="tok" labels={defaultLabels} onJoined={() => undefined} />
+        </StrictMode>,
+      ),
+    );
     expect(await screen.findByText("You joined Home.")).toBeTruthy();
     expect(c.calls.filter(([, p]) => p === "/api/workspace-invites/accept")).toHaveLength(1);
   });
@@ -174,5 +198,65 @@ describe("CreateFamilyDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(c.calls[0]).toEqual(["POST", "/api/workspaces", { name: "Home" }]);
+  });
+});
+
+const two = () =>
+  client((method, path) => {
+    if (path === "/api/workspaces" && method === "GET")
+      return {
+        workspaces: [
+          { id: "p", kind: "WORKSPACE_KIND_PERSONAL", role: "WORKSPACE_ROLE_OWNER" },
+          { id: "f", kind: "WORKSPACE_KIND_FAMILY", name: "Home", role: "WORKSPACE_ROLE_OWNER" },
+        ],
+      };
+    if (path === "/api/workspaces" && method === "POST") return { workspace: { id: "n", kind: "WORKSPACE_KIND_FAMILY", name: "Trip", role: "WORKSPACE_ROLE_OWNER" } };
+    return { members: [], invites: [] };
+  });
+
+describe("WorkspaceSidebarSwitch", () => {
+  it("lists the workspaces, switches and creates a family", async () => {
+    const onSwitch = vi.fn();
+    const c = two();
+    const api = workspaceApi(c);
+    render(
+      wrap(
+        <WorkspaceProvider api={api} userId="u1" activeId="p" onSwitch={onSwitch}>
+          <WorkspaceSidebarSwitch api={api} labels={defaultLabels} />
+        </WorkspaceProvider>,
+      ),
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Switch workspace: Personal" }));
+    await user.click(await screen.findByTestId("workspace-f"));
+    expect(onSwitch).toHaveBeenCalledWith("f");
+    await user.click(screen.getByRole("button", { name: /Switch workspace/ }));
+    await user.click(await screen.findByText("New family"));
+    await user.type(screen.getByLabelText("Name"), "Trip");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(onSwitch).toHaveBeenCalledWith("n"));
+  });
+});
+
+describe("WorkspacePage", () => {
+  it("titles the page with the workspace and, once the user left, goes to the personal one", async () => {
+    const onGone = vi.fn();
+    const c = two();
+    const api = workspaceApi(c);
+    const home = { id: "f", kind: "family" as const, name: "Home", role: "member" as const, memberCount: 2 };
+    render(
+      wrap(
+        <WorkspaceProvider api={api} userId="u1" activeId="f" onSwitch={() => undefined}>
+          <WorkspacePage api={api} workspace={home} userId="u1" labels={defaultLabels} onGone={onGone} />
+        </WorkspaceProvider>,
+      ),
+    );
+    expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
+    const user = userEvent.setup();
+    await waitFor(() => expect(c.calls.some(([, p]) => p === "/api/workspaces")).toBe(true));
+    await user.click(await screen.findByRole("button", { name: "Leave workspace" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave workspace" }));
+    await waitFor(() => expect(onGone).toHaveBeenCalledWith("p"));
+    expect(window.localStorage.getItem("workspace:last:u1")).toBe("p");
   });
 });

@@ -66,15 +66,7 @@ export function applyStyle(style: UIStyle) {
  * The style of the apps. Like ThemeProvider it adds no <style> or inline script (CSP): the attribute is set from
  * here, and the first paint is handled by `theme-init.js`, which reads the same key.
  */
-export function StyleProvider({
-  children,
-  storageKey = STYLE_STORAGE_KEY,
-  paletteStorageKey = PALETTE_STORAGE_KEY,
-}: {
-  children: ReactNode;
-  storageKey?: string;
-  paletteStorageKey?: string;
-}) {
+export function StyleProvider({ children, storageKey = STYLE_STORAGE_KEY, paletteStorageKey = PALETTE_STORAGE_KEY }: { children: ReactNode; storageKey?: string; paletteStorageKey?: string }) {
   const [style, setStyleState] = useState<UIStyle>(() => readStored(storageKey));
   const [palette, setPaletteState] = useState<UIPalette>(() => readStoredPalette(paletteStorageKey));
 

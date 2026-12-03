@@ -8,13 +8,7 @@ export function GroupSwitcher() {
   const { groups, group, setGroup } = useRegistry();
   if (groups.length < 2) return null;
   return (
-    <ToggleGroup
-      type="single"
-      role="group"
-      aria-label={t("lookup.group")}
-      value={group}
-      onValueChange={(v) => v && setGroup(v)}
-    >
+    <ToggleGroup type="single" role="group" aria-label={t("lookup.group")} value={group} onValueChange={(v) => v && setGroup(v)}>
       {groups.map((g) => (
         <ToggleGroupItem key={g.id} value={g.id} className="w-auto px-3 text-sm">
           {groupLabel(t, g.id)}

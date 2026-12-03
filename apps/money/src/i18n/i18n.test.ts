@@ -5,9 +5,7 @@ import { SYSTEM_CATEGORY_KEYS } from "../lib/systemCategories";
 import i18n, { languages } from "./index";
 
 function keys(obj: Record<string, unknown>, prefix = ""): string[] {
-  return Object.entries(obj).flatMap(([k, v]) =>
-    typeof v === "object" && v !== null ? keys(v as Record<string, unknown>, `${prefix}${k}.`) : [`${prefix}${k}`],
-  );
+  return Object.entries(obj).flatMap(([k, v]) => (typeof v === "object" && v !== null ? keys(v as Record<string, unknown>, `${prefix}${k}.`) : [`${prefix}${k}`]));
 }
 
 /** Placeholders like {{email}} and tags like <strong> of a text. */
@@ -16,11 +14,7 @@ function tokens(text: string): string[] {
 }
 
 function flat(obj: Record<string, unknown>, prefix = ""): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(obj).flatMap(([k, v]) =>
-      typeof v === "object" && v !== null ? Object.entries(flat(v as Record<string, unknown>, `${prefix}${k}.`)) : [[`${prefix}${k}`, String(v)]],
-    ),
-  );
+  return Object.fromEntries(Object.entries(obj).flatMap(([k, v]) => (typeof v === "object" && v !== null ? Object.entries(flat(v as Record<string, unknown>, `${prefix}${k}.`)) : [[`${prefix}${k}`, String(v)]])));
 }
 
 describe("translations", () => {

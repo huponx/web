@@ -41,10 +41,7 @@ export interface AlertProps extends HTMLAttributes<HTMLDivElement>, VariantProps
   closeLabel?: string;
 }
 
-export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
-  { className, variant = "default", children, action, onClose, closeLabel = "Close", ...props },
-  ref,
-) {
+export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert({ className, variant = "default", children, action, onClose, closeLabel = "Close", ...props }, ref) {
   const Icon = icons[variant ?? "default"];
   const own = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => own.current as HTMLDivElement);
@@ -66,21 +63,12 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       ) : null}
       <div className="min-w-0 flex-1">{children}</div>
       {action ? (
-        <button
-          type="button"
-          onClick={action.onClick}
-          className="shrink-0 rounded-md px-2 py-1 text-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        >
+        <button type="button" onClick={action.onClick} className="shrink-0 rounded-md px-2 py-1 text-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
           {action.label}
         </button>
       ) : null}
       {onClose ? (
-        <button
-          type="button"
-          aria-label={closeLabel}
-          onClick={onClose}
-          className="-m-1 shrink-0 rounded-md p-2 opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4"
-        >
+        <button type="button" aria-label={closeLabel} onClick={onClose} className="-m-1 shrink-0 rounded-md p-2 opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4">
           <X aria-hidden="true" />
         </button>
       ) : null}

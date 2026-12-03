@@ -53,27 +53,8 @@ export function Reset({ first = false }: { first?: boolean }) {
     <AuthLayout title={t(`${k}.title`)}>
       <ErrorAlert error={s.error} />
       <Form onSubmit={() => void submit()}>
-        <TextField
-          label={t("reset.new")}
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          minLength={12}
-          required
-          autoFocus
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <TextField
-          label={t("reset.repeat")}
-          type="password"
-          name="password2"
-          autoComplete="new-password"
-          minLength={12}
-          required
-          value={password2}
-          onChange={(e) => setPassword2(e.target.value)}
-        />
+        <TextField label={t("reset.new")} type="password" name="password" autoComplete="new-password" minLength={12} required autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+        <TextField label={t("reset.repeat")} type="password" name="password2" autoComplete="new-password" minLength={12} required value={password2} onChange={(e) => setPassword2(e.target.value)} />
         <SubmitButton busy={s.busy}>{t(`${k}.submit`)}</SubmitButton>
       </Form>
     </AuthLayout>

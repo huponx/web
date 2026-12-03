@@ -1,45 +1,41 @@
 import { ApiError, useAuth } from "@huponx/auth-client";
-import { Alert, AutoAlert, Button, Card, CardContent, ClearButton, Collapse, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ErrorAlert, iconTone, InlineMessage, Input, Label, NOTICE_MS, PageTitle, Tabs, TabsList, TabsTrigger, Textarea } from "@huponx/ui-kit";
 import {
-  Check,
-  Copy,
-  PenLine,
-  Plus,
-  RefreshCw,
-  Save,
-  Search,
-} from "lucide-react";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+  Alert,
+  AutoAlert,
+  Button,
+  Card,
+  CardContent,
+  ClearButton,
+  Collapse,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  ErrorAlert,
+  iconTone,
+  InlineMessage,
+  Input,
+  Label,
+  NOTICE_MS,
+  PageTitle,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from "@huponx/ui-kit";
+import { Check, Copy, PenLine, Plus, RefreshCw, Save, Search } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router-dom";
-import {
-  cardsHtml,
-  cardsText,
-  cardText,
-  combinedCardBack,
-  copyRich,
-  escapeHtml,
-  renderPart,
-} from "../anki";
+import { cardsHtml, cardsText, cardText, combinedCardBack, copyRich, escapeHtml, renderPart } from "../anki";
 import type { CardPart } from "../anki";
 import { parseWords, serviceCode, useDictionary } from "../api";
 import type { Category, Word } from "../api";
 import { GroupSwitcher } from "../GroupSwitcher";
-import {
-  notifySavedChanged,
-  readLookupCategories,
-  useCategories,
-  writeLookupCategories,
-} from "../lib/categories";
+import { notifySavedChanged, readLookupCategories, useCategories, writeLookupCategories } from "../lib/categories";
 import { errorMessage, Localized } from "../lib/errors";
 import { dictionaryLabel, useRegistry } from "../lib/registry";
 import { useSettings } from "../lib/settings";
@@ -59,11 +55,7 @@ const key = (w: string) => w.trim().toLowerCase();
 const MAX_CHECK_WORDS = 100;
 
 /** The saved words after a check of `names`: the ones found with their categories, the others not saved. */
-function withChecked(
-  m: Map<string, string[]>,
-  names: string[],
-  found: { word: string; categoryIds?: string[] }[],
-) {
+function withChecked(m: Map<string, string[]>, names: string[], found: { word: string; categoryIds?: string[] }[]) {
   const next = new Map(m);
   for (const n of names) next.delete(key(n));
   for (const f of found) next.set(key(f.word), f.categoryIds ?? []);
@@ -72,9 +64,7 @@ function withChecked(
 
 /** The error key of a word typed for a card made by hand, mirroring the rules of the service (NormalizeWord); none when it is fine. */
 const MAX_WORD_RUNES = 64;
-function wordProblem(
-  raw: string,
-): "manual.empty" | "manual.tooLong" | "manual.invalid" | undefined {
+function wordProblem(raw: string): "manual.empty" | "manual.tooLong" | "manual.invalid" | undefined {
   const w = raw.trim().replace(/\s+/g, " ");
   if (w === "") return "manual.empty";
   if (Array.from(w).length > MAX_WORD_RUNES) return "manual.tooLong";
@@ -153,30 +143,17 @@ export function Lookup() {
   });
   const memo = useContext(MemoContext) ?? fallback;
   const [input, setInput] = useState(memo.current.input);
-  const [picked, setPicked] = useState<string | undefined>(
-    memo.current.dictionary,
-  );
-  const {
-    all: registry,
-    group,
-    dictionaries: groupDicts,
-    enabled: isOn,
-    loaded: registryLoaded,
-  } = useRegistry();
+  const [picked, setPicked] = useState<string | undefined>(memo.current.dictionary);
+  const { all: registry, group, dictionaries: groupDicts, enabled: isOn, loaded: registryLoaded } = useRegistry();
   const enabled = groupDicts.filter((d) => isOn(d.id));
   // the pick of the user while that dictionary is on, else the default of the settings, else the first one that is on
-  const dictionary: string =
-    (enabled.find((d) => d.id === picked) ??
-      enabled.find((d) => d.id === settings.user.defaultDictionary) ??
-      enabled[0])?.id ?? "";
+  const dictionary: string = (enabled.find((d) => d.id === picked) ?? enabled.find((d) => d.id === settings.user.defaultDictionary) ?? enabled[0])?.id ?? "";
   const maxWords = settings.user.maxLookupWords;
   const chosen = useRef(dictionary);
   chosen.current = dictionary;
   const [words, setWords] = useState<Word[]>(memo.current.words);
   // the dictionary the shown entries come from
-  const [searchedList, setSearchedList] = useState<string[]>(
-    memo.current.searchedList,
-  );
+  const [searchedList, setSearchedList] = useState<string[]>(memo.current.searchedList);
   // every entry fetched, by dictionary and word: Save reuses them
   const entries = useRef(memo.current.entries);
   // the last fetch wins when the user changes the tab quickly
@@ -199,10 +176,8 @@ export function Lookup() {
   // the default of the cards: only what the user set with "Use as default" (kept in the browser)
   const [defaults, setDefaults] = useState<string[]>(readLookupCategories);
   const [drafts, setDrafts] = useState<Record<string, string[]>>({});
-  const alive = (ids: string[]) =>
-    catsLoaded ? ids.filter((id) => categories.some((c) => c.id === id)) : ids;
-  const categoriesOf = (w: Word) =>
-    alive(savedCats.get(key(w.text)) ?? drafts[key(w.text)] ?? defaults);
+  const alive = (ids: string[]) => (catsLoaded ? ids.filter((id) => categories.some((c) => c.id === id)) : ids);
+  const categoriesOf = (w: Word) => alive(savedCats.get(key(w.text)) ?? drafts[key(w.text)] ?? defaults);
   const [savingAll, setSavingAll] = useState(false);
   const [error, setError] = useState<unknown>();
   // the error came from a lookup that failed (asking again may work), not from what the user typed
@@ -245,18 +220,7 @@ export function Lookup() {
       unsaved,
       entries: entries.current,
     };
-  }, [
-    memo,
-    input,
-    picked,
-    words,
-    searchedList,
-    shownDict,
-    notFound,
-    searched,
-    overrides,
-    unsaved,
-  ]);
+  }, [memo, input, picked, words, searchedList, shownDict, notFound, searched, overrides, unsaved]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -267,17 +231,7 @@ export function Lookup() {
 
   // which of the words on the page are saved, and their categories: the service answers for these words only (the list
   // can hold 1,000,000 words), again when the saved list changes
-  const checkNames = useMemo(
-    () =>
-      [
-        ...new Set(
-          [...searchedList, ...words.map((w) => w.text)]
-            .map(key)
-            .filter(Boolean),
-        ),
-      ].slice(0, MAX_CHECK_WORDS),
-    [searchedList, words],
-  );
+  const checkNames = useMemo(() => [...new Set([...searchedList, ...words.map((w) => w.text)].map(key).filter(Boolean))].slice(0, MAX_CHECK_WORDS), [searchedList, words]);
   const checkedKey = checkNames.join("\n");
   useEffect(() => {
     if (checkNames.length === 0 || !group) return;
@@ -313,17 +267,7 @@ export function Lookup() {
   const flash = useCallback((id: string, n: Notice) => {
     const shown = { ...n };
     setNotices((m) => ({ ...m, [key(id)]: shown }));
-    setTimeout(
-      () =>
-        setNotices((m) =>
-          m[key(id)] === shown
-            ? Object.fromEntries(
-                Object.entries(m).filter(([k]) => k !== key(id)),
-              )
-            : m,
-        ),
-      NOTICE_MS,
-    );
+    setTimeout(() => setNotices((m) => (m[key(id)] === shown ? Object.fromEntries(Object.entries(m).filter(([k]) => k !== key(id))) : m)), NOTICE_MS);
   }, []);
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -358,13 +302,7 @@ export function Lookup() {
     const list = parseWords(input);
     if (list.length === 0 || list.length > maxWords || !dict) {
       setRetry(false);
-      return setError(
-        !dict
-          ? new Localized("lookup.noDictionaries")
-          : list.length === 0
-            ? new Localized("lookup.empty")
-            : new Localized("lookup.tooMany", { max: maxWords }),
-      );
+      return setError(!dict ? new Localized("lookup.noDictionaries") : list.length === 0 ? new Localized("lookup.empty") : new Localized("lookup.tooMany", { max: maxWords }));
     }
     setSearched(true);
     setSearchedList(list);
@@ -425,13 +363,8 @@ export function Lookup() {
   }
 
   /** The entry of a word in one dictionary for the saved card: fetched before, the shown one, or fetched now (none: undefined). */
-  async function entryOf(
-    w: Word,
-    d: string,
-    lenient = false,
-  ): Promise<Word | undefined> {
-    const had =
-      entries.current[d]?.[key(w.text)] ?? (d === shownDict ? w : undefined);
+  async function entryOf(w: Word, d: string, lenient = false): Promise<Word | undefined> {
+    const had = entries.current[d]?.[key(w.text)] ?? (d === shownDict ? w : undefined);
     if (had) return had;
     try {
       const got = await api.lookup(w.text, d);
@@ -440,12 +373,7 @@ export function Lookup() {
     } catch (err) {
       // no entry there, or an administrator turned that dictionary off: the card has one dictionary
       // a card written by hand does not need the dictionary: a failed lookup (the reason it was written) must not stop the save
-      if (
-        !lenient &&
-        !(err instanceof ApiError && err.code === "not_found") &&
-        serviceCode(err) !== "DICTIONARY_DISABLED"
-      )
-        throw err;
+      if (!lenient && !(err instanceof ApiError && err.code === "not_found") && serviceCode(err) !== "DICTIONARY_DISABLED") throw err;
       return undefined;
     }
   }
@@ -479,11 +407,7 @@ export function Lookup() {
         ...(cats.length > 0 ? { categoryIds: cats } : {}),
       });
       setUnsaved((u) => settle(u, w.text, ids));
-      setSavedCats((m) =>
-        new Map(m).set(key(w.text), [
-          ...new Set([...(m.get(key(w.text)) ?? []), ...cats]),
-        ]),
-      );
+      setSavedCats((m) => new Map(m).set(key(w.text), [...new Set([...(m.get(key(w.text)) ?? []), ...cats])]));
       setVersion((v) => v + 1);
       flash(w.text, {
         kind: "success",
@@ -514,12 +438,7 @@ export function Lookup() {
     }
     setSavedCats((m) => new Map(m).set(k, next));
     try {
-      await api.updateWordCategories(
-        group,
-        [w.text],
-        on ? [] : [id],
-        on ? [id] : [],
-      );
+      await api.updateWordCategories(group, [w.text], on ? [] : [id], on ? [id] : []);
       notifySavedChanged();
     } catch (err) {
       setSavedCats((m) => new Map(m).set(k, had));
@@ -539,27 +458,17 @@ export function Lookup() {
 
   // what the cards show, in the order typed: the fetched entry, or the one fetched before for a word that was not fetched again (it has an edit here), else an empty one
   const found = new Map(words.map((w) => [key(w.text), w]));
-  const entryFor = (s: string) =>
-    found.get(key(s)) ?? entries.current[shownDict]?.[key(s)];
+  const entryFor = (s: string) => found.get(key(s)) ?? entries.current[shownDict]?.[key(s)];
   const shown = searchedList.flatMap((s) => {
     const entry = entryFor(s);
-    return entry
-      ? [entry]
-      : overrides[key(s)]?.[shownDict] || manualKeys.has(key(s))
-        ? [blank(s)]
-        : [];
+    return entry ? [entry] : overrides[key(s)]?.[shownDict] || manualKeys.has(key(s)) ? [blank(s)] : [];
   });
   // a card with no entry behind it: written by hand
   const isManual = (w: Word) => !entryFor(w.text);
   const canWrite = can(ROUTES.saveWord);
 
   /** The words that can still get a card by hand: those not found, or all the typed ones when the lookup failed. */
-  const candidates = (error ? searchedList : notFound).filter(
-    (s) =>
-      !entryFor(s) &&
-      !overrides[key(s)]?.[shownDict] &&
-      !manualKeys.has(key(s)),
-  );
+  const candidates = (error ? searchedList : notFound).filter((s) => !entryFor(s) && !overrides[key(s)]?.[shownDict] && !manualKeys.has(key(s)));
 
   /** Opens the editor of a card for each word, adding the words to the page when they are not in the last lookup. */
   function startManual(list: string[]) {
@@ -597,19 +506,12 @@ export function Lookup() {
     setNewTried(true);
     if (newProblem) return;
     // a word that is already on the page has its card: the user edits that one
-    if (!entryFor(newClean) && !overrides[key(newClean)]?.[shownDict])
-      startManual([newClean]);
+    if (!entryFor(newClean) && !overrides[key(newClean)]?.[shownDict]) startManual([newClean]);
     setNewOpen(false);
   }
 
   // the editor of a card starts from the part its dictionary gives: the first of the group has the phonetics
-  const partOf = (w: Word, id: string) =>
-    renderPart(
-      id,
-      w,
-      registry.find((g) => g.dictionaries.some((d) => d.id === id))
-        ?.dictionaries[0]?.id === id,
-    );
+  const partOf = (w: Word, id: string) => renderPart(id, w, registry.find((g) => g.dictionaries.some((d) => d.id === id))?.dictionaries[0]?.id === id);
 
   // desktop: the lookup on the left, the saved words on the right (the menu item Saved words stays)
   return (
@@ -651,15 +553,7 @@ export function Lookup() {
                   <Label htmlFor="words" className="sr-only">
                     {t("lookup.input")}
                   </Label>
-                  <Textarea
-                    id="words"
-                    value={input}
-                    rows={3}
-                    placeholder={t("lookup.placeholder")}
-                    className={input ? "pr-9" : undefined}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={onKeyDown}
-                  />
+                  <Textarea id="words" value={input} rows={3} placeholder={t("lookup.placeholder")} className={input ? "pr-9" : undefined} onChange={(e) => setInput(e.target.value)} onKeyDown={onKeyDown} />
                   {input ? (
                     <ClearButton
                       label={t("lookup.clear")}
@@ -672,9 +566,7 @@ export function Lookup() {
                   ) : null}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-                    {t("lookup.hint", { max: maxWords })}
-                  </p>
+                  <p className="min-w-0 flex-1 text-xs text-muted-foreground">{t("lookup.hint", { max: maxWords })}</p>
                   <div className="flex items-center gap-2">
                     <Button
                       type="button"
@@ -683,23 +575,10 @@ export function Lookup() {
                       title={t("lookup.copyInput")}
                       className="max-sm:size-9 max-sm:px-0"
                       disabled={input.trim() === ""}
-                      onClick={() =>
-                        void copy(
-                          "",
-                          parseWords(input).map(escapeHtml).join("<br>"),
-                          parseWords(input).join("\n"),
-                          "#input",
-                        )
-                      }
+                      onClick={() => void copy("", parseWords(input).map(escapeHtml).join("<br>"), parseWords(input).join("\n"), "#input")}
                     >
-                      {copied === "#input" ? (
-                        <Check aria-hidden="true" className={iconTone.ok} />
-                      ) : (
-                        <Copy aria-hidden="true" className={iconTone.copy} />
-                      )}
-                      <span className="max-sm:sr-only">
-                        {t("lookup.copyInput")}
-                      </span>
+                      {copied === "#input" ? <Check aria-hidden="true" className={iconTone.ok} /> : <Copy aria-hidden="true" className={iconTone.copy} />}
+                      <span className="max-sm:sr-only">{t("lookup.copyInput")}</span>
                     </Button>
                     {canWrite ? (
                       <Button
@@ -715,22 +594,12 @@ export function Lookup() {
                         }}
                       >
                         <Plus aria-hidden="true" className={iconTone.add} />
-                        <span className="max-sm:sr-only">
-                          {t("lookup.newCard")}
-                        </span>
+                        <span className="max-sm:sr-only">{t("lookup.newCard")}</span>
                       </Button>
                     ) : null}
-                    <Button
-                      type="submit"
-                      busy={busy}
-                      aria-label={t("lookup.submit")}
-                      title={t("lookup.submit")}
-                      className="max-sm:size-9 max-sm:px-0"
-                    >
+                    <Button type="submit" busy={busy} aria-label={t("lookup.submit")} title={t("lookup.submit")} className="max-sm:size-9 max-sm:px-0">
                       <Search aria-hidden="true" />
-                      <span className="max-sm:sr-only">
-                        {t("lookup.submit")}
-                      </span>
+                      <span className="max-sm:sr-only">{t("lookup.submit")}</span>
                     </Button>
                   </div>
                 </div>
@@ -738,93 +607,55 @@ export function Lookup() {
             </CardContent>
           </Card>
 
-          <Collapse>{registryLoaded && !dictionary ? (
-            <Alert variant="warning">{t("lookup.noDictionaries")}</Alert>
-          ) : null}</Collapse>
+          <Collapse>{registryLoaded && !dictionary ? <Alert variant="warning">{t("lookup.noDictionaries")}</Alert> : null}</Collapse>
           <ErrorAlert error={error}>
             {retry ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                busy={busy}
-                onClick={() => ask()}
-              >
+              <Button type="button" variant="outline" size="sm" busy={busy} onClick={() => ask()}>
                 <RefreshCw aria-hidden="true" />
                 {t("lookup.tryAgain")}
               </Button>
             ) : null}
           </ErrorAlert>
-          <AutoAlert
-            variant={
-              notices[""]?.kind === "success" ? "success" : "destructive"
-            }
-            watch={notices[""]}
-          >
+          <AutoAlert variant={notices[""]?.kind === "success" ? "success" : "destructive"} watch={notices[""]}>
             {notices[""] ? errorMessage(notices[""].text, t) : null}
           </AutoAlert>
-          <Collapse>{!error && candidates.length > 0 ? (
-            <Alert variant="warning">
-              <div className="space-y-2">
-                <p>{t("lookup.noEntry", { words: candidates.join(", ") })}</p>
-                {canWrite ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {candidates.length === 1 ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => startManual(candidates)}
-                      >
-                        <PenLine aria-hidden="true" />
-                        {t("lookup.createManual")}
-                      </Button>
-                    ) : (
-                      <>
-                        {candidates.map((s) => (
-                          <Button
-                            key={s}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => startManual([s])}
-                          >
-                            <PenLine aria-hidden="true" />
-                            {t("lookup.createCard", { word: s })}
-                          </Button>
-                        ))}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => startManual(candidates)}
-                        >
-                          {t("lookup.createAll", { count: candidates.length })}
+          <Collapse>
+            {!error && candidates.length > 0 ? (
+              <Alert variant="warning">
+                <div className="space-y-2">
+                  <p>{t("lookup.noEntry", { words: candidates.join(", ") })}</p>
+                  {canWrite ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {candidates.length === 1 ? (
+                        <Button type="button" variant="outline" size="sm" onClick={() => startManual(candidates)}>
+                          <PenLine aria-hidden="true" />
+                          {t("lookup.createManual")}
                         </Button>
-                      </>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-            </Alert>
-          ) : null}</Collapse>
+                      ) : (
+                        <>
+                          {candidates.map((s) => (
+                            <Button key={s} type="button" variant="outline" size="sm" onClick={() => startManual([s])}>
+                              <PenLine aria-hidden="true" />
+                              {t("lookup.createCard", { word: s })}
+                            </Button>
+                          ))}
+                          <Button type="button" variant="outline" size="sm" onClick={() => startManual(candidates)}>
+                            {t("lookup.createAll", { count: candidates.length })}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              </Alert>
+            ) : null}
+          </Collapse>
           {error && canWrite && candidates.length > 0 ? (
-            <div
-              className="space-y-2 rounded-lg border p-3"
-              data-testid="manual-candidates"
-            >
-              <p className="text-sm text-muted-foreground">
-                {t("lookup.manualHint")}
-              </p>
+            <div className="space-y-2 rounded-lg border p-3" data-testid="manual-candidates">
+              <p className="text-sm text-muted-foreground">{t("lookup.manualHint")}</p>
               <div className="flex flex-wrap gap-2">
                 {candidates.map((s) => (
-                  <Button
-                    key={s}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => startManual([s])}
-                  >
+                  <Button key={s} type="button" variant="outline" size="sm" onClick={() => startManual([s])}>
                     <PenLine aria-hidden="true" />
                     {t("lookup.createCard", { word: s })}
                   </Button>
@@ -835,30 +666,12 @@ export function Lookup() {
 
           {shown.length > 1 ? (
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  void copy("", cardsHtml(words), cardsText(words), "#all")
-                }
-              >
-                {copied === "#all" ? (
-                  <Check aria-hidden="true" className={iconTone.ok} />
-                ) : (
-                  <Copy aria-hidden="true" className={iconTone.copy} />
-                )}
+              <Button type="button" variant="outline" size="sm" onClick={() => void copy("", cardsHtml(words), cardsText(words), "#all")}>
+                {copied === "#all" ? <Check aria-hidden="true" className={iconTone.ok} /> : <Copy aria-hidden="true" className={iconTone.copy} />}
                 {t("lookup.copyAll")}
               </Button>
               {can(ROUTES.saveWord) ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  busy={savingAll}
-                  disabled={saving !== undefined}
-                  onClick={() => void saveAll()}
-                >
+                <Button type="button" variant="outline" size="sm" busy={savingAll} disabled={saving !== undefined} onClick={() => void saveAll()}>
                   <Save aria-hidden="true" className={iconTone.save} />
                   {t("lookup.saveAll")}
                 </Button>
@@ -889,12 +702,7 @@ export function Lookup() {
                           // the cards that still follow the default keep what they show now
                           setDrafts((d) => {
                             const next = { ...d };
-                            for (const x of shown)
-                              if (
-                                !savedCats.has(key(x.text)) &&
-                                !(key(x.text) in next)
-                              )
-                                next[key(x.text)] = categoriesOf(x);
+                            for (const x of shown) if (!savedCats.has(key(x.text)) && !(key(x.text) in next)) next[key(x.text)] = categoriesOf(x);
                             return next;
                           });
                           setDefaults([]);
@@ -951,23 +759,14 @@ export function Lookup() {
             />
           ))}
         </div>
-        <Dialog
-          open={blocker.state === "blocked"}
-          onOpenChange={(open) =>
-            !open && blocker.state === "blocked" && blocker.reset()
-          }
-        >
+        <Dialog open={blocker.state === "blocked"} onOpenChange={(open) => !open && blocker.state === "blocked" && blocker.reset()}>
           <DialogContent closeLabel={t("common.close")}>
             <DialogHeader>
               <DialogTitle>{t("lookup.unsaved.title")}</DialogTitle>
               <DialogDescription>{t("lookup.unsaved.body")}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => blocker.state === "blocked" && blocker.reset()}
-              >
+              <Button type="button" variant="outline" onClick={() => blocker.state === "blocked" && blocker.reset()}>
                 {t("lookup.unsaved.stay")}
               </Button>
               <Button type="button" variant="destructive" onClick={leave}>
@@ -985,29 +784,17 @@ export function Lookup() {
               </DialogHeader>
               <div className="space-y-1.5">
                 <Label htmlFor="new-word">{t("lookup.manual.word")}</Label>
-                <Input
-                  id="new-word"
-                  value={newWord}
-                  autoComplete="off"
-                  autoFocus
-                  onChange={(e) => setNewWord(e.target.value)}
-                />
+                <Input id="new-word" value={newWord} autoComplete="off" autoFocus onChange={(e) => setNewWord(e.target.value)} />
                 {newProblem && (newTried || newWord !== "") ? (
                   <InlineMessage tone="error" size="sm">
                     {t(`lookup.${newProblem}`)}
                   </InlineMessage>
                 ) : !newProblem && savedCats.has(key(newClean)) ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("lookup.manual.exists", { word: newClean })}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t("lookup.manual.exists", { word: newClean })}</p>
                 ) : null}
               </div>
               <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setNewOpen(false)}
-                >
+                <Button type="button" variant="outline" onClick={() => setNewOpen(false)}>
                   {t("common.cancel")}
                 </Button>
                 <Button type="submit">{t("lookup.manual.continue")}</Button>
@@ -1019,16 +806,10 @@ export function Lookup() {
           <DialogContent closeLabel={t("common.close")}>
             <DialogHeader>
               <DialogTitle>{t("lookup.unsaved.title")}</DialogTitle>
-              <DialogDescription>
-                {t("lookup.unsaved.relookup")}
-              </DialogDescription>
+              <DialogDescription>{t("lookup.unsaved.relookup")}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setConfirmRelookup(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => setConfirmRelookup(false)}>
                 {t("lookup.unsaved.stay")}
               </Button>
               <Button
@@ -1045,11 +826,7 @@ export function Lookup() {
           </DialogContent>
         </Dialog>
         <aside className="hidden min-w-0 lg:sticky lg:top-4 lg:block">
-          <SavedList
-            compact
-            version={version}
-            onChanged={() => setVersion((v) => v + 1)}
-          />
+          <SavedList compact version={version} onChanged={() => setVersion((v) => v + 1)} />
         </aside>
       </div>
     </>

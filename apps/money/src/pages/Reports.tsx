@@ -1,4 +1,31 @@
-import { CashFlowChart, Card, CardContent, CardHeader, CardTitle, DataTable, ErrorAlert, formatCompactMoney, LineChart, Loading, MonthStepper, PageTitle, RankedBars, StatCard, StatGrid, StickyBar, Tabs, TabsContent, TabsList, TabsTrigger, ToggleGroup, ToggleGroupItem, useLoad, Amount, CategoryIcon, lineClasses } from "@huponx/ui-kit";
+import {
+  CashFlowChart,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  DataTable,
+  ErrorAlert,
+  formatCompactMoney,
+  LineChart,
+  Loading,
+  MonthStepper,
+  PageTitle,
+  RankedBars,
+  StatCard,
+  StatGrid,
+  StickyBar,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  ToggleGroup,
+  ToggleGroupItem,
+  useLoad,
+  Amount,
+  CategoryIcon,
+  lineClasses,
+} from "@huponx/ui-kit";
 import type { LineSeries } from "@huponx/ui-kit";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -65,8 +92,12 @@ export function Reports() {
         </ToggleGroup>
         {family ? (
           <ToggleGroup type="single" value={scope} onValueChange={(v) => v && setScope(v as "family" | "mine")} aria-label={t("reports.scope")} className="w-full sm:w-auto">
-            <ToggleGroupItem value="family" className="h-8 w-auto flex-1 px-3 text-sm sm:flex-none">{t("reports.family")}</ToggleGroupItem>
-            <ToggleGroupItem value="mine" className="h-8 w-auto flex-1 px-3 text-sm sm:flex-none">{t("reports.mine")}</ToggleGroupItem>
+            <ToggleGroupItem value="family" className="h-8 w-auto flex-1 px-3 text-sm sm:flex-none">
+              {t("reports.family")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="mine" className="h-8 w-auto flex-1 px-3 text-sm sm:flex-none">
+              {t("reports.mine")}
+            </ToggleGroupItem>
           </ToggleGroup>
         ) : null}
       </StickyBar>
@@ -74,23 +105,65 @@ export function Reports() {
       {r.data ? (
         <>
           <StatGrid>
-            <StatCard label={t("dashboard.income")}><Amount minor={r.data.income} kind="in" /></StatCard>
-            <StatCard label={t("dashboard.expense")}><Amount minor={r.data.expense} kind="out" /></StatCard>
-            <StatCard label={t("dashboard.net")}><Amount minor={Math.abs(r.data.net)} kind={r.data.net >= 0 ? "in" : "out"} /></StatCard>
-            <StatCard label={t("reports.previous")}><Amount minor={r.data.previousExpense} /></StatCard>
+            <StatCard label={t("dashboard.income")}>
+              <Amount minor={r.data.income} kind="in" />
+            </StatCard>
+            <StatCard label={t("dashboard.expense")}>
+              <Amount minor={r.data.expense} kind="out" />
+            </StatCard>
+            <StatCard label={t("dashboard.net")}>
+              <Amount minor={Math.abs(r.data.net)} kind={r.data.net >= 0 ? "in" : "out"} />
+            </StatCard>
+            <StatCard label={t("reports.previous")}>
+              <Amount minor={r.data.previousExpense} />
+            </StatCard>
           </StatGrid>
           {r.data.other.length > 0 ? <p className="text-xs text-muted-foreground">{t("budgets.otherCurrencies", { list: r.data.other.map((m) => money(m.amount, m.currency)).join(", ") })}</p> : null}
           <Tabs value={tab} onValueChange={setTab}>
             <TabsList className="w-full sm:w-fit">
-              <TabsTrigger value="analysis" className="flex-1 sm:flex-none">{t("reports.analysis")}</TabsTrigger>
-              <TabsTrigger value="cashflow" className="flex-1 sm:flex-none">{t("reports.cashFlow")}</TabsTrigger>
-              <TabsTrigger value="trends" className="flex-1 sm:flex-none">{t("reports.trends")}</TabsTrigger>
+              <TabsTrigger value="analysis" className="flex-1 sm:flex-none">
+                {t("reports.analysis")}
+              </TabsTrigger>
+              <TabsTrigger value="cashflow" className="flex-1 sm:flex-none">
+                {t("reports.cashFlow")}
+              </TabsTrigger>
+              <TabsTrigger value="trends" className="flex-1 sm:flex-none">
+                {t("reports.trends")}
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="analysis" className="grid gap-4 lg:grid-cols-2">
-              <Card><CardHeader><CardTitle>{t("reports.spending")}</CardTitle></CardHeader><CardContent><Bars items={r.data.byCategory} name={categoryName} icon={icon} total={r.data.expense} /></CardContent></Card>
-              <Card><CardHeader><CardTitle>{t("reports.incomeBy")}</CardTitle></CardHeader><CardContent><Bars items={r.data.incomeByCategory} name={categoryName} icon={icon} total={r.data.income} /></CardContent></Card>
-              {family ? <Card className="lg:col-span-2"><CardHeader><CardTitle>{t("dashboard.byMember")}</CardTitle></CardHeader><CardContent><Bars items={r.data.byMember} name={memberName} total={r.data.expense} /></CardContent></Card> : null}
-              <Card className="lg:col-span-2"><CardHeader><CardTitle>{t("reports.top")}</CardTitle></CardHeader><CardContent className="divide-y">{r.data.top.length === 0 ? <p className="text-sm text-muted-foreground">{t("reports.nothing")}</p> : r.data.top.map((x) => <TransactionLine key={x.id} tx={x} />)}</CardContent></Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t("reports.spending")}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Bars items={r.data.byCategory} name={categoryName} icon={icon} total={r.data.expense} />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t("reports.incomeBy")}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Bars items={r.data.incomeByCategory} name={categoryName} icon={icon} total={r.data.income} />
+                </CardContent>
+              </Card>
+              {family ? (
+                <Card className="lg:col-span-2">
+                  <CardHeader>
+                    <CardTitle>{t("dashboard.byMember")}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Bars items={r.data.byMember} name={memberName} total={r.data.expense} />
+                  </CardContent>
+                </Card>
+              ) : null}
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle>{t("reports.top")}</CardTitle>
+                </CardHeader>
+                <CardContent className="divide-y">{r.data.top.length === 0 ? <p className="text-sm text-muted-foreground">{t("reports.nothing")}</p> : r.data.top.map((x) => <TransactionLine key={x.id} tx={x} />)}</CardContent>
+              </Card>
             </TabsContent>
             <TabsContent value="cashflow">
               <Card>
@@ -132,20 +205,21 @@ export function Reports() {
               <Card>
                 <CardContent className="flex flex-col gap-4">
                   <p className="text-sm text-muted-foreground">{t("reports.trendsHint", { count: Math.min(TOP_TRENDS, r.data.trends.length) })}</p>
-                  <LineChart
-                    labels={r.data.trendMonths.map((m) => monthLabel(m))}
-                    series={trendSeries}
-                    compact={compact}
-                    format={(v) => money(v)}
-                    ariaLabel={t("reports.trends")}
-                    initialShown={TOP_TRENDS}
-                  />
+                  <LineChart labels={r.data.trendMonths.map((m) => monthLabel(m))} series={trendSeries} compact={compact} format={(v) => money(v)} ariaLabel={t("reports.trends")} initialShown={TOP_TRENDS} />
                   <div className="hidden sm:block">
                     <DataTable
                       rows={r.data.trends}
                       rowKey={(x) => x.categoryId}
                       columns={[
-                        { header: t("form.category"), cell: (x) => <span className="inline-flex items-center gap-2">{icon(x.categoryId)}{categoryName(x.categoryId)}</span> },
+                        {
+                          header: t("form.category"),
+                          cell: (x) => (
+                            <span className="inline-flex items-center gap-2">
+                              {icon(x.categoryId)}
+                              {categoryName(x.categoryId)}
+                            </span>
+                          ),
+                        },
                         ...r.data.trendMonths.map((m, i) => ({ header: m.slice(2), className: "text-right tabular-nums", cell: (x: { monthly: number[] }) => money(x.monthly[i] ?? 0) })),
                         { header: t("reports.average"), className: "text-right tabular-nums", cell: (x) => money(Math.round(x.monthly.reduce((s, v) => s + v, 0) / Math.max(1, x.monthly.length))) },
                       ]}
@@ -154,7 +228,10 @@ export function Reports() {
                   <ul className="divide-y text-sm sm:hidden">
                     {r.data.trends.map((x) => (
                       <li key={x.categoryId} className="flex items-center justify-between gap-3 py-2">
-                        <span className="inline-flex min-w-0 items-center gap-2">{icon(x.categoryId)}<span className="truncate">{categoryName(x.categoryId)}</span></span>
+                        <span className="inline-flex min-w-0 items-center gap-2">
+                          {icon(x.categoryId)}
+                          <span className="truncate">{categoryName(x.categoryId)}</span>
+                        </span>
                         <span className="text-right tabular-nums">
                           {money(Math.round(x.monthly.reduce((s, v) => s + v, 0) / Math.max(1, x.monthly.length)))}
                           <span className="block text-xs text-muted-foreground">{t("reports.average")}</span>

@@ -5,12 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { ReviewCard, ReviewQueue } from "../api";
-import {
-  filterParams,
-  formatCount,
-  REVIEW_GRADES,
-  useDictionary,
-} from "../api";
+import { filterParams, formatCount, REVIEW_GRADES, useDictionary } from "../api";
 import { useCategories, usePersistedCategory } from "../lib/categories";
 import { Localized } from "../lib/errors";
 import { formatInterval } from "../lib/interval";
@@ -66,25 +61,10 @@ interface Session {
 /** Keys that are typed into: the shortcuts of the review leave them alone. */
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
-  );
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 }
 
-function CardView({
-  card,
-  session,
-  onGrade,
-  busy,
-  error,
-}: {
-  card: ReviewCard;
-  session: Session;
-  onGrade: (i: number) => void;
-  busy: boolean;
-  error?: unknown;
-}) {
+function CardView({ card, session, onGrade, busy, error }: { card: ReviewCard; session: Session; onGrade: (i: number) => void; busy: boolean; error?: unknown }) {
   const { t } = useTranslation();
   const [flipped, setFlipped] = useState(false);
   // the back is mounted closed and opens on the next frame, so the change is animated
@@ -100,8 +80,7 @@ function CardView({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTyping(e.target))
-        return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTyping(e.target)) return;
       const { flipped: back, busy: sending, onGrade: grade } = state.current;
       if (e.key === " " || e.key === "Enter") {
         if (!back) {
@@ -111,13 +90,7 @@ function CardView({
         return;
       }
       const i = Number(e.key) - 1;
-      if (
-        back &&
-        !sending &&
-        Number.isInteger(i) &&
-        i >= 0 &&
-        i < REVIEW_GRADES.length
-      ) {
+      if (back && !sending && Number.isInteger(i) && i >= 0 && i < REVIEW_GRADES.length) {
         e.preventDefault();
         grade(i);
       }
@@ -126,10 +99,7 @@ function CardView({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const intervals =
-    card.gradeIntervalsSeconds.length === REVIEW_GRADES.length
-      ? card.gradeIntervalsSeconds
-      : LEARNING_INTERVALS;
+  const intervals = card.gradeIntervalsSeconds.length === REVIEW_GRADES.length ? card.gradeIntervalsSeconds : LEARNING_INTERVALS;
   const current = cardKind(card);
   const remaining: Record<CardKind, number> = {
     new: 0,
@@ -140,8 +110,7 @@ function CardView({
   const names = ["again", "hard", "good", "easy"] as const;
   // from hardest to easiest: red, amber, green, blue
   const tones: Record<(typeof names)[number], string> = {
-    again:
-      "border-destructive/40 bg-destructive/10 text-destructive-ink hover:bg-destructive/20 active:bg-destructive/25",
+    again: "border-destructive/40 bg-destructive/10 text-destructive-ink hover:bg-destructive/20 active:bg-destructive/25",
     hard: "border-warning/40 bg-warning/10 text-warning-ink hover:bg-warning/20 active:bg-warning/25",
     good: "border-success/40 bg-success/10 text-success-ink hover:bg-success/20 active:bg-success/25",
     easy: "border-primary/40 bg-primary/10 text-primary-ink hover:bg-primary/20 active:bg-primary/25",
@@ -155,13 +124,8 @@ function CardView({
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span className="flex gap-3" data-testid="review-remaining">
             {KINDS.map((kind) => (
-              <span
-                key={kind}
-                className={`${KIND_TEXT[kind]} ${kind === current ? "font-semibold underline underline-offset-4" : ""}`}
-                aria-current={kind === current ? "true" : undefined}
-              >
-                {t(KIND_LABEL[kind])}{" "}
-                <span data-testid={`session-${kind}`}>{remaining[kind]}</span>
+              <span key={kind} className={`${KIND_TEXT[kind]} ${kind === current ? "font-semibold underline underline-offset-4" : ""}`} aria-current={kind === current ? "true" : undefined}>
+                {t(KIND_LABEL[kind])} <span data-testid={`session-${kind}`}>{remaining[kind]}</span>
               </span>
             ))}
           </span>
@@ -172,12 +136,7 @@ function CardView({
             })}
           </span>
         </div>
-        <Progress
-          value={session.finished}
-          max={session.total}
-          className="h-1.5"
-          aria-label={t("review.title")}
-        />
+        <Progress value={session.finished} max={session.total} className="h-1.5" aria-label={t("review.title")} />
       </div>
       {/* the panel is as high as its content (just the word before the answer) up to the room there is, and only the
           back scrolls inside it; the back opens by growing its grid row, which animates where `height: auto` cannot */}
@@ -187,10 +146,7 @@ function CardView({
             {/* the word is centered on the whole card (the padding on both sides keeps it clear of the buttons); the
                 buttons sit at the right edge, a little low because lowercase letters sit below the middle of the line */}
             <div className="relative shrink-0 px-16">
-              <h2
-                className="text-center text-3xl font-semibold break-words"
-                data-testid="review-word"
-              >
+              <h2 className="text-center text-3xl font-semibold break-words" data-testid="review-word">
                 {card.word}
               </h2>
               <div className="absolute inset-y-0 right-0 flex items-center pt-1">
@@ -214,36 +170,17 @@ function CardView({
       <ErrorAlert error={error} className="shrink-0" />
       <div className="shrink-0">
         {flipped ? (
-          <div
-            className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-            role="group"
-            aria-label={t("review.howWell")}
-          >
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t("review.howWell")}>
             {names.map((name, i) => (
-              <Button
-                key={name}
-                type="button"
-                variant="outline"
-                className={`h-auto flex-col gap-0.5 py-2 shadow-none ${tones[name]}`}
-                disabled={busy}
-                onClick={() => onGrade(i)}
-              >
-                <span className="text-base font-semibold">
-                  {t(`review.grade.${name}`)}
-                </span>
-                <span className="text-[11px] leading-none font-normal opacity-80">
-                  {formatInterval(intervals[i] ?? 0, t)}
-                </span>
+              <Button key={name} type="button" variant="outline" className={`h-auto flex-col gap-0.5 py-2 shadow-none ${tones[name]}`} disabled={busy} onClick={() => onGrade(i)}>
+                <span className="text-base font-semibold">{t(`review.grade.${name}`)}</span>
+                <span className="text-[11px] leading-none font-normal opacity-80">{formatInterval(intervals[i] ?? 0, t)}</span>
                 <kbd className="sr-only">{i + 1}</kbd>
               </Button>
             ))}
           </div>
         ) : (
-          <Button
-            type="button"
-            className="w-full"
-            onClick={() => setFlipped(true)}
-          >
+          <Button type="button" className="w-full" onClick={() => setFlipped(true)}>
             {t("review.showAnswer")}
           </Button>
         )}
@@ -265,11 +202,7 @@ export function Review() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const { categories, list: catList, loaded: catsLoaded } = useCategories(group);
-  const [category, setCategory] = usePersistedCategory(
-    "review",
-    categories,
-    catsLoaded,
-  );
+  const [category, setCategory] = usePersistedCategory("review", categories, catsLoaded);
 
   const load = useCallback(() => {
     setLoadError(undefined);
@@ -319,10 +252,7 @@ export function Review() {
           ...card,
           isNew: false,
           learning: true,
-          gradeIntervalsSeconds:
-            r.gradeIntervalsSeconds.length === REVIEW_GRADES.length
-              ? r.gradeIntervalsSeconds
-              : LEARNING_INTERVALS,
+          gradeIntervalsSeconds: r.gradeIntervalsSeconds.length === REVIEW_GRADES.length ? r.gradeIntervalsSeconds : LEARNING_INTERVALS,
         });
         setSession({ ...session, cards: rest, again });
       } else if (rest.length > 0) {
@@ -346,11 +276,7 @@ export function Review() {
       setStep((n) => n + 1);
     } catch (e) {
       // the card stays: grade it again (a word that left the list is not found)
-      setError(
-        e instanceof ApiError && e.code === "not_found"
-          ? new Localized("review.notInList")
-          : e,
-      );
+      setError(e instanceof ApiError && e.code === "not_found" ? new Localized("review.notInList") : e);
     } finally {
       setBusy(false);
     }
@@ -360,14 +286,7 @@ export function Review() {
     return (
       <div className="flex flex-col gap-6">
         <h1 className="sr-only">{t("review.title")}</h1>
-        <CardView
-          key={`${step}-${session.cards[0].word}`}
-          card={session.cards[0]}
-          session={session}
-          onGrade={(i) => void grade(i)}
-          busy={busy}
-          error={error}
-        />
+        <CardView key={`${step}-${session.cards[0].word}`} card={session.cards[0]} session={session} onGrade={(i) => void grade(i)} busy={busy} error={error} />
       </div>
     );
   }
@@ -377,12 +296,7 @@ export function Review() {
       <PageTitle>{t("review.title")}</PageTitle>
       <GroupSwitcher />
       <ErrorAlert error={loadError}>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void load()}
-        >
+        <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
           {t("common.tryAgain")}
         </Button>
       </ErrorAlert>
@@ -433,19 +347,14 @@ function Overview({
 }) {
   const { t } = useTranslation();
   const ready = queue.newCount + queue.learningCount + queue.dueCount;
-  const wait = queue.nextDueAt
-    ? (Date.parse(queue.nextDueAt) - Date.now()) / 1000
-    : undefined;
+  const wait = queue.nextDueAt ? (Date.parse(queue.nextDueAt) - Date.now()) / 1000 : undefined;
 
   return (
     <Card>
       <CardContent className="space-y-4 py-6">
         {done ? (
           <div className="space-y-1 text-center" data-testid="review-done">
-            <CircleCheck
-              className="mx-auto size-10 text-success"
-              aria-hidden="true"
-            />
+            <CircleCheck className="mx-auto size-10 text-success" aria-hidden="true" />
             <h2 className="text-xl font-semibold">{t("review.doneTitle")}</h2>
             <p className="text-sm text-muted-foreground">
               {t("review.doneStats", {
@@ -457,10 +366,7 @@ function Overview({
         ) : null}
         {queue.totalCount === 0 ? (
           <div className="space-y-3 text-center">
-            <GraduationCap
-              className="mx-auto size-10 text-muted-foreground"
-              aria-hidden="true"
-            />
+            <GraduationCap className="mx-auto size-10 text-muted-foreground" aria-hidden="true" />
             <p>{t(filtered ? "review.noWordsCategory" : "review.noWords")}</p>
             {filtered ? null : (
               <Button asChild variant="outline">
@@ -481,15 +387,10 @@ function Overview({
                     ] as const
                   ).map(([kind, n]) => (
                     <div key={kind}>
-                      <p
-                        className={`text-3xl font-semibold ${KIND_TEXT[kind]}`}
-                        data-testid={`review-${kind}`}
-                      >
+                      <p className={`text-3xl font-semibold ${KIND_TEXT[kind]}`} data-testid={`review-${kind}`}>
                         {n}
                       </p>
-                      <p className="text-sm text-muted-foreground">
-                        {t(KIND_LABEL[kind])}
-                      </p>
+                      <p className="text-sm text-muted-foreground">{t(KIND_LABEL[kind])}</p>
                     </div>
                   ))}
                 </div>
@@ -501,29 +402,15 @@ function Overview({
               <div className="space-y-1 text-center">
                 {done ? null : (
                   <>
-                    <CircleCheck
-                      className="mx-auto size-10 text-success"
-                      aria-hidden="true"
-                    />
+                    <CircleCheck className="mx-auto size-10 text-success" aria-hidden="true" />
                     <p className="font-medium">{t("review.caughtUp")}</p>
                   </>
                 )}
-                {queue.newHeld > 0 || queue.dueHeld > 0 ? (
-                  <StudyMore
-                    key={`${queue.newHeld}-${queue.dueHeld}`}
-                    newHeld={queue.newHeld}
-                    dueHeld={queue.dueHeld}
-                    capped={queue.countsCapped}
-                    onMore={onMore}
-                  />
-                ) : null}
+                {queue.newHeld > 0 || queue.dueHeld > 0 ? <StudyMore key={`${queue.newHeld}-${queue.dueHeld}`} newHeld={queue.newHeld} dueHeld={queue.dueHeld} capped={queue.countsCapped} onMore={onMore} /> : null}
               </div>
             )}
             {ready === 0 && wait !== undefined ? (
-              <p
-                className="text-center text-sm text-muted-foreground"
-                data-testid="review-next"
-              >
+              <p className="text-center text-sm text-muted-foreground" data-testid="review-next">
                 {t("review.comeBack", { in: formatInterval(wait, t) })}
               </p>
             ) : null}
@@ -540,9 +427,7 @@ const MORE_STEPS = [5, 10, 20, 50];
 /** The number in a text field when it is a whole number from 1 to max; undefined when it is not. */
 function parseMore(text: string, max: number): number | undefined {
   const n = Number(text);
-  return text.trim() !== "" && Number.isInteger(n) && n >= 1 && n <= max
-    ? n
-    : undefined;
+  return text.trim() !== "" && Number.isInteger(n) && n >= 1 && n <= max ? n : undefined;
 }
 
 /**
@@ -568,14 +453,8 @@ function StudyMore({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   // a kind with nothing held has no field; an empty field asks for none of that kind
-  const newOk =
-    newHeld === 0 ||
-    newText.trim() === "" ||
-    parseMore(newText, newHeld) !== undefined;
-  const dueOk =
-    dueHeld === 0 ||
-    dueText.trim() === "" ||
-    parseMore(dueText, dueHeld) !== undefined;
+  const newOk = newHeld === 0 || newText.trim() === "" || parseMore(newText, newHeld) !== undefined;
+  const dueOk = dueHeld === 0 || dueText.trim() === "" || parseMore(dueText, dueHeld) !== undefined;
   const newWords = newHeld > 0 ? (parseMore(newText, newHeld) ?? 0) : 0;
   const reviews = dueHeld > 0 ? (parseMore(dueText, dueHeld) ?? 0) : 0;
   const valid = newOk && dueOk && newWords + reviews > 0;
@@ -592,43 +471,16 @@ function StudyMore({
     }
   }
 
-  const field = (
-    id: string,
-    label: string,
-    held: number,
-    text: string,
-    setText: (v: string) => void,
-    ok: boolean,
-  ) => (
+  const field = (id: string, label: string, held: number, text: string, setText: (v: string) => void, ok: boolean) => (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
       <div className="flex items-center gap-2">
-        <Input
-          id={id}
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={held}
-          step={1}
-          value={text}
-          className="max-w-28"
-          aria-invalid={!ok || undefined}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <span className="text-sm text-muted-foreground">
-          {t("review.moreHeld", { count: held })}
-        </span>
+        <Input id={id} type="number" inputMode="numeric" min={1} max={held} step={1} value={text} className="max-w-28" aria-invalid={!ok || undefined} onChange={(e) => setText(e.target.value)} />
+        <span className="text-sm text-muted-foreground">{t("review.moreHeld", { count: held })}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {[...MORE_STEPS.filter((n) => n < held), held].map((n) => (
-          <Button
-            key={n}
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-7 rounded-full px-3 text-xs"
-            onClick={() => setText(String(n))}
-          >
+          <Button key={n} type="button" size="sm" variant="outline" className="h-7 rounded-full px-3 text-xs" onClick={() => setText(String(n))}>
             {n === held ? t("review.moreAll", { count: n }) : `+${n}`}
           </Button>
         ))}
@@ -648,43 +500,14 @@ function StudyMore({
         <div className="space-y-3 border-t pt-3">
           <h3 className="font-medium">{t("review.moreTitle")}</h3>
           <ErrorAlert error={error} />
-          {newHeld > 0
-            ? field(
-                "more-new",
-                t("review.moreNew"),
-                newHeld,
-                newText,
-                setNewText,
-                newOk,
-              )
-            : null}
-          {dueHeld > 0
-            ? field(
-                "more-reviews",
-                t("review.moreReviews"),
-                dueHeld,
-                dueText,
-                setDueText,
-                dueOk,
-              )
-            : null}
-          <p className="text-xs text-muted-foreground">
-            {t("review.moreHint")}
-          </p>
+          {newHeld > 0 ? field("more-new", t("review.moreNew"), newHeld, newText, setNewText, newOk) : null}
+          {dueHeld > 0 ? field("more-reviews", t("review.moreReviews"), dueHeld, dueText, setDueText, dueOk) : null}
+          <p className="text-xs text-muted-foreground">{t("review.moreHint")}</p>
           <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>
               {t("common.cancel")}
             </Button>
-            <Button
-              type="button"
-              disabled={busy || !valid}
-              onClick={() => void submit()}
-            >
+            <Button type="button" disabled={busy || !valid} onClick={() => void submit()}>
               {t("review.moreAction")}
             </Button>
           </div>

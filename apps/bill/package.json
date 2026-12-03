@@ -12,7 +12,10 @@
   },
   "dependencies": {
     "@huponx/auth-client": "workspace:*",
+    "@huponx/finance-client": "workspace:*",
+    "@huponx/integration-client": "workspace:*",
     "@huponx/ui-kit": "workspace:^",
+    "@huponx/workspace-client": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "i18next": "^27.2.3",
     "i18next-browser-languagedetector": "^8.3.1",

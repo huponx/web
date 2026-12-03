@@ -21,8 +21,7 @@ export function Announcements() {
   const { confirm, dialog } = useConfirm();
   const a = useAction();
   const history = usePaged((token) => api.broadcasts(token), [api]);
-  const audienceText = (a: Audience | undefined) =>
-    a?.role ? t("announcements.audience.roleOf", { role: a.role }) : a?.userIds?.length ? t("announcements.audience.usersOf", { count: a.userIds.length }) : t("announcements.audience.everyone");
+  const audienceText = (a: Audience | undefined) => (a?.role ? t("announcements.audience.roleOf", { role: a.role }) : a?.userIds?.length ? t("announcements.audience.usersOf", { count: a.userIds.length }) : t("announcements.audience.everyone"));
 
   const types = useLoad(() => api.eventTypes(), [api]);
   const available = (types.data?.eventTypes.find((e) => e.type === "system.announcement")?.channels as string[] | undefined) ?? DEFAULT_CHANNELS;

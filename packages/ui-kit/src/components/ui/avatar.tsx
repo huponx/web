@@ -11,10 +11,5 @@ export function AvatarImage({ className, ...props }: ComponentProps<typeof Avata
 }
 
 export function AvatarFallback({ className, ...props }: ComponentProps<typeof AvatarPrimitive.Fallback>) {
-  return (
-    <AvatarPrimitive.Fallback
-      className={cn("flex size-full items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary-ink", className)}
-      {...props}
-    />
-  );
+  return <AvatarPrimitive.Fallback className={cn("flex size-full items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary-ink", className)} {...props} />;
 }

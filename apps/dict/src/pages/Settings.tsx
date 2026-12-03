@@ -3,21 +3,8 @@ import { Lock } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  DEFAULT_DECK,
-  dictionaryOn,
-  MAX_DESIRED_RETENTION,
-  MAX_LOOKUP_WORDS,
-  MAX_REVIEW_MAX_PER_DAY,
-  MAX_REVIEW_NEW_PER_DAY,
-  MIN_DESIRED_RETENTION,
-  useDictionary,
-} from "../api";
-import type {
-  OptimizeResult,
-  ReviewAlgorithm,
-  UserSettings,
-} from "../api";
+import { DEFAULT_DECK, dictionaryOn, MAX_DESIRED_RETENTION, MAX_LOOKUP_WORDS, MAX_REVIEW_MAX_PER_DAY, MAX_REVIEW_NEW_PER_DAY, MIN_DESIRED_RETENTION, useDictionary } from "../api";
+import type { OptimizeResult, ReviewAlgorithm, UserSettings } from "../api";
 import { formatBytes } from "../lib/bytes";
 import { dictionaryLabel, groupLabel, useRegistry } from "../lib/registry";
 import { useSettings } from "../lib/settings";
@@ -40,29 +27,15 @@ function StorageCard() {
             return (
               <div key={k} className="space-y-1.5" data-testid={`storage-${k}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <span className="text-sm font-medium">
-                    {t(`settings.storage_${k}`)}
-                  </span>
-                  <span
-                    className={
-                      nearlyFull(u)
-                        ? "text-sm font-medium text-destructive"
-                        : "text-sm text-muted-foreground"
-                    }
-                  >
+                  <span className="text-sm font-medium">{t(`settings.storage_${k}`)}</span>
+                  <span className={nearlyFull(u) ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
                     {t("settings.storageUsage", {
                       used: formatBytes(u.used),
                       limit: formatBytes(u.limit),
                     })}
                   </span>
                 </div>
-                <Progress
-                  value={Math.min(u.used, u.limit)}
-                  max={Math.max(u.limit, 1)}
-                  tone={nearlyFull(u) ? "destructive" : "primary"}
-                  className="h-1.5"
-                  aria-label={t(`settings.storage_${k}`)}
-                />
+                <Progress value={Math.min(u.used, u.limit)} max={Math.max(u.limit, 1)} tone={nearlyFull(u) ? "destructive" : "primary"} className="h-1.5" aria-label={t(`settings.storage_${k}`)} />
               </div>
             );
           })
@@ -74,21 +47,7 @@ function StorageCard() {
   );
 }
 
-function DictionaryRow({
-  label,
-  hint,
-  checked,
-  onSave,
-  offByAdmin,
-  disabled,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onSave: (v: boolean) => Promise<unknown>;
-  offByAdmin: boolean;
-  disabled?: boolean;
-}) {
+function DictionaryRow({ label, hint, checked, onSave, offByAdmin, disabled }: { label: string; hint?: string; checked: boolean; onSave: (v: boolean) => Promise<unknown>; offByAdmin: boolean; disabled?: boolean }) {
   const { t } = useTranslation();
   return (
     <AutoSaveSwitchRow
@@ -100,7 +59,7 @@ function DictionaryRow({
       extra={
         offByAdmin ? (
           <span className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-md bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-ink">
-            <Lock className="size-3" aria-hidden="true" />
+            <Lock className="size-3.5" aria-hidden="true" />
             {t("settings.offByAdmin")}
           </span>
         ) : null
@@ -155,42 +114,29 @@ function FsrsParameters() {
           : t("settings.fsrsDefault")}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          busy={busy === "optimize"}
-          disabled={busy !== undefined}
-          onClick={() => void run(false)}
-        >
+        <Button type="button" variant="outline" busy={busy === "optimize"} disabled={busy !== undefined} onClick={() => void run(false)}>
           {t("settings.fsrsOptimize")}
         </Button>
         {trained ? (
-          <Button
-            type="button"
-            variant="outline"
-            busy={busy === "restore"}
-            disabled={busy !== undefined}
-            onClick={() => void run(true)}
-          >
+          <Button type="button" variant="outline" busy={busy === "restore"} disabled={busy !== undefined} onClick={() => void run(true)}>
             {t("settings.fsrsRestore")}
           </Button>
         ) : null}
       </div>
       <ErrorAlert error={error} />
-      <Collapse>{result ? (
-        <Alert
-          variant={result.applied ? "success" : "default"}
-          data-testid="fsrs-result"
-        >
-          {result.applied
-            ? t("settings.fsrsApplied", {
-                count: result.reviewCount,
-                before: result.lossDefault.toFixed(3),
-                after: result.lossTrained.toFixed(3),
-              })
-            : t("settings.fsrsNotApplied", { reason: result.reason })}
-        </Alert>
-      ) : null}</Collapse>
+      <Collapse>
+        {result ? (
+          <Alert variant={result.applied ? "success" : "default"} data-testid="fsrs-result">
+            {result.applied
+              ? t("settings.fsrsApplied", {
+                  count: result.reviewCount,
+                  before: result.lossDefault.toFixed(3),
+                  after: result.lossTrained.toFixed(3),
+                })
+              : t("settings.fsrsNotApplied", { reason: result.reason })}
+          </Alert>
+        ) : null}
+      </Collapse>
     </div>
   );
 }
@@ -252,33 +198,18 @@ export function SettingsForm() {
   const dictionaries = registry.flatMap((g) => g.dictionaries);
   const offByAdmin = (id: string) => !dictionaryOn(system.dictionaries, id);
   // the stored state: a switch changes it at once, so the panel has no draft of its own
-  const on = (id: string) =>
-    dictionaryOn(user.dictionaries, id) && !offByAdmin(id);
+  const on = (id: string) => dictionaryOn(user.dictionaries, id) && !offByAdmin(id);
   const enabled = dictionaries.filter((d) => on(d.id));
   // the default is shown as the one that is on: an empty one stands for the first
-  const defaultId = (
-    enabled.find((d) => d.id === user.defaultDictionary) ?? enabled[0]
-  )?.id;
+  const defaultId = (enabled.find((d) => d.id === user.defaultDictionary) ?? enabled[0])?.id;
   const n = Number(words);
   const wordsOk = Number.isInteger(n) && n >= 1 && n <= MAX_LOOKUP_WORDS;
   const perDay = Number(newPerDay);
-  const perDayOk =
-    newPerDay.trim() !== "" &&
-    Number.isInteger(perDay) &&
-    perDay >= 0 &&
-    perDay <= MAX_REVIEW_NEW_PER_DAY;
+  const perDayOk = newPerDay.trim() !== "" && Number.isInteger(perDay) && perDay >= 0 && perDay <= MAX_REVIEW_NEW_PER_DAY;
   const maxPerDayN = Number(maxPerDay);
-  const maxPerDayOk =
-    maxPerDay.trim() !== "" &&
-    Number.isInteger(maxPerDayN) &&
-    maxPerDayN >= 0 &&
-    maxPerDayN <= MAX_REVIEW_MAX_PER_DAY;
+  const maxPerDayOk = maxPerDay.trim() !== "" && Number.isInteger(maxPerDayN) && maxPerDayN >= 0 && maxPerDayN <= MAX_REVIEW_MAX_PER_DAY;
   const retentionN = Number(retention);
-  const retentionOk =
-    retention.trim() !== "" &&
-    Number.isInteger(retentionN) &&
-    retentionN >= MIN_DESIRED_RETENTION &&
-    retentionN <= MAX_DESIRED_RETENTION;
+  const retentionOk = retention.trim() !== "" && Number.isInteger(retentionN) && retentionN >= MIN_DESIRED_RETENTION && retentionN <= MAX_DESIRED_RETENTION;
   const fsrs = draft.reviewAlgorithm === "fsrs";
   // the retention only matters (and is only checked) while FSRS is chosen
   const lookupValid = wordsOk;
@@ -318,40 +249,19 @@ export function SettingsForm() {
         <CardContent className="space-y-4">
           {registry.map((g) => (
             <div key={g.id} className="space-y-3" data-testid={`group-${g.id}`}>
-              <h3 className="text-sm font-medium text-muted-foreground">
-                {groupLabel(t, g.id)}
-              </h3>
+              <h3 className="text-sm font-medium text-muted-foreground">{groupLabel(t, g.id)}</h3>
               {g.dictionaries.map((d) => (
-                <DictionaryRow
-                  key={d.id}
-                  label={dictionaryLabel(t, d.id)}
-                  checked={dictionaryOn(user.dictionaries, d.id)}
-                  onSave={(v) => toggle(d.id, v)}
-                  offByAdmin={offByAdmin(d.id)}
-                  disabled={enabled.length === 1 && on(d.id)}
-                />
+                <DictionaryRow key={d.id} label={dictionaryLabel(t, d.id)} checked={dictionaryOn(user.dictionaries, d.id)} onSave={(v) => toggle(d.id, v)} offByAdmin={offByAdmin(d.id)} disabled={enabled.length === 1 && on(d.id)} />
               ))}
             </div>
           ))}
-          {enabled.length <= 1 ? (
-            <p className="text-sm text-destructive">{t("settings.oneOn")}</p>
-          ) : null}
+          {enabled.length <= 1 ? <p className="text-sm text-destructive">{t("settings.oneOn")}</p> : null}
           <div className="space-y-2">
             <Label id="default-dictionary">{t("settings.default")}</Label>
             <div>
-              <ToggleGroup
-                type="single"
-                aria-labelledby="default-dictionary"
-                value={defaultId ?? ""}
-                disabled={defaultSave.busy}
-                onValueChange={(v) => v && void defaultSave.run(() => save({ ...user, defaultDictionary: v }))}
-              >
+              <ToggleGroup type="single" aria-labelledby="default-dictionary" value={defaultId ?? ""} disabled={defaultSave.busy} onValueChange={(v) => v && void defaultSave.run(() => save({ ...user, defaultDictionary: v }))}>
                 {enabled.map((d) => (
-                  <ToggleGroupItem
-                    key={d.id}
-                    value={d.id}
-                    className="w-auto px-3 text-sm"
-                  >
+                  <ToggleGroupItem key={d.id} value={d.id} className="w-auto px-3 text-sm">
                     {dictionaryLabel(t, d.id)}
                   </ToggleGroupItem>
                 ))}
@@ -362,167 +272,106 @@ export function SettingsForm() {
         </CardContent>
       </Card>
       <form onSubmit={saveLookup}>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("settings.lookupAndExport")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="max-words">{t("settings.maxWords")}</Label>
-            <Input
-              id="max-words"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_LOOKUP_WORDS}
-              step={1}
-              value={words}
-              className="max-w-32"
-              aria-invalid={!wordsOk || undefined}
-              onChange={(e) => setWords(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("settings.maxWordsHint", { max: MAX_LOOKUP_WORDS })}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="deck-default">{t("settings.deckName")}</Label>
-            <Input
-              id="deck-default"
-              value={draft.deckName}
-              maxLength={64}
-              placeholder={DEFAULT_DECK}
-              onChange={(e) =>
-                setDraft((cur) => ({ ...cur, deckName: e.target.value }))
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("settings.deckNameHint")}
-            </p>
-          </div>
-          <DictionaryRow
-            label={t("settings.removeAfterExport")}
-            hint={t("settings.removeAfterExportHint")}
-            checked={user.removeAfterExport}
-            onSave={(v) => save({ ...user, removeAfterExport: v })}
-            offByAdmin={!system.removeAfterExport}
-          />
-          <DictionaryRow
-            label={t("settings.freshDeck")}
-            hint={t("settings.freshDeckHint")}
-            checked={user.freshDeck}
-            onSave={(v) => save({ ...user, freshDeck: v })}
-            offByAdmin={false}
-          />
-          <PanelSave save={lookupSave} valid={lookupValid} label={t("settings.saveLookup")} />
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("settings.lookupAndExport")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="max-words">{t("settings.maxWords")}</Label>
+              <Input id="max-words" type="number" inputMode="numeric" min={1} max={MAX_LOOKUP_WORDS} step={1} value={words} className="max-w-32" aria-invalid={!wordsOk || undefined} onChange={(e) => setWords(e.target.value)} />
+              <p className="text-xs text-muted-foreground">{t("settings.maxWordsHint", { max: MAX_LOOKUP_WORDS })}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="deck-default">{t("settings.deckName")}</Label>
+              <Input id="deck-default" value={draft.deckName} maxLength={64} placeholder={DEFAULT_DECK} onChange={(e) => setDraft((cur) => ({ ...cur, deckName: e.target.value }))} />
+              <p className="text-xs text-muted-foreground">{t("settings.deckNameHint")}</p>
+            </div>
+            <DictionaryRow label={t("settings.removeAfterExport")} hint={t("settings.removeAfterExportHint")} checked={user.removeAfterExport} onSave={(v) => save({ ...user, removeAfterExport: v })} offByAdmin={!system.removeAfterExport} />
+            <DictionaryRow label={t("settings.freshDeck")} hint={t("settings.freshDeckHint")} checked={user.freshDeck} onSave={(v) => save({ ...user, freshDeck: v })} offByAdmin={false} />
+            <PanelSave save={lookupSave} valid={lookupValid} label={t("settings.saveLookup")} />
+          </CardContent>
+        </Card>
       </form>
       <StorageCard />
       <form onSubmit={saveReview}>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("settings.reviewTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="review-new">{t("settings.reviewNewPerDay")}</Label>
-            <Input
-              id="review-new"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={MAX_REVIEW_NEW_PER_DAY}
-              step={1}
-              value={newPerDay}
-              className="max-w-32"
-              aria-invalid={!perDayOk || undefined}
-              onChange={(e) => setNewPerDay(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("settings.reviewNewPerDayHint", {
-                max: MAX_REVIEW_NEW_PER_DAY,
-              })}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="review-max">{t("settings.reviewMaxPerDay")}</Label>
-            <Input
-              id="review-max"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={MAX_REVIEW_MAX_PER_DAY}
-              step={1}
-              value={maxPerDay}
-              className="max-w-32"
-              aria-invalid={!maxPerDayOk || undefined}
-              onChange={(e) => setMaxPerDay(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("settings.reviewMaxPerDayHint", {
-                max: MAX_REVIEW_MAX_PER_DAY,
-              })}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <Label id="review-algorithm">{t("settings.reviewAlgorithm")}</Label>
-            <div>
-              <ToggleGroup
-                type="single"
-                aria-labelledby="review-algorithm"
-                value={draft.reviewAlgorithm}
-                onValueChange={(v) =>
-                  v &&
-                  setDraft((cur) => ({
-                    ...cur,
-                    reviewAlgorithm: v as ReviewAlgorithm,
-                  }))
-                }
-              >
-                <ToggleGroupItem value="sm2" className="w-auto px-3 text-sm">
-                  {t("settings.reviewAlgorithmSm2")}
-                </ToggleGroupItem>
-                <ToggleGroupItem value="fsrs" className="w-auto px-3 text-sm">
-                  {t("settings.reviewAlgorithmFsrs")}
-                </ToggleGroupItem>
-              </ToggleGroup>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("settings.reviewTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="review-new">{t("settings.reviewNewPerDay")}</Label>
+              <Input id="review-new" type="number" inputMode="numeric" min={0} max={MAX_REVIEW_NEW_PER_DAY} step={1} value={newPerDay} className="max-w-32" aria-invalid={!perDayOk || undefined} onChange={(e) => setNewPerDay(e.target.value)} />
+              <p className="text-xs text-muted-foreground">
+                {t("settings.reviewNewPerDayHint", {
+                  max: MAX_REVIEW_NEW_PER_DAY,
+                })}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {t("settings.reviewAlgorithmHint")}
-            </p>
-          </div>
-          {fsrs ? (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="desired-retention">
-                  {t("settings.desiredRetention")}
-                </Label>
-                <Input
-                  id="desired-retention"
-                  type="number"
-                  inputMode="numeric"
-                  min={MIN_DESIRED_RETENTION}
-                  max={MAX_DESIRED_RETENTION}
-                  step={1}
-                  value={retention}
-                  className="max-w-32"
-                  aria-invalid={!retentionOk || undefined}
-                  onChange={(e) => setRetention(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t("settings.desiredRetentionHint", {
-                    min: MIN_DESIRED_RETENTION,
-                    max: MAX_DESIRED_RETENTION,
-                  })}
-                </p>
+            <div className="space-y-2">
+              <Label htmlFor="review-max">{t("settings.reviewMaxPerDay")}</Label>
+              <Input id="review-max" type="number" inputMode="numeric" min={0} max={MAX_REVIEW_MAX_PER_DAY} step={1} value={maxPerDay} className="max-w-32" aria-invalid={!maxPerDayOk || undefined} onChange={(e) => setMaxPerDay(e.target.value)} />
+              <p className="text-xs text-muted-foreground">
+                {t("settings.reviewMaxPerDayHint", {
+                  max: MAX_REVIEW_MAX_PER_DAY,
+                })}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label id="review-algorithm">{t("settings.reviewAlgorithm")}</Label>
+              <div>
+                <ToggleGroup
+                  type="single"
+                  aria-labelledby="review-algorithm"
+                  value={draft.reviewAlgorithm}
+                  onValueChange={(v) =>
+                    v &&
+                    setDraft((cur) => ({
+                      ...cur,
+                      reviewAlgorithm: v as ReviewAlgorithm,
+                    }))
+                  }
+                >
+                  <ToggleGroupItem value="sm2" className="w-auto px-3 text-sm">
+                    {t("settings.reviewAlgorithmSm2")}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="fsrs" className="w-auto px-3 text-sm">
+                    {t("settings.reviewAlgorithmFsrs")}
+                  </ToggleGroupItem>
+                </ToggleGroup>
               </div>
-              <FsrsParameters />
-            </>
-          ) : null}
-          <PanelSave save={reviewSave} valid={reviewValid} label={t("settings.saveReview")} />
-        </CardContent>
-      </Card>
+              <p className="text-xs text-muted-foreground">{t("settings.reviewAlgorithmHint")}</p>
+            </div>
+            {fsrs ? (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="desired-retention">{t("settings.desiredRetention")}</Label>
+                  <Input
+                    id="desired-retention"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_DESIRED_RETENTION}
+                    max={MAX_DESIRED_RETENTION}
+                    step={1}
+                    value={retention}
+                    className="max-w-32"
+                    aria-invalid={!retentionOk || undefined}
+                    onChange={(e) => setRetention(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t("settings.desiredRetentionHint", {
+                      min: MIN_DESIRED_RETENTION,
+                      max: MAX_DESIRED_RETENTION,
+                    })}
+                  </p>
+                </div>
+                <FsrsParameters />
+              </>
+            ) : null}
+            <PanelSave save={reviewSave} valid={reviewValid} label={t("settings.saveReview")} />
+          </CardContent>
+        </Card>
       </form>
     </div>
   );

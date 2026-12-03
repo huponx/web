@@ -1,6 +1,31 @@
 import { ApiError } from "@huponx/auth-client";
-import { Alert, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Collapse, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, ErrorAlert, iconTone, Stepper, TextField, useAction } from "@huponx/ui-kit";
-import { KeyRound, MoreHorizontal, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
+import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Checkbox,
+  Collapse,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  ErrorAlert,
+  iconTone,
+  Stepper,
+  TextField,
+  useAction,
+} from "@huponx/ui-kit";
+import { KeyRound, Ellipsis, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -159,14 +184,16 @@ export function Mfa() {
     body = (
       <div className="flex flex-col gap-3">
         <Collapse>{status.forced ? <Alert>{t("security.mfa.forced")}</Alert> : null}</Collapse>
-        <Collapse>{codesLeft <= LOW_CODES ? (
-          <Alert variant="warning" className="flex items-center justify-between gap-3">
-            <span>{t("security.mfa.lowCodes", { count: codesLeft })}</span>
-            <Button type="button" size="sm" variant="outline" onClick={() => openAction("codes")}>
-              {t("security.mfa.regenerateShort")}
-            </Button>
-          </Alert>
-        ) : null}</Collapse>
+        <Collapse>
+          {codesLeft <= LOW_CODES ? (
+            <Alert variant="warning" className="flex items-center justify-between gap-3">
+              <span>{t("security.mfa.lowCodes", { count: codesLeft })}</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => openAction("codes")}>
+                {t("security.mfa.regenerateShort")}
+              </Button>
+            </Alert>
+          ) : null}
+        </Collapse>
         <div className="flex items-center gap-3 rounded-md border p-3" data-testid="mfa-row">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <ShieldCheck className="size-4" aria-hidden="true" />
@@ -178,7 +205,7 @@ export function Mfa() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={t("security.mfa.actions")}>
-                <MoreHorizontal aria-hidden="true" />
+                <Ellipsis aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -263,13 +290,7 @@ export function Mfa() {
       </Dialog>
 
       <Dialog open={wizard} onOpenChange={(o) => !o && step !== 3 && cancel()}>
-        <DialogContent
-          closeLabel={t("common.close")}
-          hideClose={step === 3}
-          onEscapeKeyDown={(e) => step === 3 && e.preventDefault()}
-          onInteractOutside={(e) => step === 3 && e.preventDefault()}
-          aria-describedby={undefined}
-        >
+        <DialogContent closeLabel={t("common.close")} hideClose={step === 3} onEscapeKeyDown={(e) => step === 3 && e.preventDefault()} onInteractOutside={(e) => step === 3 && e.preventDefault()} aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{fromRegenerate ? t("security.mfa.saveTitle") : t("security.mfa.wizardTitle")}</DialogTitle>
             <DialogDescription className="sr-only">{t("security.mfa.description")}</DialogDescription>

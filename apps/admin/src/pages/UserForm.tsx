@@ -16,6 +16,7 @@ import { RoleCards } from "../components/RoleCards";
 import { UserMfa } from "./UserMfa";
 import { UserSessions } from "./UserSessions";
 import { UserStorage } from "./UserStorage";
+import { UserWorkspaces } from "./UserWorkspaces";
 import { ROUTES } from "../authz";
 
 const LOCALES = [
@@ -108,17 +109,7 @@ function AccountCard({ user, onChanged }: { user: User; onChanged: () => void })
               </ActionRow>
             )}
             <ActionRow title={t("users.account.accessTitle")} hint={user.disabled ? t("users.account.accessHintDisabled") : t("users.account.accessHint")}>
-              <Button
-                variant="outline"
-                busy={a.busy}
-                onClick={() =>
-                  void act(
-                    () => api.setDisabled(user.id, !user.disabled),
-                    user.disabled ? t("users.account.enabled") : t("users.account.disabled"),
-                    true,
-                  )
-                }
-              >
+              <Button variant="outline" busy={a.busy} onClick={() => void act(() => api.setDisabled(user.id, !user.disabled), user.disabled ? t("users.account.enabled") : t("users.account.disabled"), true)}>
                 {user.disabled ? t("users.account.enable") : t("users.account.disable")}
               </Button>
             </ActionRow>
@@ -215,14 +206,7 @@ function Editor({ user, reload, createdNote }: { user?: User; reload: () => void
           <CardContent className="flex flex-col gap-4">
             <AvatarUpload name={name} email={email} current={user?.avatar} value={avatar} onChange={setAvatar} disabled={!canWrite} labels={avatarLabels(t)} />
             <div className="grid gap-4 md:grid-cols-2">
-              <TextField
-                label={t("users.form.email")}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={editing || !canWrite}
-              />
+              <TextField label={t("users.form.email")} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={editing || !canWrite} />
               <TextField label={t("users.form.name")} value={name} onChange={(e) => setName(e.target.value)} disabled={!canWrite} />
               <SelectField label={t("users.form.locale")} hint={t("users.form.localeHint")} value={locale} onValueChange={setLocale} options={LOCALES} />
             </div>
@@ -267,15 +251,16 @@ export function UserForm() {
   if (error) return <ErrorAlert error={error} />;
   if (loading || !data) return <Loading />;
 
-  const note = state?.created
-    ? `${t("users.new.created", { email: state.created })} ${t("users.new.welcomeSent")}${state.avatarFailed ? ` ${t("users.avatar.failedAfterCreate")}` : ""}`
-    : undefined;
+  const note = state?.created ? `${t("users.new.created", { email: state.created })} ${t("users.new.welcomeSent")}${state.avatarFailed ? ` ${t("users.avatar.failedAfterCreate")}` : ""}` : undefined;
   return (
     <div className="flex flex-col gap-6">
       <Editor key={data.id} user={data} reload={reload} createdNote={note} />
       <AccountCard user={data} onChanged={reload} />
       <Can route={ROUTES.getDictSettings}>
         <UserStorage userId={data.id} />
+      </Can>
+      <Can route={ROUTES.getUserLimit}>
+        <UserWorkspaces userId={data.id} />
       </Can>
       <Can route={ROUTES.getUserMfa}>
         <Card>

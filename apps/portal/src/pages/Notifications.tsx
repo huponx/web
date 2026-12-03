@@ -1,5 +1,32 @@
 import { useAuth } from "@huponx/auth-client";
-import { AutoSaveSwitchRow, Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DoneAlert, ErrorAlert, Label, Loading, PageTitle, SelectField, SwitchRow, TimePicker, canonicalTimeZone, currentEndpoint, pushSupported, subscribeThisDevice, timeZoneOptions, unsubscribeThisDevice, useAction, useLoad, useConfirm, SplitButton } from "@huponx/ui-kit";
+import {
+  AutoSaveSwitchRow,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  DoneAlert,
+  ErrorAlert,
+  Label,
+  Loading,
+  PageTitle,
+  SelectField,
+  SwitchRow,
+  TimePicker,
+  canonicalTimeZone,
+  currentEndpoint,
+  pushSupported,
+  subscribeThisDevice,
+  timeZoneOptions,
+  unsubscribeThisDevice,
+  useAction,
+  useLoad,
+  useConfirm,
+  SplitButton,
+} from "@huponx/ui-kit";
 import { BellRing, CircleCheck, Send } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -38,7 +65,17 @@ const PUSH = "/api/notifications/push-subscription";
  * A channel that needs a step of its own (a Telegram chat, a browser): the icon, the name with its state, what it does, and
  * the one action on the right (below on a phone). `children` is what the action brings (the code to send, an error).
  */
-function ChannelCard({ icon: Icon, title, description, on, status, meta, stateId, action, children }: {
+function ChannelCard({
+  icon: Icon,
+  title,
+  description,
+  on,
+  status,
+  meta,
+  stateId,
+  action,
+  children,
+}: {
   icon: LucideIcon;
   title: string;
   description: string;
@@ -218,9 +255,7 @@ function PushCard({ publicKey, endpoints, reload }: { publicKey: string; endpoin
           // on a phone the buttons fill the row, the main one taking what the chevron leaves
           className="w-full sm:w-auto [&>button:first-child]:flex-1 sm:[&>button:first-child]:flex-none"
           actions={[
-            on
-              ? { key: "disable", label: t("notificationSettings.push.disable"), onSelect: () => void disable() }
-              : { key: "enable", label: t("notificationSettings.push.enable"), onSelect: () => void enable() },
+            on ? { key: "disable", label: t("notificationSettings.push.disable"), onSelect: () => void disable() } : { key: "enable", label: t("notificationSettings.push.enable"), onSelect: () => void enable() },
             ...(several ? [{ key: "disable-all", label: t("notificationSettings.push.disableAll"), onSelect: () => void disableAll(), destructive: true }] : []),
           ]}
         />
@@ -296,13 +331,7 @@ function Form({ prefs }: { prefs: Preferences }) {
               </div>
               <div className="flex flex-col gap-3">
                 {CHANNELS.filter((ch) => c.channels?.includes(ch)).map((ch) => (
-                  <AutoSaveSwitchRow
-                    key={ch}
-                    label={t(`notificationSettings.channel.${ch}`)}
-                    checked={c.mandatory ? true : !(stored.off[c.category] ?? []).includes(ch)}
-                    disabled={c.mandatory}
-                    onSave={(on) => saveChannel(c.category, ch, on)}
-                  />
+                  <AutoSaveSwitchRow key={ch} label={t(`notificationSettings.channel.${ch}`)} checked={c.mandatory ? true : !(stored.off[c.category] ?? []).includes(ch)} disabled={c.mandatory} onSave={(on) => saveChannel(c.category, ch, on)} />
                 ))}
               </div>
             </div>

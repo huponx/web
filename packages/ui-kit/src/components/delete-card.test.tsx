@@ -5,7 +5,11 @@ import { DeleteCard } from "./delete-card";
 describe("DeleteCard", () => {
   it("shows the texts and calls onDelete from the button", () => {
     const onDelete = vi.fn();
-    render(<DeleteCard title="Delete role" description="Cannot be undone" label="Delete" onDelete={onDelete}><p>dialog</p></DeleteCard>);
+    render(
+      <DeleteCard title="Delete role" description="Cannot be undone" label="Delete" onDelete={onDelete}>
+        <p>dialog</p>
+      </DeleteCard>,
+    );
     expect(screen.getByText("Cannot be undone")).toBeTruthy();
     expect(screen.getByText("dialog")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));

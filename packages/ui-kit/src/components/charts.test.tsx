@@ -9,7 +9,10 @@ describe("charts", () => {
   it("draw a pair of bars and a net point per month, and the figures of the last month", () => {
     const { container } = render(
       <CashFlowChart
-        data={[{ label: "Oct", income: 100, expense: 40, net: 60 }, { label: "Nov", income: 0, expense: 300, net: -300 }]}
+        data={[
+          { label: "Oct", income: 100, expense: 40, net: 60 },
+          { label: "Nov", income: 0, expense: 300, net: -300 },
+        ]}
         compact={fmt}
         format={fmt}
         labels={{ income: "Income", expense: "Expense", net: "Net" }}
@@ -29,7 +32,18 @@ describe("charts", () => {
   });
 
   it("draw a line per series, and none when there is nothing to draw", () => {
-    const { container, rerender } = render(<LineChart labels={["Sep", "Oct", "Nov"]} series={[{ id: "a", label: "Food", values: [1, 2, 3], ...tone }, { id: "b", label: "Home", values: [0, 0, 5], ...tone, dash: "6 3" }]} compact={fmt} format={fmt} ariaLabel="Trends" />);
+    const { container, rerender } = render(
+      <LineChart
+        labels={["Sep", "Oct", "Nov"]}
+        series={[
+          { id: "a", label: "Food", values: [1, 2, 3], ...tone },
+          { id: "b", label: "Home", values: [0, 0, 5], ...tone, dash: "6 3" },
+        ]}
+        compact={fmt}
+        format={fmt}
+        ariaLabel="Trends"
+      />,
+    );
     expect(container.querySelectorAll("polyline")).toHaveLength(2);
     expect(screen.getByText("Food")).toBeTruthy();
     expect(container.innerHTML).not.toContain("NaN");
@@ -38,7 +52,19 @@ describe("charts", () => {
   });
 
   it("draws the first series only at first and toggles the others from the legend", async () => {
-    const { container } = render(<LineChart labels={["Sep", "Oct"]} series={[{ id: "a", label: "Food", values: [1, 2], ...tone }, { id: "b", label: "Home", values: [3, 4], ...tone }]} compact={fmt} format={fmt} ariaLabel="Trends" initialShown={1} />);
+    const { container } = render(
+      <LineChart
+        labels={["Sep", "Oct"]}
+        series={[
+          { id: "a", label: "Food", values: [1, 2], ...tone },
+          { id: "b", label: "Home", values: [3, 4], ...tone },
+        ]}
+        compact={fmt}
+        format={fmt}
+        ariaLabel="Trends"
+        initialShown={1}
+      />,
+    );
     expect(container.querySelectorAll("polyline")).toHaveLength(1);
     const home = screen.getByRole("button", { name: "Home" });
     expect(home).toHaveAttribute("aria-pressed", "false");

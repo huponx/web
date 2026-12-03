@@ -47,10 +47,10 @@ export function DialogContent({ className, children, closeLabel = "Close", hideC
         <PhoneFocusGuard />
         {children}
         {hideClose ? null : (
-        <DialogPrimitive.Close className="absolute top-2 right-2 rounded-md p-2.5 opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&_svg]:size-4">
-          <X aria-hidden="true" />
-          <span className="sr-only">{closeLabel}</span>
-        </DialogPrimitive.Close>
+          <DialogPrimitive.Close className="absolute top-2 right-2 rounded-md p-2.5 opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&_svg]:size-4">
+            <X aria-hidden="true" />
+            <span className="sr-only">{closeLabel}</span>
+          </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>

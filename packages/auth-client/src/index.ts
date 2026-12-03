@@ -8,6 +8,7 @@ export { toItem, useNotifications } from "./notifications";
 export type { NotificationItem, Notifications, Severity, UseNotificationsOptions } from "./notifications";
 export { openStream } from "./stream";
 export type { StreamHandlers } from "./stream";
+export { useRealtime } from "./realtime";
 export { AVATAR_CHANGED, announceAvatarChanged } from "./avatar-events";
 export { AccountMenu, useLanguage } from "./account-menu";
 export type { AccountMenuProps } from "./account-menu";

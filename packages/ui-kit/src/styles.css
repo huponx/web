@@ -17,7 +17,8 @@
 @custom-variant mono (&:where([data-style="mono"] *));
 
 /* ---- the three styles; the default (no data-style yet) is saas. Light/dark is the `dark` class, independent. ---- */
-:where(:root), :where([data-style="saas"]) {
+:where(:root),
+:where([data-style="saas"]) {
   --radius: 0.875rem;
   --background: #fbfbfd;
   --foreground: color-mix(in srgb, #15151f 90%, var(--pal-primary, #15151f));
@@ -59,7 +60,8 @@
   --color-scheme: light;
 }
 
-:where(:root).dark, :where([data-style="saas"]).dark {
+:where(:root).dark,
+:where([data-style="saas"]).dark {
   --radius: 0.875rem;
   --background: #0f0f16;
   --foreground: color-mix(in srgb, #ededf6 90%, var(--pal-primary, #ededf6));
@@ -136,7 +138,8 @@
   --grad-to: var(--pal-to, #c23aa8);
   --card-blur: 18px;
   --page-bg: var(--pal-bg, #e9e6ff);
-  --page-image: radial-gradient(60% 50% at 15% 10%, var(--pal-b1, #c9b8ff) 0%, transparent 70%), radial-gradient(50% 50% at 90% 20%, var(--pal-b2, #ffc7ec) 0%, transparent 70%), radial-gradient(60% 60% at 70% 100%, var(--pal-b3, #b6e3ff) 0%, transparent 70%);
+  --page-image:
+    radial-gradient(60% 50% at 15% 10%, var(--pal-b1, #c9b8ff) 0%, transparent 70%), radial-gradient(50% 50% at 90% 20%, var(--pal-b2, #ffc7ec) 0%, transparent 70%), radial-gradient(60% 60% at 70% 100%, var(--pal-b3, #b6e3ff) 0%, transparent 70%);
   --font-body: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --heading-weight: 700;
   --heading-tracking: -0.02em;
@@ -178,7 +181,8 @@
   --grad-to: var(--pal-to, #c23aa8);
   --card-blur: 18px;
   --page-bg: var(--pal-bg, #100d24);
-  --page-image: radial-gradient(55% 50% at 12% 8%, var(--pal-b1, #4a2fb8) 0%, transparent 70%), radial-gradient(50% 50% at 92% 18%, var(--pal-b2, #8a2a86) 0%, transparent 70%), radial-gradient(60% 60% at 70% 100%, var(--pal-b3, #1b4d8f) 0%, transparent 70%);
+  --page-image:
+    radial-gradient(55% 50% at 12% 8%, var(--pal-b1, #4a2fb8) 0%, transparent 70%), radial-gradient(50% 50% at 92% 18%, var(--pal-b2, #8a2a86) 0%, transparent 70%), radial-gradient(60% 60% at 70% 100%, var(--pal-b3, #1b4d8f) 0%, transparent 70%);
   --font-body: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --heading-weight: 700;
   --heading-tracking: -0.02em;
@@ -434,7 +438,8 @@
 }
 
 /* aurora: no values of its own; `initial` also clears the ones a parent palette passed down (a preview inside a page) */
-[data-palette="aurora"], [data-palette="aurora"].dark {
+[data-palette="aurora"],
+[data-palette="aurora"].dark {
   --pal-primary: initial;
   --pal-pfg: initial;
   --pal-from: initial;
@@ -504,21 +509,35 @@
   body {
     @apply bg-background text-foreground;
   }
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-weight: var(--heading-weight);
     letter-spacing: var(--heading-tracking);
   }
   /* mono: code-like numbers and labels */
-  [data-style="mono"] code, [data-style="mono"] kbd { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  [data-style="mono"] code,
+  [data-style="mono"] kbd {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+  }
 }
 
 @keyframes progress-slide {
-  0% { transform: translateX(-100%) scaleX(0.4); }
-  50% { transform: translateX(60%) scaleX(0.7); }
-  100% { transform: translateX(250%) scaleX(0.4); }
+  0% {
+    transform: translateX(-100%) scaleX(0.4);
+  }
+  50% {
+    transform: translateX(60%) scaleX(0.7);
+  }
+  100% {
+    transform: translateX(250%) scaleX(0.4);
+  }
 }
 @keyframes progress-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /*

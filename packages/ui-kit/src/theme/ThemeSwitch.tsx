@@ -26,14 +26,7 @@ export function ThemeSwitch({ labels }: { labels: ThemeSwitchLabels }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={text}
-          data-testid="theme-switch"
-          data-theme={theme}
-          onClick={() => setTheme(next)}
-        >
+        <Button variant="ghost" size="icon-sm" aria-label={text} data-testid="theme-switch" data-theme={theme} onClick={() => setTheme(next)}>
           <Icon aria-hidden="true" />
         </Button>
       </TooltipTrigger>

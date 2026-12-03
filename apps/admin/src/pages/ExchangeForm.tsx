@@ -69,14 +69,7 @@ function Editor({ policy, reload, createdNote }: { policy?: ExchangePolicy; relo
                   </datalist>
                 ) : null}
               </div>
-              <TextField
-                label={t("exchange.set.audience")}
-                value={audience}
-                onChange={(e) => setAudience(e.target.value)}
-                required
-                disabled={editing}
-                hint={editing ? t("exchange.form.keyFixed") : t("exchange.form.audienceHint")}
-              />
+              <TextField label={t("exchange.set.audience")} value={audience} onChange={(e) => setAudience(e.target.value)} required disabled={editing} hint={editing ? t("exchange.form.keyFixed") : t("exchange.form.audienceHint")} />
             </div>
           </CardContent>
         </Card>
@@ -87,17 +80,7 @@ function Editor({ policy, reload, createdNote }: { policy?: ExchangePolicy; relo
           <CardContent className="flex flex-col gap-6">
             <ScopeField value={maxScope} onChange={setMaxScope} disabled={!canWrite} label={t("exchange.set.maxScope")} hint={t("exchange.set.maxScopeHint")} />
             <div className="max-w-xs">
-              <TextField
-                label={t("exchange.set.depth")}
-                type="number"
-                min={1}
-                max={5}
-                value={depth}
-                onChange={(e) => setDepth(e.target.value)}
-                required
-                disabled={!canWrite}
-                hint={t("exchange.form.depthHint")}
-              />
+              <TextField label={t("exchange.set.depth")} type="number" min={1} max={5} value={depth} onChange={(e) => setDepth(e.target.value)} required disabled={!canWrite} hint={t("exchange.form.depthHint")} />
             </div>
           </CardContent>
         </Card>
@@ -132,14 +115,7 @@ function DeleteSection({ policy }: { policy: ExchangePolicy }) {
   }
 
   return (
-    <DeleteCard
-      title={t("exchange.form.deleteTitle")}
-      description={t("exchange.form.deleteHint")}
-      label={t("exchange.form.delete")}
-      busy={a.busy}
-      error={a.error}
-      onDelete={() => void remove()}
-    >
+    <DeleteCard title={t("exchange.form.deleteTitle")} description={t("exchange.form.deleteHint")} label={t("exchange.form.delete")} busy={a.busy} error={a.error} onDelete={() => void remove()}>
       {dialog}
     </DeleteCard>
   );

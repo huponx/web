@@ -23,11 +23,7 @@ export interface UserMenuProps {
 export function UserMenu({ name, image, label, children }: UserMenuProps) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={label}
-        data-testid="user-menu"
-        className="flex items-center gap-2 rounded-full py-0.5 pl-0.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:pl-3"
-      >
+      <DropdownMenuTrigger aria-label={label} data-testid="user-menu" className="flex items-center gap-2 rounded-full py-0.5 pl-0.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:pl-3">
         <span className="hidden max-w-48 truncate text-sm font-medium sm:inline" data-testid="user-name">
           {name}
         </span>

@@ -51,6 +51,9 @@ export interface WorkspaceLabels {
   };
   join: { joining: string; joined: (name: string) => string; failed: string; open: string };
   create: { title: string; nameLabel: string; submit: string };
+  switcher: { switch: string; personal: string; families: string; create: string };
+  /** The name shown for the personal workspace (it has none of its own). */
+  personalName: string;
 }
 
 export const defaultLabels: WorkspaceLabels = {
@@ -103,4 +106,6 @@ export const defaultLabels: WorkspaceLabels = {
   },
   join: { joining: "Joining…", joined: (n) => `You joined ${n}.`, failed: "This invitation is not available for your account.", open: "Open workspace" },
   create: { title: "New family workspace", nameLabel: "Name", submit: "Create" },
+  switcher: { switch: "Switch workspace", personal: "Personal", families: "Families", create: "New family" },
+  personalName: "Personal",
 };

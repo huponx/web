@@ -39,12 +39,7 @@ export interface StatGroupItem {
 export function StatGroup({ items, columns = 3, className }: { items: StatGroupItem[]; columns?: 2 | 3 | 4; className?: string }) {
   return (
     <div
-      className={cn(
-        "ui-glass grid divide-y rounded-xl border bg-card px-4 shadow-(--shadow-card)",
-        "sm:gap-4 sm:divide-y-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:shadow-none sm:backdrop-blur-none!",
-        COLUMNS[columns],
-        className,
-      )}
+      className={cn("ui-glass grid divide-y rounded-xl border bg-card px-4 shadow-(--shadow-card)", "sm:gap-4 sm:divide-y-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:shadow-none sm:backdrop-blur-none!", COLUMNS[columns], className)}
     >
       {items.map((i) => (
         <div

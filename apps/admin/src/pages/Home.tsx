@@ -61,24 +61,8 @@ function Stats() {
           <StatCard id="active" label={t("home.stats.active")} value={active} hint={t("home.stats.activeShare", { percent })} to="/users?status=active" />
         </>
       ) : null}
-      {roles.data !== undefined ? (
-        <StatCard
-          id="roles"
-          label={t("home.stats.roles")}
-          value={roles.data}
-          hint={perms.data !== undefined ? t("home.stats.permissions", { count: perms.data }) : undefined}
-          to="/roles"
-        />
-      ) : null}
-      {s ? (
-        <StatCard
-          id="awaiting-approval"
-          label={t("home.stats.awaitingApproval")}
-          value={num(s.awaitingApproval)}
-          hint={t("home.stats.awaitingApprovalHint")}
-          to="/users?status=awaiting_approval"
-        />
-      ) : null}
+      {roles.data !== undefined ? <StatCard id="roles" label={t("home.stats.roles")} value={roles.data} hint={perms.data !== undefined ? t("home.stats.permissions", { count: perms.data }) : undefined} to="/roles" /> : null}
+      {s ? <StatCard id="awaiting-approval" label={t("home.stats.awaitingApproval")} value={num(s.awaitingApproval)} hint={t("home.stats.awaitingApprovalHint")} to="/users?status=awaiting_approval" /> : null}
       {s ? <StatCard id="pending" label={t("home.stats.pending")} value={num(s.pending)} hint={t("home.stats.pendingHint")} to="/users?status=pending" /> : null}
     </section>
   );

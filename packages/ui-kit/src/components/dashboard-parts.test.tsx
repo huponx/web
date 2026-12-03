@@ -37,7 +37,14 @@ describe("StatCard and StatGrid", () => {
 describe("StatGroup", () => {
   it("shows every figure with its name and its note, in the columns asked for", () => {
     const { container } = render(
-      <StatGroup columns={3} items={[{ id: "a", label: "Income", value: "100" }, { id: "b", label: "Expense", value: "40", note: "244% vs last month" }, { id: "c", label: "Net", value: "60" }]} />,
+      <StatGroup
+        columns={3}
+        items={[
+          { id: "a", label: "Income", value: "100" },
+          { id: "b", label: "Expense", value: "40", note: "244% vs last month" },
+          { id: "c", label: "Net", value: "60" },
+        ]}
+      />,
     );
     expect(screen.getByText("Income")).toBeTruthy();
     expect(screen.getByText("40")).toBeTruthy();
@@ -49,7 +56,15 @@ describe("StatGroup", () => {
 
 describe("RankedBars", () => {
   it("lists the bars with their amount and note, and shows `empty` when there are none", () => {
-    const { rerender } = render(<RankedBars items={[{ id: "a", label: "Food", amount: "10", note: "(50%)", share: 50 }, { id: "b", label: "Home", amount: "10", share: 150 }]} empty={<p>nothing</p>} />);
+    const { rerender } = render(
+      <RankedBars
+        items={[
+          { id: "a", label: "Food", amount: "10", note: "(50%)", share: 50 },
+          { id: "b", label: "Home", amount: "10", share: 150 },
+        ]}
+        empty={<p>nothing</p>}
+      />,
+    );
     expect(screen.getByText("Food")).toBeTruthy();
     expect(screen.getByText("(50%)")).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: "Home" }).getAttribute("aria-valuenow")).toBe("100"); // a share past 100 is held at 100
@@ -78,7 +93,11 @@ describe("ToastProvider", () => {
   it("shows the message with an Undo that runs it, then tells the app", async () => {
     const undo = vi.fn().mockResolvedValue(undefined);
     const onUndone = vi.fn();
-    render(<ToastProvider labels={labels} onUndone={onUndone}><Show undo={undo} /></ToastProvider>);
+    render(
+      <ToastProvider labels={labels} onUndone={onUndone}>
+        <Show undo={undo} />
+      </ToastProvider>,
+    );
     fireEvent.click(screen.getByText("show"));
     expect(screen.getByTestId("saved-notice").textContent).toContain("Saved");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
@@ -89,7 +108,11 @@ describe("ToastProvider", () => {
 
   it("says so when the undo fails, and does not tell the app", async () => {
     const onUndone = vi.fn();
-    render(<ToastProvider labels={labels} onUndone={onUndone}><Show undo={() => Promise.reject(new Error("no"))} /></ToastProvider>);
+    render(
+      <ToastProvider labels={labels} onUndone={onUndone}>
+        <Show undo={() => Promise.reject(new Error("no"))} />
+      </ToastProvider>,
+    );
     fireEvent.click(screen.getByText("show"));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Undo" })));
     expect(screen.getByText("Could not undo")).toBeTruthy();

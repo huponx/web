@@ -7,7 +7,7 @@ export function useAction() {
   const [done, setDone] = useState<string>();
   // counts the successes: a second save with the same message restarts the notice instead of replacing it
   const [doneId, setDoneId] = useState(0);
-  const run = useCallback(async <T,>(fn: () => Promise<T>, message?: string): Promise<T | undefined> => {
+  const run = useCallback(async <T>(fn: () => Promise<T>, message?: string): Promise<T | undefined> => {
     setBusy(true);
     // the previous notice and error stay on screen while the call runs, and are replaced by the result: clearing
     // them first made them vanish and come back on every save

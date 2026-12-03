@@ -1,4 +1,4 @@
-# Six apps built from one repository: each has its own image and chart; dict, bill, money, portal and admin also have a
+# Seven apps built from one repository: each has its own image and chart; dict, bill, money, evn, portal and admin also have a
 # deployment file in mm-deploy (auth-ui does not, see its entry).
 # language node: lint-test runs `pnpm lint`, `pnpm typecheck` and `pnpm test` once for the whole workspace.
 apps:
@@ -15,7 +15,7 @@ apps:
           trivy:
             severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
             ignore-unfixed: true
-            exit-code: 0   # report only: the CVEs are listed in the PR comment, the build does not fail
+            exit-code: 0 # report only: the CVEs are listed in the PR comment, the build does not fail
   - name: bill
     language: node
     cicd:
@@ -29,7 +29,7 @@ apps:
           trivy:
             severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
             ignore-unfixed: true
-            exit-code: 0   # report only: the CVEs are listed in the PR comment, the build does not fail
+            exit-code: 0 # report only: the CVEs are listed in the PR comment, the build does not fail
   - name: money
     language: node
     cicd:
@@ -43,7 +43,21 @@ apps:
           trivy:
             severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
             ignore-unfixed: true
-            exit-code: 0   # report only: the CVEs are listed in the PR comment, the build does not fail
+            exit-code: 0 # report only: the CVEs are listed in the PR comment, the build does not fail
+  - name: evn
+    language: node
+    cicd:
+      jobs:
+        containerize-and-package:
+          image-name: evn
+          dockerfile-path: build/evn/Dockerfile
+          chart-path: charts/evn
+          image-tag-paths:
+            - .application.deployment.container.image.tag
+          trivy:
+            severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
+            ignore-unfixed: true
+            exit-code: 0 # report only: the CVEs are listed in the PR comment, the build does not fail
   - name: portal
     language: node
     cicd:
@@ -57,7 +71,7 @@ apps:
           trivy:
             severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
             ignore-unfixed: true
-            exit-code: 0   # report only: the CVEs are listed in the PR comment, the build does not fail
+            exit-code: 0 # report only: the CVEs are listed in the PR comment, the build does not fail
   - name: admin
     language: node
     cicd:
@@ -71,7 +85,7 @@ apps:
           trivy:
             severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
             ignore-unfixed: true
-            exit-code: 0   # report only: the CVEs are listed in the PR comment, the build does not fail
+            exit-code: 0 # report only: the CVEs are listed in the PR comment, the build does not fail
   # The pages of sign in: not deployed from here. The identity image copies the files out of this image
   # (COPY --from=ghcr.io/huponx/auth-ui:<tag>), so it only has to be built, scanned and pushed: every environment
   # is switched off for it below, so no deployment PR (and no mm-deploy file) exists for this app.
@@ -93,7 +107,7 @@ apps:
           trivy:
             severity: "UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL"
             ignore-unfixed: true
-            exit-code: 0   # report only: the CVEs are listed in the PR comment, the build does not fail
+            exit-code: 0 # report only: the CVEs are listed in the PR comment, the build does not fail
 global:
   deploy:
     repo: huponx/mm-deploy

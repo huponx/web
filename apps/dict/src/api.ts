@@ -146,27 +146,14 @@ export const REVIEW_COUNT_CAP = 10000;
 export const CATEGORY_COUNT_CAP = 1000;
 
 /** A count for the screen: "10000+" (or "1000+" with the cap of a category) when it reached the cap. */
-export function formatCount(
-  n: number,
-  capped: boolean,
-  cap = REVIEW_COUNT_CAP,
-): string {
+export function formatCount(n: number, capped: boolean, cap = REVIEW_COUNT_CAP): string {
   return capped && n >= cap ? `${cap}+` : String(n);
 }
 
-export type ReviewGrade =
-  | "REVIEW_GRADE_AGAIN"
-  | "REVIEW_GRADE_HARD"
-  | "REVIEW_GRADE_GOOD"
-  | "REVIEW_GRADE_EASY";
+export type ReviewGrade = "REVIEW_GRADE_AGAIN" | "REVIEW_GRADE_HARD" | "REVIEW_GRADE_GOOD" | "REVIEW_GRADE_EASY";
 
 /** The grades in the order of the buttons (and of `gradeIntervalsSeconds`). */
-export const REVIEW_GRADES: ReviewGrade[] = [
-  "REVIEW_GRADE_AGAIN",
-  "REVIEW_GRADE_HARD",
-  "REVIEW_GRADE_GOOD",
-  "REVIEW_GRADE_EASY",
-];
+export const REVIEW_GRADES: ReviewGrade[] = ["REVIEW_GRADE_AGAIN", "REVIEW_GRADE_HARD", "REVIEW_GRADE_GOOD", "REVIEW_GRADE_EASY"];
 
 export interface ReviewResult {
   /** RFC 3339. */
@@ -269,8 +256,7 @@ export interface SavedPage {
   countsCapped?: boolean;
 }
 
-export type ExportJobStatus =
-  "queued" | "running" | "done" | "failed" | "cancelled";
+export type ExportJobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 
 /** One deck file of an export job (the words of a part are exported when it is made). */
 export interface ExportPart {
@@ -433,8 +419,7 @@ export function parseSettings(
         maxSavedWords: s.maxSavedWords || DEFAULT_MAX_SAVED,
         maxContentBytes: s.maxContentBytes || DEFAULT_MAX_CONTENT_BYTES,
         maxCategories: s.maxCategories || DEFAULT_MAX_CATEGORIES,
-        maxCategoryNameLength:
-          s.maxCategoryNameLength || DEFAULT_MAX_CATEGORY_NAME,
+        maxCategoryNameLength: s.maxCategoryNameLength || DEFAULT_MAX_CATEGORY_NAME,
         allowExportDeck: s.allowExportDeck ?? false,
         allowExportLink: s.allowExportLink ?? false,
         dictionaries: s.dictionaries ?? {},
@@ -473,22 +458,15 @@ export function dictionaryOn(map: Record<string, boolean>, id: string): boolean 
 }
 
 /** The words an export packs: the new or all of the list (of a category, if one is given), or exactly these words. */
-export type ExportSource =
-  ({ scope: ExportScope } & CategoryFilterParams) | { words: string[] };
+export type ExportSource = ({ scope: ExportScope } & CategoryFilterParams) | { words: string[] };
 
 /** The query string of the review queue: the group, the limit and the category filter. */
-function reviewQuery(
-  group: string,
-  limit: number | undefined,
-  f: CategoryFilterParams,
-): string {
+function reviewQuery(group: string, limit: number | undefined, f: CategoryFilterParams): string {
   return `?${groupQuery(group)}${limit ? `&limit=${limit}` : ""}${filterQuery(f)}`;
 }
 
 function exportBody(group: string, deckName: string, source: ExportSource) {
-  return "words" in source
-    ? { group, deckName, words: source.words }
-    : { group, deckName, ...source };
+  return "words" in source ? { group, deckName, words: source.words } : { group, deckName, ...source };
 }
 
 /** Codes the service puts at the start of an error message (`dictionary/internal/service`). */
@@ -562,9 +540,7 @@ export function downloadBase64(data: string, filename: string): void {
   const bin = atob(data);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const url = URL.createObjectURL(
-    new Blob([bytes], { type: "application/octet-stream" }),
-  );
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
@@ -597,36 +573,20 @@ function base64Blob(data: string, type: string): Blob {
   return new Blob([bytes], { type });
 }
 
-function loadImage(
-  client: ReturnType<typeof useAuth>["client"],
-  id: string,
-): Promise<Blob> {
+function loadImage(client: ReturnType<typeof useAuth>["client"], id: string): Promise<Blob> {
   let p = imageBlobs.get(id);
   if (!p) {
-    p = client
-      .api<{ contentType: string; data: string }>(
-        "GET",
-        `/api/dictionary/images/${encodeURIComponent(id)}`,
-      )
-      .then((r) => base64Blob(r.data, r.contentType));
+    p = client.api<{ contentType: string; data: string }>("GET", `/api/dictionary/images/${encodeURIComponent(id)}`).then((r) => base64Blob(r.data, r.contentType));
     p.catch(() => imageBlobs.delete(id)); // a failure is not remembered
     imageBlobs.set(id, p);
   }
   return p;
 }
 
-function loadAudio(
-  client: ReturnType<typeof useAuth>["client"],
-  id: string,
-): Promise<Blob> {
+function loadAudio(client: ReturnType<typeof useAuth>["client"], id: string): Promise<Blob> {
   let p = audioBlobs.get(id);
   if (!p) {
-    p = client
-      .api<{ contentType: string; data: string }>(
-        "GET",
-        `/api/dictionary/audio/${encodeURIComponent(id)}`,
-      )
-      .then((r) => base64Blob(r.data, r.contentType));
+    p = client.api<{ contentType: string; data: string }>("GET", `/api/dictionary/audio/${encodeURIComponent(id)}`).then((r) => base64Blob(r.data, r.contentType));
     p.catch(() => audioBlobs.delete(id)); // a failure is not remembered
     audioBlobs.set(id, p);
   }
@@ -639,23 +599,9 @@ export function useDictionary() {
   return useMemo(
     () => ({
       /** The registry: the groups with their dictionaries, in the order the service lists them. */
-      listDictionaries: () =>
-        client
-          .api<{ groups?: DictionaryGroup[] }>("GET", "/api/dictionary/dictionaries")
-          .then((r) => r.groups ?? []),
-      lookup: (word: string, dictionary: string) =>
-        client
-          .api<{ word: Word }>(
-            "GET",
-            `/api/dictionary/words/${encodeURIComponent(word)}?dictionary=${encodeURIComponent(dictionary)}`,
-          )
-          .then((r) => r.word),
-      lookupMany: (words: string[], dictionary: string) =>
-        client.api<{ words: Word[]; notFound: string[] }>(
-          "POST",
-          "/api/dictionary/lookup",
-          { words, dictionary },
-        ),
+      listDictionaries: () => client.api<{ groups?: DictionaryGroup[] }>("GET", "/api/dictionary/dictionaries").then((r) => r.groups ?? []),
+      lookup: (word: string, dictionary: string) => client.api<{ word: Word }>("GET", `/api/dictionary/words/${encodeURIComponent(word)}?dictionary=${encodeURIComponent(dictionary)}`).then((r) => r.word),
+      lookupMany: (words: string[], dictionary: string) => client.api<{ words: Word[]; notFound: string[] }>("POST", "/api/dictionary/lookup", { words, dictionary }),
       save: (w: {
         group: string;
         word: string;
@@ -664,59 +610,30 @@ export function useDictionary() {
         audioUs: string;
         /** Categories to add the word to (the ones it has stay). */
         categoryIds?: string[];
-      }) =>
-        client.api<{ savedCount: number }>("POST", "/api/dictionary/saved", w),
+      }) => client.api<{ savedCount: number }>("POST", "/api/dictionary/saved", w),
       /** The categories of the user; the counts are those of the group. */
-      listCategories: (group: string) =>
-        client.api<CategoryList>(
-          "GET",
-          `/api/dictionary/categories?${groupQuery(group)}`,
-        ),
+      listCategories: (group: string) => client.api<CategoryList>("GET", `/api/dictionary/categories?${groupQuery(group)}`),
       createCategory: (name: string) =>
         client
           .api<{ category: Category }>("POST", "/api/dictionary/categories", {
             name,
           })
           .then((r) => r.category),
-      renameCategory: (id: string, name: string) =>
-        client
-          .api<{ category: Category }>(
-            "PATCH",
-            `/api/dictionary/categories/${encodeURIComponent(id)}`,
-            { name },
-          )
-          .then((r) => r.category),
+      renameCategory: (id: string, name: string) => client.api<{ category: Category }>("PATCH", `/api/dictionary/categories/${encodeURIComponent(id)}`, { name }).then((r) => r.category),
       /** Deletes the category only; its words stay in the list. */
-      deleteCategory: (id: string) =>
-        client.api<unknown>(
-          "DELETE",
-          `/api/dictionary/categories/${encodeURIComponent(id)}`,
-        ),
+      deleteCategory: (id: string) => client.api<unknown>("DELETE", `/api/dictionary/categories/${encodeURIComponent(id)}`),
       /** Adds the words to some categories and takes them out of others; the card and the exported flag stay. */
-      updateWordCategories: (
-        group: string,
-        words: string[],
-        addCategoryIds: string[],
-        removeCategoryIds: string[],
-      ) =>
-        client.api<{ updated?: number }>(
-          "POST",
-          "/api/dictionary/saved-words/categories",
-          {
-            group,
-            words,
-            addCategoryIds,
-            removeCategoryIds,
-          },
-        ),
+      updateWordCategories: (group: string, words: string[], addCategoryIds: string[], removeCategoryIds: string[]) =>
+        client.api<{ updated?: number }>("POST", "/api/dictionary/saved-words/categories", {
+          group,
+          words,
+          addCategoryIds,
+          removeCategoryIds,
+        }),
       /** Shrinks the picture (see lib/image.ts), stores it in the service and returns its id (card reference `dictimg:<id>`). */
       uploadImage: async (file: Blob) => {
         const p = await downscaleImage(file);
-        const r = await client.api<{ id: string }>(
-          "POST",
-          "/api/dictionary/images",
-          p,
-        );
+        const r = await client.api<{ id: string }>("POST", "/api/dictionary/images", p);
         return r.id;
       },
       /** The picture of an id as a Blob (JSON with base64 on the wire: an <img> cannot carry the token). */
@@ -733,11 +650,7 @@ export function useDictionary() {
       /** Checks the file (see lib/audio.ts), stores it in the service and returns its id (card reference `dictaud:<id>`). */
       uploadAudio: async (file: File) => {
         const p = await readAudio(file);
-        const r = await client.api<{ id: string }>(
-          "POST",
-          "/api/dictionary/audio",
-          p,
-        );
+        const r = await client.api<{ id: string }>("POST", "/api/dictionary/audio", p);
         return r.id;
       },
       /** A blob: URL of the uploaded file of a reference (`dictaud:<id>`), to give to an Audio. */
@@ -750,67 +663,26 @@ export function useDictionary() {
         audioUrls.set(id, url);
         return url;
       },
-      list: (
-        group: string,
-        pageToken?: string,
-        query?: string,
-        pageSize = 50,
-        filter: CategoryFilterParams = {},
-      ) =>
-        client.api<SavedPage>(
-          "GET",
-          `/api/dictionary/saved?${groupQuery(group)}&pageSize=${pageSize}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}${query ? `&query=${encodeURIComponent(query)}` : ""}${filterQuery(filter)}`,
-        ),
+      list: (group: string, pageToken?: string, query?: string, pageSize = 50, filter: CategoryFilterParams = {}) =>
+        client.api<SavedPage>("GET", `/api/dictionary/saved?${groupQuery(group)}&pageSize=${pageSize}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}${query ? `&query=${encodeURIComponent(query)}` : ""}${filterQuery(filter)}`),
       /** Which of the words (at most 100) are in the list, with the ids of their categories. */
-      checkSaved: (group: string, words: string[]) =>
-        client
-          .api<{ words?: { word: string; categoryIds?: string[] }[] }>(
-            "POST",
-            "/api/dictionary/saved/check",
-            { group, words },
-          )
-          .then((r) => r.words ?? []),
-      remove: (group: string, word: string) =>
-        client.api<unknown>(
-          "DELETE",
-          `/api/dictionary/saved/${encodeURIComponent(word)}?${groupQuery(group)}`,
-        ),
+      checkSaved: (group: string, words: string[]) => client.api<{ words?: { word: string; categoryIds?: string[] }[] }>("POST", "/api/dictionary/saved/check", { group, words }).then((r) => r.words ?? []),
+      remove: (group: string, word: string) => client.api<unknown>("DELETE", `/api/dictionary/saved/${encodeURIComponent(word)}?${groupQuery(group)}`),
       /** Starts an export in parts (`EXPORT_USE_JOB`): the words of a category, or all/new words. */
-      startExport: (group: string, deckName: string, source: ExportSource) =>
-        client
-          .api<{ job: ExportJob }>(
-            "POST",
-            "/api/dictionary/exports",
-            exportBody(group, deckName, source),
-          )
-          .then((r) => r.job),
+      startExport: (group: string, deckName: string, source: ExportSource) => client.api<{ job: ExportJob }>("POST", "/api/dictionary/exports", exportBody(group, deckName, source)).then((r) => r.job),
       /** A job, or the one started last ("latest"); undefined when the user has none. */
       getExport: (id = "latest") =>
         client
-          .api<{ job: ExportJob }>(
-            "GET",
-            `/api/dictionary/exports/${encodeURIComponent(id)}`,
-          )
+          .api<{ job: ExportJob }>("GET", `/api/dictionary/exports/${encodeURIComponent(id)}`)
           .then((r) => r.job)
           .catch((e: unknown) => {
             if (e instanceof ApiError && e.status === 404) return undefined;
             throw e;
           }),
-      cancelExport: (id: string) =>
-        client
-          .api<{ job: ExportJob }>(
-            "POST",
-            `/api/dictionary/exports/${encodeURIComponent(id)}/cancel`,
-            {},
-          )
-          .then((r) => r.job),
+      cancelExport: (id: string) => client.api<{ job: ExportJob }>("POST", `/api/dictionary/exports/${encodeURIComponent(id)}/cancel`, {}).then((r) => r.job),
       /** The link of a part: it can be opened many times until the job expires. */
       exportPartLink: async (id: string, n: number) => {
-        const l = await client.api<DeckLink>(
-          "POST",
-          `/api/dictionary/exports/${encodeURIComponent(id)}/parts/${n}/link`,
-          {},
-        );
+        const l = await client.api<DeckLink>("POST", `/api/dictionary/exports/${encodeURIComponent(id)}/parts/${n}/link`, {});
         return {
           ...l,
           // streamed by the gateway, so a part can be larger than a message
@@ -818,33 +690,15 @@ export function useDictionary() {
         };
       },
       /** Keeps the deck behind a link an Anki app can import (works once, a few minutes); returns the URL too. */
-      exportLink: async (
-        group: string,
-        deckName: string,
-        source: ExportSource = { scope: "EXPORT_SCOPE_NEW" },
-      ) => {
-        const l = await client.api<DeckLink>(
-          "POST",
-          "/api/dictionary/export-link",
-          exportBody(group, deckName, source),
-        );
+      exportLink: async (group: string, deckName: string, source: ExportSource = { scope: "EXPORT_SCOPE_NEW" }) => {
+        const l = await client.api<DeckLink>("POST", "/api/dictionary/export-link", exportBody(group, deckName, source));
         return {
           ...l,
           url: `${client.apiBase}/api/dictionary/downloads/${encodeURIComponent(l.token)}.apkg`,
         };
       },
       /** The cards to review now: the due ones first, then new words up to the daily limit of the user. */
-      getReviewQueue: (
-        group: string,
-        limit?: number,
-        filter: CategoryFilterParams = {},
-      ) =>
-        client
-          .api<Parameters<typeof parseQueue>[0]>(
-            "GET",
-            `/api/dictionary/review${reviewQuery(group, limit, filter)}`,
-          )
-          .then(parseQueue),
+      getReviewQueue: (group: string, limit?: number, filter: CategoryFilterParams = {}) => client.api<Parameters<typeof parseQueue>[0]>("GET", `/api/dictionary/review${reviewQuery(group, limit, filter)}`).then(parseQueue),
       /** Grades a card; the service schedules the next review. */
       submitReview: (group: string, word: string, grade: ReviewGrade) =>
         client
@@ -860,73 +714,31 @@ export function useDictionary() {
           })),
       /** Fits the FSRS parameters to the review history of the user (`restoreDefaults`: forgets them instead). */
       optimizeReview: (restoreDefaults = false) =>
-        client
-          .api<Partial<OptimizeResult>>(
-            "POST",
-            "/api/dictionary/review/optimize",
-            { restoreDefaults },
-          )
-          .then((r): OptimizeResult => ({
-            applied: r.applied ?? false,
-            reviewCount: r.reviewCount ?? 0,
-            lossDefault: r.lossDefault ?? 0,
-            lossTrained: r.lossTrained ?? 0,
-            trainedAt: r.trainedAt ?? "",
-            reason: r.reason ?? "",
-          })),
+        client.api<Partial<OptimizeResult>>("POST", "/api/dictionary/review/optimize", { restoreDefaults }).then((r): OptimizeResult => ({
+          applied: r.applied ?? false,
+          reviewCount: r.reviewCount ?? 0,
+          lossDefault: r.lossDefault ?? 0,
+          lossTrained: r.lossTrained ?? 0,
+          trainedAt: r.trainedAt ?? "",
+          reason: r.reason ?? "",
+        })),
       /** Raises today's limits of the review for 24 hours (the settings stay); each number 0 to 9999, one above 0. */
       addReviewBonus: (newWords: number, reviews: number) =>
         client.api<unknown>("POST", "/api/dictionary/review/bonus", {
           newWords,
           reviews,
         }),
-      getSettings: () =>
-        client
-          .api<Parameters<typeof parseSettings>[0]>(
-            "GET",
-            "/api/dictionary/me/settings",
-          )
-          .then(parseSettings),
+      getSettings: () => client.api<Parameters<typeof parseSettings>[0]>("GET", "/api/dictionary/me/settings").then(parseSettings),
       getMyStorage: () =>
-        client
-          .api<{ content?: RawUsage; image?: RawUsage; audio?: RawUsage }>(
-            "GET",
-            "/api/dictionary/me/storage",
-          )
-          .then(
-            (r): MyStorage => ({
-              content: parseUsage(r.content),
-              image: parseUsage(r.image),
-              audio: parseUsage(r.audio),
-            }),
-          ),
-      saveSettings: (user: UserSettings) =>
-        client
-          .api<Parameters<typeof parseSettings>[0]>(
-            "PUT",
-            "/api/dictionary/me/settings",
-            { user },
-          )
-          .then(parseSettings),
-      exportAnki: (
-        group: string,
-        deckName: string,
-        source: ExportSource = { scope: "EXPORT_SCOPE_NEW" },
-      ) =>
-        client.api<Exported>(
-          "POST",
-          "/api/dictionary/export",
-          exportBody(group, deckName, source),
-        ),
+        client.api<{ content?: RawUsage; image?: RawUsage; audio?: RawUsage }>("GET", "/api/dictionary/me/storage").then((r): MyStorage => ({
+          content: parseUsage(r.content),
+          image: parseUsage(r.image),
+          audio: parseUsage(r.audio),
+        })),
+      saveSettings: (user: UserSettings) => client.api<Parameters<typeof parseSettings>[0]>("PUT", "/api/dictionary/me/settings", { user }).then(parseSettings),
+      exportAnki: (group: string, deckName: string, source: ExportSource = { scope: "EXPORT_SCOPE_NEW" }) => client.api<Exported>("POST", "/api/dictionary/export", exportBody(group, deckName, source)),
       /** Takes the exported words out of the list (the new ones stay); returns how many left. */
-      removeExportedWords: (group: string) =>
-        client
-          .api<{ removed?: number }>(
-            "POST",
-            "/api/dictionary/saved-words/remove-exported",
-            { group },
-          )
-          .then((r) => r.removed ?? 0),
+      removeExportedWords: (group: string) => client.api<{ removed?: number }>("POST", "/api/dictionary/saved-words/remove-exported", { group }).then((r) => r.removed ?? 0),
     }),
     [client],
   );

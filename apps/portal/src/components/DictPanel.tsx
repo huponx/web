@@ -103,9 +103,7 @@ export function DictPanel({ app }: { app: PortalApp }) {
                 {span ? <p className="text-sm text-muted-foreground">{t("home.dict.comeBack", { in: t(`home.dict.unit.${span.unit}`, { n: span.n }) })}</p> : null}
               </div>
             )}
-            {summary.newHeld > 0 || summary.dueHeld > 0 ? (
-              <p className="text-center text-xs text-muted-foreground">{t("home.dict.waiting", { new: summary.newHeld, due: summary.dueHeld })}</p>
-            ) : null}
+            {summary.newHeld > 0 || summary.dueHeld > 0 ? <p className="text-center text-xs text-muted-foreground">{t("home.dict.waiting", { new: summary.newHeld, due: summary.dueHeld })}</p> : null}
           </>
         )}
       </CardContent>

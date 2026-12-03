@@ -22,9 +22,7 @@ function Profile() {
         <CardTitle>{t("settings.profile.title")}</CardTitle>
         <CardDescription>{t("settings.profile.description")}</CardDescription>
       </CardHeader>
-      <CardContent>
-        {me.error ? <ErrorAlert error={me.error} /> : me.data ? <ProfileForm user={me.data} reload={me.reload} /> : <Loading />}
-      </CardContent>
+      <CardContent>{me.error ? <ErrorAlert error={me.error} /> : me.data ? <ProfileForm user={me.data} reload={me.reload} /> : <Loading />}</CardContent>
     </Card>
   );
 }
@@ -91,12 +89,7 @@ function Appearance() {
           />
         </div>
         <div className="w-full sm:max-w-xs">
-          <SelectField
-            label={t("settings.appearance.language")}
-            value={language}
-            onValueChange={setLanguage}
-            options={languages.map((l) => ({ value: l.code, label: l.label }))}
-          />
+          <SelectField label={t("settings.appearance.language")} value={language} onValueChange={setLanguage} options={languages.map((l) => ({ value: l.code, label: l.label }))} />
         </div>
       </CardContent>
     </Card>
@@ -186,17 +179,7 @@ function Sessions() {
       <CardContent className="flex flex-col gap-4">
         <ErrorAlert error={list.error ?? a.error} />
         <DoneAlert watch={a.doneId}>{a.done}</DoneAlert>
-        {list.data ? (
-          <SessionsPanel
-            sessions={list.data}
-            language={i18n.resolvedLanguage ?? "en"}
-            labels={sessionsLabels(t)}
-            onRevoke={revoke}
-            onRevokeOthers={revokeOthers}
-          />
-        ) : list.error ? null : (
-          <Loading />
-        )}
+        {list.data ? <SessionsPanel sessions={list.data} language={i18n.resolvedLanguage ?? "en"} labels={sessionsLabels(t)} onRevoke={revoke} onRevokeOthers={revokeOthers} /> : list.error ? null : <Loading />}
       </CardContent>
     </Card>
   );

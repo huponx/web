@@ -7,15 +7,13 @@ export const Select = SelectPrimitive.Root;
 export const SelectGroup = SelectPrimitive.Group;
 export const SelectValue = SelectPrimitive.Value;
 
+/** The look of a select box; a button that stands among the select boxes of a form (a month to choose) wears the same. */
+export const FIELD_BOX =
+  "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-base md:text-sm whitespace-nowrap shadow-xs outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left";
+
 export function SelectTrigger({ className, children, ...props }: ComponentProps<typeof SelectPrimitive.Trigger>) {
   return (
-    <SelectPrimitive.Trigger
-      className={cn(
-        "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-base md:text-sm whitespace-nowrap shadow-xs outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[placeholder]:text-muted-foreground [&>span]:line-clamp-1 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left",
-        className,
-      )}
-      {...props}
-    >
+    <SelectPrimitive.Trigger className={cn(FIELD_BOX, className)} {...props}>
       {children}
       <SelectPrimitive.Icon asChild>
         <ChevronDown className="size-4 opacity-50" aria-hidden="true" />
@@ -58,7 +56,9 @@ export function SelectItem({ className, children, detail, ...props }: ComponentP
           <Check className="size-4" aria-hidden="true" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText><span className="min-w-0 truncate">{children}</span></SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText>
+        <span className="min-w-0 truncate">{children}</span>
+      </SelectPrimitive.ItemText>
       {detail ? <span className="ml-auto pl-4 text-xs text-muted-foreground tabular-nums shrink-0 whitespace-nowrap">{detail}</span> : null}
     </SelectPrimitive.Item>
   );

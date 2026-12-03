@@ -4,16 +4,21 @@ const raw = (v: unknown) => JSON.stringify(v);
 
 describe("parseApps widget", () => {
   it("keeps a known widget and ignores an unknown one", () => {
-    const apps = parseApps(raw([{ name: "A", url: "https://a.example.com", widget: "dict-review" }, { name: "B", url: "https://b.example.com", widget: "nope" }, { name: "C", url: "https://c.example.com", widget: 5 }]), false);
+    const apps = parseApps(
+      raw([
+        { name: "A", url: "https://a.example.com", widget: "dict-review" },
+        { name: "B", url: "https://b.example.com", widget: "nope" },
+        { name: "C", url: "https://c.example.com", widget: 5 },
+      ]),
+      false,
+    );
     expect(apps.map((a) => a.widget)).toEqual(["dict-review", undefined, undefined]);
   });
 });
 
 describe("parseApps", () => {
   it("reads the entries", () => {
-    expect(parseApps(raw([{ name: "Dict", url: "https://dict.example.com", icon: "book-open", can: "dictionary:word:read" }]), false)).toEqual([
-      { name: "Dict", url: "https://dict.example.com/", icon: "book-open", can: "dictionary:word:read" },
-    ]);
+    expect(parseApps(raw([{ name: "Dict", url: "https://dict.example.com", icon: "book-open", can: "dictionary:word:read" }]), false)).toEqual([{ name: "Dict", url: "https://dict.example.com/", icon: "book-open", can: "dictionary:word:read" }]);
   });
 
   it("is empty, without throwing, for a missing or broken value", () => {
@@ -46,9 +51,7 @@ describe("parseApps", () => {
   });
 
   it("ignores a can key or an icon that is not a string", () => {
-    expect(parseApps(raw([{ name: "A", url: "https://a.example.com", icon: 3, can: 7 }]), false)).toEqual([
-      { name: "A", url: "https://a.example.com/", icon: undefined, can: undefined },
-    ]);
+    expect(parseApps(raw([{ name: "A", url: "https://a.example.com", icon: 3, can: 7 }]), false)).toEqual([{ name: "A", url: "https://a.example.com/", icon: undefined, can: undefined }]);
   });
 });
 
