@@ -45,6 +45,8 @@ import { InstallmentsCard } from "../components/InstallmentsCard";
 import { useFinanceContext } from "../context";
 import { ACCOUNT_TYPES, newKey } from "../finance";
 import type { Account, AccountType, Visibility } from "../finance";
+import { dueDayOf, dueValid, PaymentDueFields, statementDayOf, statementOffsetOf } from "../components/PaymentDueFields";
+import type { PaymentDue } from "../components/PaymentDueFields";
 
 function AdjustDialog({ account, onClose }: { account: Account; onClose: () => void }) {
   const { t, i18n } = useTranslation();
@@ -88,9 +90,27 @@ function EditDialog({ account, onClose }: { account: Account; onClose: () => voi
   const [name, setName] = useState(account.name);
   const [limit, setLimit] = useState<number | null>(account.creditLimit);
   const [type, setType] = useState<AccountType>(account.type);
+  const [due, setDue] = useState<PaymentDue>({
+    day: account.paymentDueDay ? String(account.paymentDueDay) : "",
+    nextBusinessDay: account.paymentDueNextBusinessDay,
+    statementDay: account.statementDay ? String(account.statementDay) : "",
+    statementOffset: account.statementOffsetDays ? String(account.statementOffsetDays) : "",
+  });
+  const card = type === "credit_card";
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (await act.run(() => api.updateAccount(account.id, account.version, name.trim(), limit ?? 0, type !== account.type ? type : undefined))) {
+    if (
+      await act.run(() =>
+        api.updateAccount(
+          account.id,
+          account.version,
+          name.trim(),
+          limit ?? 0,
+          type !== account.type ? type : undefined,
+          card ? { day: dueDayOf(due), nextBusinessDay: due.nextBusinessDay, statementDay: statementDayOf(due), statementOffsetDays: statementOffsetOf(due) } : undefined,
+        ),
+      )
+    ) {
       reload();
       onClose();
     }
@@ -103,8 +123,9 @@ function EditDialog({ account, onClose }: { account: Account; onClose: () => voi
         <SelectField label={t("accounts.type")} value={type} onValueChange={(v) => setType(v as AccountType)} options={ACCOUNT_TYPES.map((x) => ({ value: x, label: t(`accounts.types.${x}`) }))} />
         {(type === "credit_card") !== (account.type === "credit_card") ? <p className="text-xs text-muted-foreground">{t("accounts.typeChangeHint")}</p> : null}
         {type === "credit_card" ? <MoneyField label={t("accounts.limit")} value={limit} onValueChange={setLimit} currency={account.currency} shorthand locale={i18n.resolvedLanguage} /> : null}
+        {card ? <PaymentDueFields value={due} onChange={setDue} /> : null}
         <Actions>
-          <Button type="submit" busy={act.busy} disabled={!name.trim()}>
+          <Button type="submit" busy={act.busy} disabled={!name.trim() || (card && !dueValid(due))}>
             {t("common.save")}
           </Button>
         </Actions>

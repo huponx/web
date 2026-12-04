@@ -119,6 +119,7 @@ describe("codes shown to the user", () => {
     visibility: ["shared", "personal"],
     adjustmentType: ["actual_billed", "discount_percent", "discount_fixed", "surcharge", "waiver", "correction", "reversal"],
     adjustmentOrigin: ["user", "template_default", "template_reprice", "payment", "system"],
+    adjustmentReason: ["items_changed", "payment_restored", "payment_discount", "payment_voided"],
     "review.reason": ["over_amount", "currency_mismatch", "account_mismatch", "amount_mismatch", "source_mismatch", "transaction_missing", "discount_conflict"],
     operation: ["PENDING", "FINANCE_POSTED", "COMPLETED", "FAILED", "RECONCILIATION_REQUIRED"],
     "operation.hint": ["PENDING", "FINANCE_POSTED", "COMPLETED", "FAILED", "RECONCILIATION_REQUIRED"],

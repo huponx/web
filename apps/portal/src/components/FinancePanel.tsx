@@ -1,5 +1,5 @@
-import { Button, Card, CardContent, Progress, progressTone, Skeleton, formatMoney, FitText, MaskedValue, MoneyKeyboardProvider } from "@huponx/ui-kit";
-import { TriangleAlert, Wallet } from "lucide-react";
+import { Button, Card, CardContent, Progress, progressTone, Skeleton, formatDate, formatMoney, FitText, MaskedValue, MoneyKeyboardProvider } from "@huponx/ui-kit";
+import { CalendarClock, CreditCard, HandCoins, TriangleAlert, Wallet } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFinance, useIdentity } from "../api";
@@ -66,6 +66,51 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
   const money = (minor: number) => formatMoney(minor, summary?.currency ?? "", lang);
   const budget = summary?.budget;
   const pct = budget && budget.amount > 0 ? (budget.spent / budget.amount) * 100 : 0;
+  // what is due soon: the next installment period, card payment and debt payment, the soonest first
+  const due: { testId: string; dueOn: string; row: Omit<DueRowProps, "testId"> }[] = [];
+  if (summary?.nextInstallment) {
+    const x = summary.nextInstallment;
+    due.push({
+      testId: "finance-next-installment",
+      dueOn: x.dueOn,
+      row: {
+        icon: <CalendarClock className="size-4" aria-hidden="true" />,
+        title: t("home.finance.dueInstallment", { plan: x.plan, card: x.card }),
+        meta: [t("home.finance.duePeriod", { period: x.period }), t("home.finance.dueOn", { date: formatDate(x.dueOn, lang) })],
+        amount: formatMoney(x.amount, x.currency, lang),
+        overdue: x.overdue ? t("home.finance.dueOverdue") : undefined,
+      },
+    });
+  }
+  if (summary?.nextCard) {
+    const x = summary.nextCard;
+    due.push({
+      testId: "finance-next-card",
+      dueOn: x.dueOn,
+      row: {
+        icon: <CreditCard className="size-4" aria-hidden="true" />,
+        title: t("home.finance.dueCard", { card: x.card }),
+        meta: [t("home.finance.dueOn", { date: formatDate(x.dueOn, lang) })],
+        amount: formatMoney(x.amount, x.currency, lang),
+        overdue: x.overdue ? t("home.finance.dueOverdue") : undefined,
+      },
+    });
+  }
+  if (summary?.nextDebt) {
+    const x = summary.nextDebt;
+    due.push({
+      testId: "finance-next-debt",
+      dueOn: x.dueOn,
+      row: {
+        icon: <HandCoins className="size-4" aria-hidden="true" />,
+        title: t("home.finance.dueDebt", { who: x.counterparty }),
+        meta: [...(x.period ? [t("home.finance.duePeriod", { period: x.period })] : []), t("home.finance.dueOn", { date: formatDate(x.dueOn, lang) })],
+        amount: formatMoney(x.amount, x.currency, lang),
+        overdue: x.overdue ? t("home.finance.dueOverdue") : undefined,
+      },
+    });
+  }
+  due.sort((a, b) => a.dueOn.localeCompare(b.dueOn));
 
   return (
     <Card className="h-full" data-testid="finance-panel">
@@ -110,6 +155,22 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
                 {t("home.finance.overdue", { count: summary.overdueDebts })}
               </p>
             ) : null}
+            {summary.overdueInstallments > 0 ? (
+              <p className="flex items-center gap-2 text-sm text-warning-ink" data-testid="finance-overdue-installments">
+                <TriangleAlert className="size-4" aria-hidden="true" />
+                {t("home.finance.overdueInstallments", { count: summary.overdueInstallments })}
+              </p>
+            ) : null}
+            {due.length > 0 ? (
+              <div className="flex flex-col gap-2" data-testid="finance-upcoming">
+                <p className="text-sm font-medium">{t("home.finance.upcoming")}</p>
+                <ul className="divide-y rounded-lg border px-3">
+                  {due.map((x) => (
+                    <DueRow key={x.testId} {...x.row} testId={x.testId} />
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <Button className="w-full" onClick={() => setAdding(true)}>
               {t("home.finance.add")}
             </Button>
@@ -120,5 +181,33 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/** One payment that is due soon: what it is, when, and how much. An overdue one is marked with a warning. */
+interface DueRowProps {
+  testId: string;
+  icon: React.ReactNode;
+  title: string;
+  meta: string[];
+  amount: string;
+  overdue?: string;
+}
+function DueRow({ testId, icon, title, meta, amount, overdue }: DueRowProps) {
+  return (
+    <li className="flex items-start gap-3 py-2.5" data-testid={testId} data-overdue={!!overdue}>
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">{icon}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="break-words text-sm font-medium">{title}</span>
+        {overdue ? (
+          <span className="flex items-center gap-1 text-xs font-medium text-warning-ink">
+            <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+            {overdue}
+          </span>
+        ) : null}
+        <span className="text-xs text-muted-foreground">{meta.join(" · ")}</span>
+      </div>
+      <span className="shrink-0 text-sm font-semibold tabular-nums">{amount}</span>
+    </li>
   );
 }

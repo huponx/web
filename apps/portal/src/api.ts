@@ -130,6 +130,50 @@ export interface FinanceSummary {
   /** Only when the workspace has a budget for the month. */
   budget?: { amount: number; spent: number };
   overdueDebts: number;
+  /** Open installment periods past their date. */
+  overdueInstallments: number;
+  /** The first of the upcoming debt dues, null when there is none. */
+  nextDebt: NextDebt | null;
+  /** The first of the upcoming card payments, null when there is none. */
+  nextCard: NextCard | null;
+  /** The first of the upcoming installment periods, null when there is none. */
+  nextInstallment: NextInstallment | null;
+}
+
+export interface NextInstallment {
+  plan: string;
+  card: string;
+  /** Minor units of `currency`: what is left of the period. */
+  amount: number;
+  currency: string;
+  /** YYYY-MM-DD */
+  dueOn: string;
+  /** "2/6" */
+  period: string;
+  overdue: boolean;
+}
+
+export interface NextCard {
+  card: string;
+  /** Minor units of `currency`: what the card owes apart from its installments. */
+  amount: number;
+  currency: string;
+  /** YYYY-MM-DD */
+  dueOn: string;
+  /** The due date is past and the statement is not paid in full. */
+  overdue: boolean;
+}
+
+export interface NextDebt {
+  counterparty: string;
+  /** Minor units of `currency`. */
+  amount: number;
+  currency: string;
+  /** YYYY-MM-DD */
+  dueOn: string;
+  /** "5/240", empty when the debt has no schedule. */
+  period: string;
+  overdue: boolean;
 }
 
 export interface QuickCategory {
@@ -165,6 +209,11 @@ type Raw = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 // protojson: an int64 is a string and a zero is left out
 const num = (v: unknown): number => (v === undefined || v === null || v === "" ? 0 : Number(v));
 const amountIn = (list: Raw[] | undefined, currency: string): number => num((list ?? []).find((m) => m.currency === currency)?.amountMinor);
+const nextDebt = (d: Raw | undefined): NextDebt | null =>
+  d ? { counterparty: String(d.counterparty ?? ""), amount: num(d.amountDueMinor), currency: String(d.currency ?? ""), dueOn: String(d.dueOn ?? ""), period: String(d.period ?? ""), overdue: !!d.overdue } : null;
+const nextCard = (d: Raw | undefined): NextCard | null => (d ? { card: String(d.accountName ?? ""), amount: num(d.regularOwedMinor), currency: String(d.currency ?? ""), dueOn: String(d.dueOn ?? ""), overdue: !!d.overdue } : null);
+const nextInstallment = (d: Raw | undefined): NextInstallment | null =>
+  d ? { plan: String(d.planName ?? ""), card: String(d.accountName ?? ""), amount: num(d.remainingMinor), currency: String(d.currency ?? ""), dueOn: String(d.dueOn ?? ""), period: String(d.period ?? ""), overdue: !!d.overdue } : null;
 const category = (c: Raw): QuickCategory => ({ id: c.id ?? "", name: c.name ?? "", names: c.names ?? {}, systemNames: c.systemNames ?? {}, icon: c.icon ?? "", colour: c.colour ?? "", systemKey: c.systemKey ?? "" });
 
 const base = (ws: string) => `/api/finance/workspaces/${encodeURIComponent(ws)}`;
@@ -185,6 +234,10 @@ export function financeApi(c: AuthClient) {
         expense: amountIn(r.expense, currency),
         budget: b?.hasBudget ? { amount: num(b.budgetMinor), spent: num(b.spentMinor) } : undefined,
         overdueDebts: num(r.overdueDebts),
+        overdueInstallments: num(r.overdueInstallments),
+        nextDebt: nextDebt((r.upcomingDebts as Raw[] | undefined)?.[0]),
+        nextCard: nextCard((r.upcomingCards as Raw[] | undefined)?.[0]),
+        nextInstallment: nextInstallment((r.upcomingInstallments as Raw[] | undefined)?.[0]),
       };
     },
     quickAdd: (ws: string): Promise<QuickAdd> =>

@@ -115,6 +115,10 @@ const account = (over: Partial<Account> = {}): Account => ({
   version: "1",
   allocated: 0,
   available: 5_000_000,
+  paymentDueDay: 0,
+  paymentDueNextBusinessDay: false,
+  statementDay: 0,
+  statementOffsetDays: 0,
   ...over,
 });
 

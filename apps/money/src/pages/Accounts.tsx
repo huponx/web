@@ -28,8 +28,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { AccessGrants, grantList } from "../components/AccessGrants";
-import { emptyExisting, ExistingPlanRows, existingRemaining, existingValid } from "../components/InstallmentParts";
+import { emptyExisting, ExistingPlanRows, nextDueOn, existingRemaining, existingValid } from "../components/InstallmentParts";
 import type { ExistingPlan } from "../components/InstallmentParts";
+import { dueDayOf, dueValid, emptyPaymentDue, PaymentDueFields, statementDayOf, statementOffsetOf } from "../components/PaymentDueFields";
+import type { PaymentDue } from "../components/PaymentDueFields";
 import type { GrantLevel } from "../components/AccessGrants";
 import { useFinanceContext } from "../context";
 import { ACCOUNT_TYPES, newKey } from "../finance";
@@ -45,6 +47,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
   const [cur, setCur] = useState(currency);
   const [opening, setOpening] = useState<number | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
+  const [due, setDue] = useState<PaymentDue>(emptyPaymentDue);
   const [visibility, setVisibility] = useState<Visibility>("private");
   const [overview, setOverview] = useState(false);
   const [levels, setLevels] = useState<Record<string, GrantLevel>>({});
@@ -63,7 +66,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
   const [partial, setPartial] = useState<{ name: string; plan: string } | null>(null);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!plansOk || future) return;
+    if (!plansOk || future || (card && !dueValid(due))) return;
     // a retry after a failed plan finds the account again by its key, and each plan by its own
     const r = await act.run(async () => {
       const acc = await api.createAccount({
@@ -74,6 +77,10 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
         opening: existing ? (opening ?? 0) : 0,
         openedOn: existing ? openedOn : undefined,
         creditLimit: card ? (limit ?? 0) : 0,
+        paymentDueDay: card ? dueDayOf(due) : 0,
+        paymentDueNextBusinessDay: card && due.nextBusinessDay,
+        statementDay: card ? statementDayOf(due) : 0,
+        statementOffsetDays: card ? statementOffsetOf(due) : 0,
         visibility,
         includeInOverview: overview,
         grants: grantList(levels),
@@ -90,6 +97,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
             principal: p.original ?? 0,
             count: Number(p.count),
             firstDueOn: p.nextDue,
+            nextBusinessDay: p.nextBusinessDay,
             imported: true,
             paidCount: Number(p.paid),
             remainingPrincipal: existingRemaining(p),
@@ -158,7 +166,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
         ) : null}
         {existing && card ? (
           <>
-            <ExistingPlanRows rows={plans} onChange={setPlans} currency={cur} firstDue={emptyExisting(today()).nextDue} />
+            <ExistingPlanRows rows={plans} onChange={setPlans} currency={cur} firstDue={dueDayOf(due) >= 1 && dueValid(due) ? nextDueOn(today(), dueDayOf(due)) : emptyExisting(today()).nextDue} />
             {plans.length > 0 ? (
               <p role="status" className={tooMuch ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"} data-testid="existing-check">
                 {tooMuch ? t("installments.existingTooMuch", { planned: money(planned, cur), owed: money(opening ?? 0, cur) }) : t("installments.existingSum", { planned: money(planned, cur), owed: money(opening ?? 0, cur) })}
@@ -167,6 +175,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
           </>
         ) : null}
         {card ? <MoneyField label={t("accounts.limit")} value={limit} onValueChange={setLimit} currency={cur} shorthand locale={i18n.resolvedLanguage} hint={t("accounts.limitHint")} /> : null}
+        {card ? <PaymentDueFields value={due} onChange={setDue} /> : null}
         {family ? (
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium">{t("accounts.whoUses")}</span>
@@ -183,7 +192,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
           </div>
         ) : null}
         <Actions>
-          <Button type="submit" busy={act.busy} disabled={name.trim() === "" || !plansOk || future}>
+          <Button type="submit" busy={act.busy} disabled={name.trim() === "" || !plansOk || future || (card && !dueValid(due))}>
             {partial ? t("accounts.retryPlans") : t("common.create")}
           </Button>
         </Actions>
