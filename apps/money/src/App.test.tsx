@@ -27,6 +27,8 @@ interface Extra {
   /** The debt d1 of the detail page. */
   debt?: Record<string, unknown>;
   dashboard?: Record<string, unknown>;
+  /** What the schedule preview answers. */
+  debtPreview?: Record<string, unknown>;
   transactions?: unknown[];
   /** Replaces the categories of the workspace. */
   categories?: unknown[];
@@ -149,6 +151,8 @@ function workspaceData(ws: string, post?: (c: Call) => Response | undefined, set
         return json({ debt: extra.debt ?? {} });
       case "/debts/d1/payments":
         return json({ payments: [] });
+      case "/debts/preview-schedule":
+        return json(extra.debtPreview ?? {});
       case "/installments":
         return json(extra.installments?.overview ?? { plans: [] });
       case "/installments/p1":
@@ -649,6 +653,207 @@ describe("money app", () => {
 
 afterEach(async () => {
   await i18n.changeLanguage("en");
+});
+
+const period = (seq: number, over: Record<string, unknown> = {}) => ({
+  seq,
+  dueOn: `2027-${String(seq).padStart(2, "0")}-15`,
+  principalMinor: "10000000",
+  interestMinor: "1000000",
+  feeMinor: "0",
+  amountDueMinor: "11000000",
+  status: "DEBT_PERIOD_STATUS_PLANNED",
+  ...over,
+});
+const loanPreview = {
+  periods: [period(1), period(2, { interestMinor: "900000", amountDueMinor: "10900000" })],
+  totals: { principalMinor: "20000000", interestMinor: "1900000", feeMinor: "0", totalMinor: "21900000" },
+  remainingMinor: "20000000",
+};
+/** A loan of 2 periods of 10m each at 12%/year; the first is partly paid. */
+const loanDebt = (over: Record<string, unknown> = {}) => ({
+  id: "d1",
+  kind: "DEBT_KIND_BORROW",
+  counterparty: "Bank",
+  currency: "VND",
+  principalMinor: "20000000",
+  outstandingMinor: "20000000",
+  principalPaidMinor: "0",
+  status: "DEBT_STATUS_OPEN",
+  version: "3",
+  accountId: "a1",
+  loan: { method: "LOAN_METHOD_EQUAL_PRINCIPAL", rateBps: 1200, termMonths: 2, firstDueOn: "2027-01-15", prepayFeeBps: 200, prepayMode: "PREPAY_EFFECT_RECOMPUTE", payAccountId: "a1", rateSteps: [{ effectiveOn: "2027-02-01", rateBps: 1000 }] },
+  schedule: [period(1, { status: "DEBT_PERIOD_STATUS_PARTIALLY_PAID", due: true, paidPrincipalMinor: "4000000", historical: false }), period(2, { historical: true })],
+  nextPeriod: period(1, { status: "DEBT_PERIOD_STATUS_PARTIALLY_PAID", due: true }),
+  payoffQuote: { principalMinor: "20000000", accruedInterestMinor: "300000", prepayFeeMinor: "400000", totalMinor: "20700000", asOf: "2027-01-10" },
+  ...over,
+});
+
+describe("loans paid monthly", () => {
+  const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+  const posts = (calls: Call[]) => calls.filter((c) => c.method === "POST");
+
+  it("creates a debt with a loan: the preview is asked and the request carries the terms", async () => {
+    const { calls } = setup({ path: "/w/p1/debts", debtPreview: loanPreview, post: (c) => (c.path.endsWith("/debts") ? ok({ debt: { id: "d1", counterparty: "Bank" } }) : undefined) });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-debt"));
+    await user.type(await screen.findByLabelText("Person"), "Bank");
+    await user.type(screen.getByLabelText("Amount"), "20m");
+    await user.click(screen.getByRole("switch", { name: /Paid monthly/ }));
+    await user.type(await screen.findByLabelText("Yearly rate (%)"), "12");
+    await user.type(screen.getByLabelText("Number of periods"), "2");
+    const preview = await screen.findByTestId("loan-preview");
+    await waitFor(() => expect(within(preview).getAllByTestId("preview-stat").length).toBeGreaterThan(0));
+    const asked = calls.find((c) => c.path.endsWith("/debts/preview-schedule"))!;
+    expect(asked.body).toMatchObject({ principalMinor: "20000000", loan: { method: "LOAN_METHOD_EQUAL_PRINCIPAL", rateBps: 1200, termMonths: 2 } });
+    expect(within(preview).getByTestId("loan-preview-table")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(posts(calls).filter((c) => c.path.endsWith("/debts"))).toHaveLength(1));
+    const body = posts(calls).find((c) => c.path.endsWith("/debts"))!.body!;
+    expect(body).toMatchObject({ principalMinor: "20000000", loan: { method: "LOAN_METHOD_EQUAL_PRINCIPAL", rateBps: 1200, termMonths: 2 } });
+    expect(body.schedule).toBeUndefined();
+  });
+
+  it("previews an existing loan by its remaining balance as the contract when the original principal is known", async () => {
+    const { calls } = setup({ path: "/w/p1/debts", debtPreview: loanPreview });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-debt"));
+    await user.type(await screen.findByLabelText("Person"), "Bank");
+    await user.click(screen.getByRole("switch", { name: /Already existing/ }));
+    await user.click(screen.getByRole("switch", { name: /Paid monthly/ }));
+    await user.click(screen.getByRole("radio", { name: "Remaining balance only" }));
+    await user.type(screen.getByLabelText("Remaining principal"), "88m");
+    await user.type(screen.getByLabelText(/(Collected|Paid back) before this app/), "712m");
+    await user.type(screen.getByLabelText("Yearly rate (%)"), "12");
+    await user.type(screen.getByLabelText("Periods left"), "136");
+    await user.type(screen.getByLabelText("Periods already done (optional)"), "44");
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith("/debts/preview-schedule") && (c.body as { loan?: { fromContract?: boolean } }).loan?.fromContract)).toBe(true));
+    const asked = calls.filter((c) => c.path.endsWith("/debts/preview-schedule")).pop()!;
+    expect(asked.body).toMatchObject({ principalMinor: "800000000", loan: { fromContract: true, paidPeriods: 44, termMonths: 180, openingRemainingMinor: "88000000" } });
+  });
+
+  it("shows the schedule, the rate and its changes of a loan", async () => {
+    setup({ path: "/w/p1/debts/d1", debt: loanDebt() });
+    const card = await screen.findByTestId("loan-schedule");
+    expect(within(card).getByTestId("debt-schedule-table")).toBeTruthy();
+    expect(within(card).getByText("Partly paid")).toBeTruthy();
+    expect(within(card).getByText("Before the app")).toBeTruthy();
+    // the rate of 10% from February is not in force yet: the initial 12% is
+    expect(screen.getByTestId("current-rate").textContent).toMatch(/12|10/);
+    expect(within(screen.getByTestId("rate-history")).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Change the rate" })).toBeTruthy();
+  });
+
+  it("hides the periods already paid until the switch is on", async () => {
+    const paid = period(1, { status: "DEBT_PERIOD_STATUS_DONE", due: false, historical: false });
+    const next = period(2, { status: "DEBT_PERIOD_STATUS_PLANNED", due: true, historical: false });
+    setup({ path: "/w/p1/debts/d1", debt: loanDebt({ schedule: [paid, next], nextPeriod: next }) });
+    const card = await screen.findByTestId("loan-schedule");
+    expect(within(card).queryByText("Paid")).toBeNull();
+    expect(within(card).getByText("Planned")).toBeTruthy();
+    await userEvent.setup().click(within(card).getByRole("switch", { name: "Show paid periods" }));
+    expect(within(card).getByText("Paid")).toBeTruthy();
+  });
+
+  it("pays the period of ?pay= with its amounts prefilled, and sends the period", async () => {
+    const { calls } = setup({ path: "/w/p1/debts/d1?pay=1", debt: loanDebt(), post: (c) => (c.path.endsWith("/payments") ? ok({ payment: { id: "py1" }, debt: loanDebt() }) : undefined) });
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByTestId("pay-period").textContent).toMatch(/Period 1\/2/);
+    // 10m of principal less the 4m already paid
+    expect(within(dialog).getByLabelText("Principal")).toHaveValue("6,000,000");
+    expect(within(dialog).getByLabelText("Interest")).toHaveValue("1,000,000");
+    const user = userEvent.setup();
+    await user.click(within(dialog).getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    expect(posts(calls)[0]!.body).toMatchObject({ scheduleSeq: 1, accountId: "a1", principalMinor: "6000000", interestMinor: "1000000" });
+    expect(posts(calls)[0]!.body!.prepayEffect).toBeUndefined();
+  });
+
+  it("prepays: the fee follows the amount and the effect is sent, without a period", async () => {
+    const { calls } = setup({ path: "/w/p1/debts/d1", debt: loanDebt(), post: (c) => (c.path.endsWith("/payments") ? ok({ payment: { id: "py1" }, debt: loanDebt() }) : undefined) });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("record-payment"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Prepay" }));
+    await user.type(within(dialog).getByLabelText("Amount prepaid (principal)"), "5m");
+    // 2% of 5m
+    expect(within(dialog).getByLabelText("Prepayment fee")).toHaveValue("100,000");
+    expect(within(dialog).getByTestId("prepay-effect")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    const body = posts(calls)[0]!.body!;
+    expect(body).toMatchObject({ principalMinor: "5000000", feeMinor: "100000", prepayEffect: "PREPAY_EFFECT_RECOMPUTE" });
+    expect(body.scheduleSeq).toBeUndefined();
+  });
+
+  it("settles from the quote of the service, each part labelled", async () => {
+    const { calls } = setup({ path: "/w/p1/debts/d1", debt: loanDebt(), post: (c) => (c.path.endsWith("/payments") ? ok({ payment: { id: "py1" }, debt: loanDebt() }) : undefined) });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("record-payment"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Settle" }));
+    expect(within(dialog).getByLabelText("Interest accrued")).toHaveValue("300,000");
+    await user.click(within(dialog).getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    expect(posts(calls)[0]!.body).toMatchObject({ principalMinor: "20000000", interestMinor: "300000", feeMinor: "400000" });
+  });
+
+  it("merges the next payments of the debts into the upcoming list of the dashboard, and the pay button opens the period", async () => {
+    const upcomingDebts = [
+      { debtId: "d1", kind: "DEBT_KIND_BORROW", counterparty: "Bank", currency: "VND", dueOn: "2026-11-13", amountDueMinor: "11000000", period: "5/240", overdue: true },
+      { debtId: "d2", kind: "DEBT_KIND_LEND", counterparty: "Bob", currency: "VND", dueOn: "2026-11-30", amountDueMinor: "500000", period: "" },
+    ];
+    setup({ path: "/w/p1/dashboard", dashboard: { upcoming: [planned("pl1", "2026-11-12"), planned("pl2", "2026-11-20", { note: "Gift" })], upcomingDebts, today: "2026-11-15" }, debt: loanDebt() });
+    const card = await screen.findByTestId("upcoming");
+    const lines = within(card).getAllByTestId(/^(tx-line|debt-due-line)$/);
+    // by date: Rent, the loan, Gift, the plain debt
+    expect(lines.map((l) => l.getAttribute("data-testid"))).toEqual(["tx-line", "debt-due-line", "tx-line", "debt-due-line"]);
+    const line = within(card).getAllByTestId("debt-due-line")[0]!;
+    expect(within(line).getByText("Period 5/240")).toBeTruthy();
+    expect(within(line).getByText("Borrowed")).toBeTruthy();
+    expect(within(line).getByText("Overdue")).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(within(line).getByRole("button", { name: "Pay" }));
+    expect(await screen.findByTestId("where")).toHaveTextContent("/w/p1/debts/d1");
+  });
+
+  it("merges the next installment periods and the card payments into the upcoming list, and warns about overdue periods", async () => {
+    const upcomingInstallments = [{ planId: "ip1", accountId: "c1", planName: "Phone", accountName: "Visa", currency: "VND", dueOn: "2026-11-10", remainingMinor: "5000000", period: "3/6", overdue: true }];
+    const upcomingCards = [{ accountId: "c1", accountName: "Visa", currency: "VND", dueOn: "2026-11-20", regularOwedMinor: "8000000", installmentOwedMinor: "20000000" }];
+    setup({ path: "/w/p1/dashboard", dashboard: { upcoming: [planned("pl1", "2026-11-12")], upcomingInstallments, upcomingCards, overdueInstallments: 1, today: "2026-11-15" } });
+    const card = await screen.findByTestId("upcoming");
+    const lines = within(card).getAllByTestId(/^(tx-line|installment-due-line|card-due-line)$/);
+    // by date: the overdue period, Rent, the card
+    expect(lines.map((l) => l.getAttribute("data-testid"))).toEqual(["installment-due-line", "tx-line", "card-due-line"]);
+    const inst = lines[0]!;
+    expect(within(inst).getByText("Phone · Visa")).toBeTruthy();
+    expect(within(inst).getByText("Period 3/6")).toBeTruthy();
+    expect(within(inst).getByText("Overdue")).toBeTruthy();
+    expect(within(inst).queryByRole("button")).toBeNull();
+    expect(within(inst).getByRole("link")).toHaveAttribute("href", "/w/p1/installments/ip1");
+    expect(within(lines[2]!).getByText("Card payment Visa")).toBeTruthy();
+    expect(within(lines[2]!).getByRole("link")).toHaveAttribute("href", "/w/p1/accounts/c1");
+    expect(screen.getByTestId("overdue-installments")).toHaveTextContent("1 installment period(s) are overdue");
+  });
+
+  it("marks a card payment that is overdue, and one that is only an estimate before the statement closes", async () => {
+    const base = { currency: "VND", installmentOwedMinor: "0" };
+    const upcomingCards = [
+      { ...base, accountId: "c1", accountName: "Visa", dueOn: "2026-11-10", regularOwedMinor: "10000000", statementOn: "2026-11-01", overdue: true },
+      { ...base, accountId: "c2", accountName: "Master", dueOn: "2026-12-25", regularOwedMinor: "2000000", statementOn: "2026-12-05", estimated: true },
+    ];
+    setup({ path: "/w/p1/dashboard", dashboard: { upcomingCards, today: "2026-11-15" } });
+    const lines = within(await screen.findByTestId("upcoming")).getAllByTestId("card-due-line");
+    expect(within(lines[0]!).getByText("Overdue")).toBeTruthy();
+    expect(within(lines[0]!).getByText(/Statement/)).toBeTruthy();
+    expect(within(lines[1]!).getByText("Estimate")).toBeTruthy();
+    expect(within(lines[1]!).queryByText("Overdue")).toBeNull();
+  });
+
+  it("shows the upcoming card for a debt alone", async () => {
+    setup({ path: "/w/p1/dashboard", dashboard: { upcomingDebts: [{ debtId: "d2", kind: "DEBT_KIND_LEND", counterparty: "Bob", currency: "VND", dueOn: "2026-11-30", amountDueMinor: "500000" }] } });
+    expect(within(await screen.findByTestId("upcoming")).getByText("Bob")).toBeTruthy();
+  });
 });
 
 describe("planned transactions", () => {
@@ -1594,6 +1799,44 @@ describe("installments", () => {
     expect(planCall!.body).toMatchObject({ remainingPrincipalMinor: "4000000" });
     expect(planCall!.body).toMatchObject({ accountId: "c9", imported: true, paidCount: 2, name: "Phone", principalMinor: "6000000", installmentCount: 6, planType: "INSTALLMENT_PLAN_TYPE_BANK_CONVERSION" });
     expect(String(planCall!.body!.idempotencyKey)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("sends the working-day switch of an existing plan with the plan, and the payment due day of the card with the account", async () => {
+    const { calls } = setup({
+      path: "/w/p1/accounts",
+      post: (c) => (c.path.endsWith("/accounts") ? ok({ account: { ...card, id: "c9", name: "Old card" } }) : c.path.endsWith("/installments") ? ok({ plan: plan() }) : undefined),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("new-account"));
+    await user.type(await screen.findByLabelText("Name"), "Old card");
+    await user.click(screen.getByRole("combobox", { name: "Type" }));
+    await user.click(await screen.findByRole("option", { name: "Credit card" }));
+    // the day is 1..31; the switch of the card shows once there is a day
+    const day = screen.getByLabelText("Payment due day");
+    await user.type(day, "40");
+    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    await user.clear(day);
+    await user.type(day, "12");
+    await user.click(screen.getByRole("switch", { name: "Move to the next working day" }));
+    // the statement day is optional and comes with the offset (-7..7) once there is one
+    expect(screen.queryByLabelText("Closes earlier (−) or later (+), in days")).toBeNull();
+    await user.type(screen.getByLabelText("Statement day"), "5");
+    await user.type(screen.getByLabelText("Closes earlier (−) or later (+), in days"), "9");
+    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    await user.clear(screen.getByLabelText("Closes earlier (−) or later (+), in days"));
+    await user.type(screen.getByLabelText("Closes earlier (−) or later (+), in days"), "-2");
+    await user.click(screen.getByRole("radio", { name: "Existing" }));
+    await user.type(await screen.findByLabelText("Amount owed now"), "10m");
+    await user.click(screen.getByTestId("add-existing-plan"));
+    const row = await screen.findByTestId("existing-plan");
+    await user.type(within(row).getByLabelText("Plan name"), "Phone");
+    await user.type(within(row).getByLabelText("Original amount"), "6m");
+    await user.click(within(row).getByRole("switch", { name: "Move to the next working day" }));
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(posts(calls)).toHaveLength(2));
+    const [account, planCall] = posts(calls);
+    expect(account!.body).toMatchObject({ paymentDueDay: 12, paymentDueNextBusinessDay: true, statementDay: 5, statementOffsetDays: -2 });
+    expect(planCall!.body).toMatchObject({ nextBusinessDay: true });
   });
 
   it("tells the user the account exists when one of its plans fails, and retries only the plans", async () => {

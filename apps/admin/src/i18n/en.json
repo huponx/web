@@ -83,6 +83,7 @@
     "webhooks": "Webhooks",
     "calendar": "Holidays",
     "money": "Money & Bill",
+    "workspaces": "Workspaces",
     "integrations": "Integrations"
   },
   "home": {
@@ -940,36 +941,6 @@
   "money": {
     "intro": "Settings of the Money app that an administrator owns.",
     "title": "Money & Bill",
-    "tab": {
-      "limits": "Workspace limits",
-      "categories": "System categories"
-    },
-    "limits": {
-      "title": "Workspaces per user",
-      "intro": "How many family workspaces a user may be in. A personal workspace never counts.",
-      "global": "Limit for everybody",
-      "globalHint": "Leave empty to use the start-up setting ({{value}}).",
-      "save": "Save limit",
-      "saved": "Limit saved.",
-      "lowerNote": "A lower limit never removes a workspace a user is already in: it only stops the next one.",
-      "perUser": "Limits of single users",
-      "perUserHint": "A user in this list has the limit shown here instead of the one for everybody.",
-      "user": "User",
-      "value": "Limit",
-      "used": "In use",
-      "actions": "Actions",
-      "empty": "No user has a limit of their own.",
-      "search": "Find a user",
-      "searchHint": "Type a name or an e-mail and press Enter.",
-      "noResults": "No user found.",
-      "add": "Set a limit",
-      "remove": "Remove",
-      "everybody": "Everybody else: {{value}}",
-      "range": "From {{min}} to {{max}}",
-      "removeAria": "Remove the limit of {{name}}",
-      "saveAria": "Save the limit of {{name}}",
-      "pickAria": "Choose {{name}}"
-    },
     "system": {
       "title": "System categories",
       "intro": "The categories every workspace shares. A workspace cannot change them: it can hide one and give it names in its own words. A change here shows in every workspace at once.",
@@ -998,7 +969,38 @@
       "restore": "Restore",
       "editAria": "Edit {{key}}",
       "retireAria": "Retire {{key}}",
-      "restoreAria": "Restore {{key}}"
+      "restoreAria": "Restore {{key}}",
+      "actions": "Actions"
+    }
+  },
+  "workspaces": {
+    "title": "Workspaces",
+    "intro": "Settings of the workspaces that an administrator owns.",
+    "limits": {
+      "title": "Workspaces per user",
+      "intro": "How many family workspaces a user may be in. A personal workspace never counts.",
+      "global": "Limit for everybody",
+      "globalHint": "Leave empty to use the start-up setting ({{value}}).",
+      "save": "Save limit",
+      "saved": "Limit saved.",
+      "lowerNote": "A lower limit never removes a workspace a user is already in: it only stops the next one.",
+      "perUser": "Limits of single users",
+      "perUserHint": "A user in this list has the limit shown here instead of the one for everybody.",
+      "user": "User",
+      "value": "Limit",
+      "used": "In use",
+      "actions": "Actions",
+      "empty": "No user has a limit of their own.",
+      "search": "Find a user",
+      "searchHint": "Type a name or an e-mail and press Enter.",
+      "noResults": "No user found.",
+      "add": "Set a limit",
+      "remove": "Remove",
+      "everybody": "Everybody else: {{value}}",
+      "range": "From {{min}} to {{max}}",
+      "removeAria": "Remove the limit of {{name}}",
+      "saveAria": "Save the limit of {{name}}",
+      "pickAria": "Choose {{name}}"
     }
   },
   "integrations": {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { cn } from "../../lib/cn";
-import { useUiMessages } from "../messages";
+import { usePickerMessages } from "../messages";
 import { pad } from "./date-utils";
 import type { Clock } from "./date-utils";
 
@@ -9,6 +9,8 @@ export interface TimeSelectProps {
   onChange: (value: Clock) => void;
   /** Minutes between two choices (default 5). */
   minuteStep?: number;
+  /** Language of the labels (default: the one of the browser). */
+  locale?: string;
 }
 
 const range = (n: number, step: number) => Array.from({ length: Math.ceil(n / step) }, (_, i) => i * step);
@@ -45,8 +47,8 @@ function Column({ label, items, current, set }: { label: string; items: number[]
 }
 
 /** Hour and minute as two scroll lists, for a pointer and a keyboard (desktop). */
-export function TimeColumns({ value, onChange, minuteStep = 5 }: TimeSelectProps) {
-  const m = useUiMessages().pickers;
+export function TimeColumns({ value, onChange, minuteStep = 5, locale }: TimeSelectProps) {
+  const m = usePickerMessages(locale);
   return (
     <div className="flex gap-1.5">
       <Column label={m.hour} items={range(24, 1)} current={value.h} set={(h) => onChange({ ...value, h })} />
@@ -92,8 +94,8 @@ function Wheel({ label, items, current, set }: { label: string; items: number[];
 }
 
 /** Hour and minute as snap wheels, for a finger (mobile). */
-export function TimeWheels({ value, onChange, minuteStep = 5 }: TimeSelectProps) {
-  const m = useUiMessages().pickers;
+export function TimeWheels({ value, onChange, minuteStep = 5, locale }: TimeSelectProps) {
+  const m = usePickerMessages(locale);
   return (
     <div className="relative flex justify-center gap-2 px-2">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-1/2 h-11 -translate-y-1/2 rounded-md bg-accent glass:rounded-full" />

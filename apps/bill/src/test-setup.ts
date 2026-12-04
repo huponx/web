@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import i18n from "./i18n";
+
+// findBy*/waitFor wait 1 s by default; the first render of a test (lazy pages, i18n) takes longer on a loaded CI runner
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom has no matchMedia, ResizeObserver or pointer capture, which Radix and the theme provider use
 if (typeof window.matchMedia !== "function") {

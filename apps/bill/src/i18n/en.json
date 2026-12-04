@@ -295,6 +295,12 @@
     "payment": "with a payment",
     "system": "by the system"
   },
+  "adjustmentReason": {
+    "items_changed": "items changed",
+    "payment_restored": "payment restored",
+    "payment_discount": "discount of the payment",
+    "payment_voided": "payment voided"
+  },
   "method": {
     "cash": "Cash",
     "bank_transfer": "Bank transfer",
