@@ -82,7 +82,8 @@
     "templateEdit": "Sửa mẫu",
     "webhooks": "Webhook",
     "calendar": "Ngày nghỉ lễ",
-    "money": "Money & Bill",
+    "money": "Tiền & Hoá đơn",
+    "workspaces": "Workspace",
     "integrations": "Tích hợp"
   },
   "home": {
@@ -939,37 +940,7 @@
   },
   "money": {
     "intro": "Cài đặt của ứng dụng Money do quản trị viên quản lý.",
-    "title": "Money & Bill",
-    "tab": {
-      "limits": "Giới hạn workspace",
-      "categories": "Danh mục hệ thống"
-    },
-    "limits": {
-      "title": "Số workspace của mỗi người dùng",
-      "intro": "Một người dùng được tham gia tối đa bao nhiêu workspace gia đình. Workspace cá nhân không tính.",
-      "global": "Giới hạn chung",
-      "globalHint": "Để trống để dùng giá trị mặc định của hệ thống ({{value}}).",
-      "save": "Lưu giới hạn",
-      "saved": "Đã lưu giới hạn.",
-      "lowerNote": "Hạ giới hạn không xóa workspace mà người dùng đang tham gia: chỉ chặn việc tạo hoặc tham gia thêm.",
-      "perUser": "Giới hạn riêng từng người dùng",
-      "perUserHint": "Người dùng trong danh sách này dùng giới hạn ghi ở đây thay cho giới hạn chung.",
-      "user": "Người dùng",
-      "value": "Giới hạn",
-      "used": "Đang dùng",
-      "actions": "Thao tác",
-      "empty": "Chưa có người dùng nào có giới hạn riêng.",
-      "search": "Tìm người dùng",
-      "searchHint": "Nhập tên hoặc email rồi nhấn Enter.",
-      "noResults": "Không tìm thấy người dùng.",
-      "add": "Đặt giới hạn",
-      "remove": "Xóa",
-      "everybody": "Những người còn lại: {{value}}",
-      "range": "Từ {{min}} đến {{max}}",
-      "removeAria": "Xóa giới hạn của {{name}}",
-      "saveAria": "Lưu giới hạn của {{name}}",
-      "pickAria": "Chọn {{name}}"
-    },
+    "title": "Tiền & Hoá đơn",
     "system": {
       "title": "Danh mục hệ thống",
       "intro": "Các danh mục mọi workspace dùng chung. Workspace không sửa được: chỉ ẩn được và đặt tên riêng theo ý mình. Thay đổi ở đây hiện ngay ở mọi workspace.",
@@ -998,7 +969,38 @@
       "restore": "Dùng lại",
       "editAria": "Sửa {{key}}",
       "retireAria": "Ngừng dùng {{key}}",
-      "restoreAria": "Dùng lại {{key}}"
+      "restoreAria": "Dùng lại {{key}}",
+      "actions": "Thao tác"
+    }
+  },
+  "workspaces": {
+    "title": "Workspace",
+    "intro": "Cài đặt workspace do quản trị viên quản lý.",
+    "limits": {
+      "title": "Số workspace của mỗi người dùng",
+      "intro": "Một người dùng được tham gia tối đa bao nhiêu workspace gia đình. Workspace cá nhân không tính.",
+      "global": "Giới hạn chung",
+      "globalHint": "Để trống để dùng giá trị mặc định của hệ thống ({{value}}).",
+      "save": "Lưu giới hạn",
+      "saved": "Đã lưu giới hạn.",
+      "lowerNote": "Hạ giới hạn không xóa workspace mà người dùng đang tham gia: chỉ chặn việc tạo hoặc tham gia thêm.",
+      "perUser": "Giới hạn riêng từng người dùng",
+      "perUserHint": "Người dùng trong danh sách này dùng giới hạn ghi ở đây thay cho giới hạn chung.",
+      "user": "Người dùng",
+      "value": "Giới hạn",
+      "used": "Đang dùng",
+      "actions": "Thao tác",
+      "empty": "Chưa có người dùng nào có giới hạn riêng.",
+      "search": "Tìm người dùng",
+      "searchHint": "Nhập tên hoặc email rồi nhấn Enter.",
+      "noResults": "Không tìm thấy người dùng.",
+      "add": "Đặt giới hạn",
+      "remove": "Xóa",
+      "everybody": "Những người còn lại: {{value}}",
+      "range": "Từ {{min}} đến {{max}}",
+      "removeAria": "Xóa giới hạn của {{name}}",
+      "saveAria": "Lưu giới hạn của {{name}}",
+      "pickAria": "Chọn {{name}}"
     }
   },
   "integrations": {

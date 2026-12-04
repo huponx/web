@@ -51,7 +51,7 @@ describe("bills", () => {
 
   it("groups the done bills by the day they were paid, and the unpaid ones by due day", async () => {
     const items = [
-      mkBill({ id: "u1", name: "Water", status: "overdue", dueOn: "2026-12-05" }),
+      mkBill({ id: "u1", name: "Water", status: "overdue", dueOn: "2026-06-05" }),
       mkBill({ id: "d1", name: "Rent", status: "settled", dueOn: "2026-10-11", lastPaidOn: "2026-11-02" }),
       mkBill({ id: "d2", name: "Net", status: "settled", dueOn: "2026-09-11", lastPaidOn: "2026-11-02" }),
       mkBill({ id: "d3", name: "Gas", status: "cancelled", dueOn: "2026-08-11" }),
@@ -60,7 +60,7 @@ describe("bills", () => {
     await screen.findAllByTestId("bill-line");
     const open = within(screen.getByTestId("bill-part-open")).getAllByRole("heading", { level: 3 });
     expect(open).toHaveLength(1);
-    expect(open[0]).toHaveTextContent(/December 5/);
+    expect(open[0]).toHaveTextContent(/June 5/);
     const done = within(screen.getByTestId("bill-part-done")).getAllByRole("heading", { level: 3 });
     // the two bills paid on the same day share a heading even though their due days differ; the cancelled one keeps its due day
     expect(done).toHaveLength(2);

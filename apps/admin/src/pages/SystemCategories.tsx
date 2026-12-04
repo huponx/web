@@ -171,7 +171,7 @@ export function SystemCategories() {
               ...(write
                 ? [
                     {
-                      header: <span className="sr-only">{t("money.limits.actions")}</span>,
+                      header: <span className="sr-only">{t("money.system.actions")}</span>,
                       className: "text-right",
                       cell: (c: SystemCategory) => (
                         <Actions>

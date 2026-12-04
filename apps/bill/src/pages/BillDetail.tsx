@@ -2,6 +2,7 @@ import { Actions, Amount, Badge, Button, Card, CardContent, CardHeader, CardTitl
 import { Ban, Pencil, Percent, SkipForward, Undo2, Wallet } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Link, useParams } from "react-router-dom";
 import type { Adjustment, Bill, BillDetail as Detail, Payment } from "../billApi";
 import { itemsTotal } from "../lib/items";
@@ -53,6 +54,14 @@ function PaymentEntry({ payment, bill, canAct, onVoid }: { payment: Payment; bil
   );
 }
 
+/** The reason of an adjustment: the code the system wrote in words (the two of a recurring bill say what the origin already says), else what the user typed. */
+const ORIGIN_SAYS = new Set(["template_default", "template_reprice"]);
+const SYSTEM_REASONS = new Set(["items_changed", "payment_restored", "payment_discount", "payment_voided"]);
+function reasonText(reason: string, t: TFunction): string {
+  if (ORIGIN_SAYS.has(reason)) return "";
+  return SYSTEM_REASONS.has(reason) ? t(`adjustmentReason.${reason}`) : reason;
+}
+
 function AdjustmentEntry({ adjustment: a, bill, canAct, onChange, onReverse }: { adjustment: Adjustment; bill: Bill; canAct: boolean; onChange: (a: Adjustment) => void; onReverse: (a: Adjustment) => void }) {
   const { t } = useTranslation();
   const { money } = useBill();
@@ -72,7 +81,7 @@ function AdjustmentEntry({ adjustment: a, bill, canAct, onChange, onReverse }: {
             {a.supersededAt ? <Badge variant="secondary">{t("timeline.superseded")}</Badge> : null}
             {a.reversed ? <Badge variant="secondary">{t("timeline.reversed")}</Badge> : null}
           </span>
-          <span className="text-xs text-muted-foreground">{[level, t(`adjustmentOrigin.${a.origin}`), a.reason].filter(Boolean).join(" · ")}</span>
+          <span className="text-xs text-muted-foreground">{[level, t(`adjustmentOrigin.${a.origin}`), reasonText(a.reason, t)].filter(Boolean).join(" · ")}</span>
           <span className="text-xs text-muted-foreground tabular-nums">{t("timeline.fromTo", { from: money(a.oldAmount, bill.currency), to: money(a.newAmount, bill.currency) })}</span>
         </div>
         {canAct && changeable(a) ? (

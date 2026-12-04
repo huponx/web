@@ -30,6 +30,12 @@ export interface Account {
   /** What the savings goals hold on the account (an asset only; the total, no goal names) and what is left of the balance: it can be negative (an underfunded goal). */
   allocated: number;
   available: number;
+  /** A card only: the day of the month the payment is due (1..31, 0 = not set), and whether a due date on a day off moves to the next working day. */
+  paymentDueDay: number;
+  paymentDueNextBusinessDay: boolean;
+  /** A card with a payment due day: the day its statement closes (0 = not set) and how many days the bank closes it earlier (-) or later (+), -7..7. */
+  statementDay: number;
+  statementOffsetDays: number;
 }
 
 export interface Category {
@@ -79,6 +85,10 @@ export const account = (a: Raw): Account => ({
   version: String(a.version ?? "1"),
   allocated: num(a.allocatedMinor),
   available: num(a.availableMinor),
+  paymentDueDay: num(a.paymentDueDay),
+  paymentDueNextBusinessDay: !!a.paymentDueNextBusinessDay,
+  statementDay: num(a.statementDay),
+  statementOffsetDays: num(a.statementOffsetDays),
 });
 export const category = (c: Raw): Category => ({
   id: c.id ?? "",

@@ -30,6 +30,9 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
+import { emptyLoanDraft, LoanTermsFields, loanModeOf, loanTermsOf, useLoanPreview } from "../components/LoanTermsFields";
+import type { LoanDraft } from "../components/LoanTermsFields";
+import { addMonths } from "../components/InstallmentParts";
 import { useFinanceContext } from "../context";
 import { newKey } from "../finance";
 import type { Debt, DebtKind } from "../finance";
@@ -54,28 +57,44 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
   const [existing, setExisting] = useState(false);
   const [paidBefore, setPaidBefore] = useState<number | null>(null);
   const [schedule, setSchedule] = useState<{ k: number; dueOn: string; principal: number | null }[]>([]);
+  const [nextBD, setNextBD] = useState(false);
+  // a loan paid monthly replaces the typed schedule: the terms give the periods
+  const [monthly, setMonthly] = useState(false);
+  const [loan, setLoan] = useState<LoanDraft>(() => emptyLoanDraft(addMonths(today(), 1)));
   const [key] = useState(newKey);
+  const cur = accounts.find((a) => a.id === accountId)?.currency;
+  const loanMode = loanModeOf(loan, existing);
+  const terms = monthly ? loanTermsOf(loan, loanMode, date) : null;
+  // by its contract the preview starts from the original principal, else from the amount that remains
+  const preview = useLoanPreview({ principal: monthly ? amount : null, currency: cur ?? "VND", loan: terms, openedOn: date, original: existing && loanMode === "remaining" && amount !== null ? amount + (paidBefore ?? 0) : null });
+  const contract = monthly && existing && loanMode === "contract";
+  // the balance of a loan by its contract: the one the bank reports, else the one of the schedule
+  const contractRemaining = contract ? (loan.remaining ?? preview.data?.remaining ?? null) : null;
+  const loanError = contract && amount !== null && contractRemaining !== null && (contractRemaining <= 0 || contractRemaining > amount) ? t("debts.loan.remainingInvalid") : undefined;
   // an existing debt is entered as the original principal and what was paid back before; what remains is what is stored
-  const paidNow = existing ? (paidBefore ?? 0) : 0;
-  const paidBeforeError = existing && amount !== null && paidNow >= amount ? t("debts.paidBeforeTooMuch") : undefined;
-  const remaining = existing && amount !== null && !paidBeforeError ? amount - paidNow : null;
+  const paidNow = existing && !monthly ? (paidBefore ?? 0) : 0;
+  const paidBeforeError = existing && !monthly && amount !== null && paidNow >= amount ? t("debts.paidBeforeTooMuch") : undefined;
+  const remaining = existing && !monthly && amount !== null && !paidBeforeError ? amount - paidNow : null;
+  const loanReady = !monthly || (!!terms && !loanError && (!contract || contractRemaining !== null));
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!amount || !who.trim() || !accountId || paidBeforeError) return;
+    if (!amount || !who.trim() || !accountId || paidBeforeError || !loanReady) return;
     if (
       await act.run(() =>
         api.createDebt({
           key,
           kind,
           counterparty: who.trim(),
-          amount: remaining ?? amount,
+          amount: contract ? (contractRemaining ?? amount) : (remaining ?? amount),
           accountId,
           date,
-          due,
+          due: monthly ? "" : due,
           note,
           existing,
-          paidBefore: existing ? (paidBefore ?? 0) : 0,
-          schedule: schedule.filter((r) => r.dueOn && r.principal).map((r) => ({ dueOn: r.dueOn, principal: r.principal ?? 0 })),
+          paidBefore: contract ? amount - (contractRemaining ?? amount) : existing ? (paidBefore ?? 0) : 0,
+          schedule: monthly ? undefined : schedule.filter((r) => r.dueOn && r.principal).map((r) => ({ dueOn: r.dueOn, principal: r.principal ?? 0 })),
+          loan: terms ?? undefined,
+          nextBusinessDay: !monthly && !!due && nextBD,
         }),
       )
     ) {
@@ -83,7 +102,6 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
       onClose();
     }
   }
-  const cur = accounts.find((a) => a.id === accountId)?.currency;
   return (
     <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("debts.new")}>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
@@ -99,13 +117,32 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
         <p className="text-xs text-muted-foreground">{kind === "lend" ? t("debts.lendHint") : t("debts.borrowHint")}</p>
         <TextField label={t("debts.counterparty")} value={who} onChange={(e) => setWho(e.target.value)} maxLength={100} required autoFocus />
         <SwitchRow label={t("debts.existing")} hint={kind === "lend" ? t("debts.existingHintLend") : t("debts.existingHintBorrow")} checked={existing} onChange={setExisting} />
-        <MoneyField label={existing ? t("debts.originalPrincipal") : t("form.amount")} value={amount} onValueChange={setAmount} currency={cur ?? "VND"} shorthand locale={i18n.resolvedLanguage} />
-        {existing ? (
+        {monthly && existing ? (
+          <ToggleGroup type="single" value={loan.mode} onValueChange={(v) => v && setLoan({ ...loan, mode: v as "contract" | "remaining" })} aria-label={t("debts.loan.mode")} className="self-start">
+            <ToggleGroupItem value="contract" className="h-8 w-auto px-3 text-sm">
+              {t("debts.loan.fromContract")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="remaining" className="h-8 w-auto px-3 text-sm">
+              {t("debts.loan.remainingOnly")}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        ) : null}
+        <MoneyField
+          label={existing ? (monthly && loan.mode === "remaining" ? t("debts.remainingPrincipal") : t("debts.originalPrincipal")) : t("form.amount")}
+          value={amount}
+          onValueChange={setAmount}
+          currency={cur ?? "VND"}
+          shorthand
+          locale={i18n.resolvedLanguage}
+        />
+        {existing && (!monthly || loanMode === "remaining") ? (
           <>
             <MoneyField label={kind === "lend" ? t("debts.collectedBefore") : t("debts.paidBefore")} value={paidBefore} onValueChange={setPaidBefore} currency={cur ?? "VND"} shorthand locale={i18n.resolvedLanguage} error={paidBeforeError} />
-            <p className="text-sm text-muted-foreground" data-testid="debt-remaining">
-              {t("debts.remainingLine", { amount: remaining === null ? "–" : money(remaining, cur ?? "VND") })}
-            </p>
+            {!monthly ? (
+              <p className="text-sm text-muted-foreground" data-testid="debt-remaining">
+                {t("debts.remainingLine", { amount: remaining === null ? "–" : money(remaining, cur ?? "VND") })}
+              </p>
+            ) : null}
           </>
         ) : null}
         <SelectField label={t("form.account")} value={accountId} onValueChange={setAccountId} options={usable.map((a) => ({ value: a.id, label: a.name }))} />
@@ -113,11 +150,22 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
           <span className="text-sm font-medium">{t("form.date")}</span>
           <DatePicker value={date} onChange={(v) => setDate(v || date)} locale={i18n.resolvedLanguage} clearable={false} aria-label={t("form.date")} />
         </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">{t("debts.due")}</span>
-          <DatePicker value={due} onChange={(v) => setDue(v)} locale={i18n.resolvedLanguage} clearable={true} aria-label={t("debts.due")} />
-        </div>
-        {existing ? (
+        <SwitchRow label={t("debts.loan.monthly")} hint={t("debts.loan.monthlyHint")} checked={monthly} onChange={setMonthly} />
+        {monthly ? (
+          <>
+            {loanError ? <p className="text-sm text-destructive">{loanError}</p> : null}
+            <LoanTermsFields draft={loan} onChange={setLoan} mode={loanMode} currency={cur ?? "VND"} openedOn={date} preview={preview} />
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium">{t("debts.due")}</span>
+              <DatePicker value={due} onChange={(v) => setDue(v)} locale={i18n.resolvedLanguage} clearable={true} aria-label={t("debts.due")} />
+            </div>
+            <SwitchRow label={t("debts.loan.nextBusinessDay")} hint={t("installments.nextBusinessDayHint")} checked={nextBD} onChange={setNextBD} />
+          </>
+        )}
+        {existing && !monthly ? (
           <div className="flex flex-col gap-2" data-testid="debt-schedule">
             <span className="text-sm font-medium">{t("debts.schedule")}</span>
             <p className="text-xs text-muted-foreground">{t("debts.scheduleHint")}</p>
@@ -142,7 +190,7 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
         ) : null}
         <TextField label={t("form.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
         <Actions>
-          <Button type="submit" busy={act.busy} disabled={!amount || !who.trim() || !accountId}>
+          <Button type="submit" busy={act.busy} disabled={!amount || !who.trim() || !accountId || !loanReady}>
             {t("common.create")}
           </Button>
         </Actions>

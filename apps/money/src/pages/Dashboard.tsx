@@ -4,9 +4,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { CompleteDialog } from "../components/CompleteDialog";
+import { CardDueLine } from "../components/CardDueLine";
+import { DebtDueLine } from "../components/DebtDueLine";
+import { InstallmentDueLine } from "../components/InstallmentDueLine";
 import { TransactionLine } from "../components/TransactionRow";
 import { Hidden, useFinanceContext } from "../context";
-import type { BudgetLine, Ranked, Transaction } from "../finance";
+import type { BudgetLine, CardDue, InstallmentDue, Ranked, Transaction } from "../finance";
 
 /** The categories or the members, biggest first, each bar relative to the total (the eight biggest). */
 function SpendingBars({ items, name, icon }: { items: Ranked[]; name: (id: string) => string; icon?: (id: string) => React.ReactNode }) {
@@ -73,6 +76,13 @@ export function Dashboard() {
   const net = cur(r.income) - cur(r.expense);
   const assetAccounts = r.accounts.filter((a) => !a.liability);
   const cards = r.accounts.filter((a) => a.liability);
+  // planned transactions and the next payments of the debts, one list by date
+  const upcoming = [
+    ...r.upcoming.map((x) => ({ date: x.occurredOn, tx: x, debt: undefined, inst: undefined as InstallmentDue | undefined, card: undefined as CardDue | undefined })),
+    ...r.upcomingDebts.map((x) => ({ date: x.dueOn, tx: undefined, debt: x, inst: undefined, card: undefined })),
+    ...r.upcomingInstallments.map((x) => ({ date: x.dueOn, tx: undefined, debt: undefined, inst: x, card: undefined })),
+    ...r.upcomingCards.map((x) => ({ date: x.dueOn, tx: undefined, debt: undefined, inst: undefined, card: x })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
   return (
     <>
       <PageTitle
@@ -91,6 +101,11 @@ export function Dashboard() {
           <Link to={`/w/${workspace.id}/debts`} className="underline-offset-4 hover:underline">
             {t("dashboard.overdue", { count: r.overdueDebts })}
           </Link>
+        </p>
+      ) : null}
+      {r.overdueInstallments > 0 ? (
+        <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm" data-testid="overdue-installments">
+          {t("dashboard.overdueInstallments", { count: r.overdueInstallments })}
         </p>
       ) : null}
       <StatGrid columns={2} className="lg:grid-cols-4">
@@ -127,6 +142,39 @@ export function Dashboard() {
         <p className="text-sm text-muted-foreground" data-testid="private-aggregate">
           <Hidden>{t("dashboard.privateAggregate", { count: r.privateAccounts.accounts, amount: r.privateAccounts.assets.map((m) => money(m.amount, m.currency)).join(" · ") })}</Hidden>
         </p>
+      ) : null}
+      {upcoming.length > 0 ? (
+        <Card data-testid="upcoming">
+          <CardHeader>
+            <CardTitle>{t("dashboard.upcoming")}</CardTitle>
+            <p className="text-sm text-muted-foreground">{t("dashboard.upcomingHint")}</p>
+          </CardHeader>
+          <CardContent className="divide-y">
+            {upcoming.map((x) =>
+              x.debt ? (
+                <DebtDueLine key={`debt-${x.debt.debtId}`} due={x.debt} canWrite={canWrite} />
+              ) : x.inst ? (
+                <InstallmentDueLine key={`inst-${x.inst.planId}`} due={x.inst} />
+              ) : x.card ? (
+                <CardDueLine key={`card-${x.card.accountId}`} due={x.card} />
+              ) : x.tx ? (
+                <TransactionLine
+                  key={x.tx.id}
+                  tx={x.tx}
+                  today={r.today}
+                  actions={
+                    canWrite && (x.tx.createdBy === userId || manager) ? (
+                      <Button variant="outline" size="sm" className="shrink-0" onClick={() => x.tx && setCompleting(x.tx)}>
+                        <CircleCheck aria-hidden="true" />
+                        <span className="max-sm:sr-only">{t("transactions.complete")}</span>
+                      </Button>
+                    ) : null
+                  }
+                />
+              ) : null,
+            )}
+          </CardContent>
+        </Card>
       ) : null}
       <StatGroup
         items={[
@@ -208,31 +256,6 @@ export function Dashboard() {
         </Card>
       </div>
       {completing ? <CompleteDialog tx={completing} onClose={() => setCompleting(undefined)} /> : null}
-      {r.upcoming.length > 0 ? (
-        <Card data-testid="upcoming">
-          <CardHeader>
-            <CardTitle>{t("dashboard.upcoming")}</CardTitle>
-            <p className="text-sm text-muted-foreground">{t("dashboard.upcomingHint")}</p>
-          </CardHeader>
-          <CardContent className="divide-y">
-            {r.upcoming.map((x) => (
-              <TransactionLine
-                key={x.id}
-                tx={x}
-                today={r.today}
-                actions={
-                  canWrite && (x.createdBy === userId || manager) ? (
-                    <Button variant="outline" size="sm" className="shrink-0" onClick={() => setCompleting(x)}>
-                      <CircleCheck aria-hidden="true" />
-                      <span className="max-sm:sr-only">{t("transactions.complete")}</span>
-                    </Button>
-                  ) : null
-                }
-              />
-            ))}
-          </CardContent>
-        </Card>
-      ) : null}
       <Card>
         <CardHeader>
           <CardTitle>{t("dashboard.recent")}</CardTitle>

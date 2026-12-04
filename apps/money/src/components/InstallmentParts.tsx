@@ -18,6 +18,18 @@ export function addMonths(date: string, n: number): string {
   return `${ny}-${String(nm + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
 }
 
+/** The next date (today included) whose day of the month is `day` (1..31); a month without the day gives its last day. */
+export function nextDueOn(today: string, day: number): string {
+  const [y = 1970, m = 1] = today.split("-").map(Number);
+  for (let n = 0; ; n++) {
+    const first = addMonths(`${y}-${String(m).padStart(2, "0")}-01`, n);
+    const [ny = 1970, nm = 1] = first.split("-").map(Number);
+    const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate();
+    const d = `${first.slice(0, 8)}${String(Math.min(day, last)).padStart(2, "0")}`;
+    if (d >= today) return d;
+  }
+}
+
 /** An equal split of the principal (and of the interest) over the periods; the last one takes the rounding. */
 export function schedulePreview(principal: number, interest: number, count: number, firstDue: string) {
   if (!Number.isInteger(count) || count < 1 || !firstDue) return [];
@@ -60,8 +72,9 @@ export interface ExistingPlan {
   paid: string;
   remaining: number | null;
   nextDue: string;
+  nextBusinessDay: boolean;
 }
-export const emptyExisting = (nextDue: string): ExistingPlan => ({ key: newKey(), name: "", planType: "bank_conversion", collection: "full_upfront", original: null, count: "6", paid: "0", remaining: null, nextDue });
+export const emptyExisting = (nextDue: string): ExistingPlan => ({ key: newKey(), name: "", planType: "bank_conversion", collection: "full_upfront", original: null, count: "6", paid: "0", remaining: null, nextDue, nextBusinessDay: false });
 /** The principal still to pay: the typed one wins over the original minus the paid periods. */
 export const existingRemaining = (r: ExistingPlan): number => (r.remaining ? r.remaining : remainingAfter(r.original ?? 0, Number(r.count), Number(r.paid)));
 export const existingValid = (r: ExistingPlan): boolean => {
@@ -118,6 +131,7 @@ export function ExistingPlanRows({ rows, onChange, currency, firstDue }: { rows:
             <span className="text-sm font-medium">{t("installments.nextDue")}</span>
             <DatePicker value={r.nextDue || firstDue} onChange={(v) => set(i, { nextDue: v || firstDue })} locale={lang} clearable={false} aria-label={t("installments.nextDue")} />
           </div>
+          <SwitchRow label={t("installments.nextBusinessDay")} hint={t("installments.nextBusinessDayHint")} checked={r.nextBusinessDay} onChange={(v) => set(i, { nextBusinessDay: v })} />
           <Button type="button" variant="ghost" size="sm" className="self-end" onClick={() => onChange(rows.filter((_, k) => k !== i))}>
             <Trash2 aria-hidden="true" />
             {t("installments.removeRow")}
@@ -155,7 +169,8 @@ export function CreatePlanDialog({ account, onClose }: { account: Account; onClo
   const [treatment, setTreatment] = useState<FeeTreatment>("charged_to_card");
   const [feeAccountId, setFeeAccountId] = useState(funding[0]?.id ?? "");
   const [count, setCount] = useState("6");
-  const [first, setFirst] = useState(() => addMonths(today(), 1));
+  // the first period falls on the payment due day of the card when it has one
+  const [first, setFirst] = useState(() => (account.paymentDueDay ? nextDueOn(today(), account.paymentDueDay) : addMonths(today(), 1)));
   const [started, setStarted] = useState(false);
   const [nextBD, setNextBD] = useState(false);
   const [paid, setPaid] = useState("0");
