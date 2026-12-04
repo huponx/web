@@ -340,6 +340,69 @@ describe("home Money panel", () => {
     expect(screen.getByTestId("finance-overdue")).toHaveTextContent("2 overdue debts");
   });
 
+  describe("next debt", () => {
+    const debt = { debtId: "d1", counterparty: "Bank A", currency: "VND", dueOn: "2026-12-20", amountDueMinor: "1500000", period: "5/240" };
+    it("shows the next debt due with its period, not as a warning", async () => {
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingDebts: [debt, { ...debt, debtId: "d2", counterparty: "Other" }] }));
+      const line = await screen.findByTestId("finance-next-debt");
+      expect(line).toHaveTextContent("Pay debt to Bank A");
+      expect(line).toHaveTextContent("₫1,500,000");
+      expect(line).toHaveTextContent("Period 5/240");
+      expect(line).toHaveTextContent(/12\/20\/2026|20\/12\/2026/);
+      expect(line).toHaveAttribute("data-overdue", "false");
+      expect(line).not.toHaveTextContent("Overdue");
+      expect(screen.queryByText(/Other/)).toBeNull();
+    });
+    it("warns when the next debt is overdue, next to the overdue count", async () => {
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), overdueDebts: 1, upcomingDebts: [{ ...debt, period: "", overdue: true }] }));
+      const line = await screen.findByTestId("finance-next-debt");
+      expect(line).toHaveAttribute("data-overdue", "true");
+      expect(line).toHaveTextContent("Overdue");
+      expect(line).not.toHaveTextContent("Period");
+      expect(screen.getByTestId("finance-overdue")).toHaveTextContent("1 overdue debt");
+    });
+    it("is hidden when there is no debt due", async () => {
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingDebts: [] }));
+      await screen.findByTestId("finance-networth");
+      expect(screen.queryByTestId("finance-next-debt")).toBeNull();
+    });
+  });
+
+  describe("installments and cards", () => {
+    it("warns about overdue installment periods only when there are some", async () => {
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), overdueInstallments: 2 }));
+      expect(await screen.findByTestId("finance-overdue-installments")).toHaveTextContent("2 overdue installment periods");
+    });
+    it("shows the next installment period of a plan, soonest first and marked when overdue", async () => {
+      const inst = { planId: "ip1", accountId: "c1", planName: "Phone", accountName: "Visa", currency: "VND", dueOn: "2026-12-01", remainingMinor: "5000000", period: "3/6", overdue: true };
+      const card = { accountId: "c1", accountName: "Visa", currency: "VND", dueOn: "2026-12-20", regularOwedMinor: "8000000" };
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingInstallments: [inst, { ...inst, planId: "ip2", planName: "Other" }], upcomingCards: [card] }));
+      const row = await screen.findByTestId("finance-next-installment");
+      expect(row).toHaveTextContent("Phone · Visa");
+      expect(row).toHaveTextContent("Period 3/6");
+      expect(row).toHaveTextContent("₫5,000,000");
+      expect(row).toHaveAttribute("data-overdue", "true");
+      expect(screen.queryByText(/Other/)).toBeNull();
+      // by date: the overdue period first, then the card
+      const rows = screen.getAllByTestId(/^finance-next-/);
+      expect(rows.map((r) => r.getAttribute("data-testid"))).toEqual(["finance-next-installment", "finance-next-card"]);
+    });
+    it("marks a card payment that is overdue", async () => {
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingCards: [{ accountId: "c1", accountName: "Visa", currency: "VND", dueOn: "2026-11-25", regularOwedMinor: "10000000", overdue: true }] }));
+      const row = await screen.findByTestId("finance-next-card");
+      expect(row).toHaveAttribute("data-overdue", "true");
+      expect(row).toHaveTextContent("Overdue");
+    });
+    it("shows the next card payment, the first of the list", async () => {
+      const due = { accountId: "c1", accountName: "Visa", currency: "VND", dueOn: "2026-12-20", regularOwedMinor: "8000000" };
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingCards: [due, { ...due, accountId: "c2", accountName: "Other" }] }));
+      expect(await screen.findByTestId("finance-next-card")).toHaveTextContent("Pay card Visa");
+      expect(screen.getByTestId("finance-next-card")).toHaveTextContent("₫8,000,000");
+      expect(screen.queryByText(/Other/)).toBeNull();
+      expect(screen.queryByTestId("finance-overdue-installments")).toBeNull();
+    });
+  });
+
   it("keeps the link to the app when the numbers fail", async () => {
     renderApp(PERMS, "/", (c) => (DASH.test(c.url) ? { status: 403, json: { message: "no" } } : c.url === WS ? { json: workspaces } : undefined));
     expect(await screen.findByTestId("finance-unavailable")).toHaveTextContent("The numbers could not be loaded.");

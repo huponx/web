@@ -2,7 +2,7 @@ import { CalendarDays, Clock as ClockIcon } from "lucide-react";
 import { forwardRef, useState } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "../../lib/cn";
-import { useUiMessages } from "../messages";
+import { usePickerMessages } from "../messages";
 import { Button } from "../ui/button";
 import { Calendar } from "./calendar";
 import { addDays, formatDate, parseTime, roundTime, splitDateTime, toDateStr, toTimeStr, today } from "./date-utils";
@@ -77,7 +77,7 @@ export interface DatePickerProps extends PickerBase {
 /** Picks a day: value is "YYYY-MM-DD". A popover next to the field on desktop, a bottom sheet on a phone. */
 export function DatePicker(props: DatePickerProps) {
   const { value, onChange, min, max, weekStartsOn, locale, clearable = true, placeholder } = props;
-  const m = useUiMessages().pickers;
+  const m = usePickerMessages(props.locale);
   const mode = usePickerMode(props.variant);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -150,8 +150,8 @@ export interface TimePickerProps extends PickerBase {
 
 /** Picks a time of day: value is "HH:mm" (24 hour clock). */
 export function TimePicker(props: TimePickerProps) {
-  const { value, onChange, minuteStep = 5, clearable = true, placeholder } = props;
-  const m = useUiMessages().pickers;
+  const { value, onChange, minuteStep = 5, clearable = true, placeholder, locale } = props;
+  const m = usePickerMessages(props.locale);
   const mode = usePickerMode(props.variant);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Clock>(parseTime(value) ?? roundTime(new Date(), minuteStep));
@@ -185,10 +185,10 @@ export function TimePicker(props: TimePickerProps) {
         }
       >
         {mode === "sheet" ? (
-          <TimeWheels value={draft} onChange={setDraft} minuteStep={minuteStep} />
+          <TimeWheels locale={locale} value={draft} onChange={setDraft} minuteStep={minuteStep} />
         ) : (
           <>
-            <TimeColumns value={draft} onChange={setDraft} minuteStep={minuteStep} />
+            <TimeColumns locale={locale} value={draft} onChange={setDraft} minuteStep={minuteStep} />
             <div className="flex items-center justify-between border-t pt-2">
               <div className="flex gap-1">
                 <Button variant="ghost" size="sm" className={ghost} onClick={() => apply(roundTime(new Date(), minuteStep))}>
@@ -219,7 +219,7 @@ export interface DateTimePickerProps extends PickerBase, Pick<DatePickerProps, "
 /** Picks a day and a time: value is "YYYY-MM-DDTHH:mm" (the value of <input type="datetime-local">). */
 export function DateTimePicker(props: DateTimePickerProps) {
   const { value, onChange, min, max, weekStartsOn, locale, minuteStep = 5, clearable = true, placeholder } = props;
-  const m = useUiMessages().pickers;
+  const m = usePickerMessages(props.locale);
   const mode = usePickerMode(props.variant);
   const [open, setOpen] = useState(false);
   const initial = () => {
@@ -284,13 +284,13 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 </button>
               ))}
             </div>
-            {tab === "date" ? calendar("lg") : <TimeWheels value={draft.time} onChange={(t) => setDraft((x) => ({ ...x, time: t }))} minuteStep={minuteStep} />}
+            {tab === "date" ? calendar("lg") : <TimeWheels locale={locale} value={draft.time} onChange={(t) => setDraft((x) => ({ ...x, time: t }))} minuteStep={minuteStep} />}
           </>
         ) : (
           <>
             <div className="flex gap-4">
               <div className="min-w-0 flex-1">{calendar("md")}</div>
-              <TimeColumns value={draft.time} onChange={(t) => setDraft((x) => ({ ...x, time: t }))} minuteStep={minuteStep} />
+              <TimeColumns locale={locale} value={draft.time} onChange={(t) => setDraft((x) => ({ ...x, time: t }))} minuteStep={minuteStep} />
             </div>
             <div className="flex items-center justify-between gap-2 border-t pt-2">
               <div className="flex min-w-0 items-center gap-1">

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BookOpen, CalendarDays, Plug, Wallet, FileText, KeyRound, LayoutDashboard, Megaphone, Send, Webhook as WebhookIcon, Settings as SettingsIcon, Shield, SlidersHorizontal, Users as UsersIcon } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Building2, CalendarDays, Plug, Wallet, FileText, KeyRound, LayoutDashboard, Megaphone, Send, Webhook as WebhookIcon, Settings as SettingsIcon, Shield, SlidersHorizontal, Users as UsersIcon } from "lucide-react";
 import type { ComponentType, ReactElement } from "react";
 import { Announcements } from "./pages/Announcements";
 import { Calendar } from "./pages/Calendar";
@@ -11,6 +11,7 @@ import { ExchangeForm } from "./pages/ExchangeForm";
 import { Home } from "./pages/Home";
 import { Integrations } from "./pages/Integrations";
 import { Money } from "./pages/Money";
+import { Workspaces } from "./pages/Workspaces";
 import { RoleForm } from "./pages/RoleForm";
 import { Roles } from "./pages/Roles";
 import { Settings } from "./pages/Settings";
@@ -69,9 +70,17 @@ export const routes: AppRoute[] = [
     path: "/money",
     labelKey: "nav.money",
     icon: Wallet,
-    needs: [ROUTES.getWorkspaceLimits, ROUTES.listSystemCategories],
+    needs: ROUTES.listSystemCategories,
     element: <Money />,
     testId: "nav-money",
+  },
+  {
+    path: "/workspaces",
+    labelKey: "nav.workspaces",
+    icon: Building2,
+    needs: ROUTES.getWorkspaceLimits,
+    element: <Workspaces />,
+    testId: "nav-workspaces",
   },
   {
     path: "/calendar",

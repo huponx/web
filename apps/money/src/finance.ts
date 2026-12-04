@@ -110,6 +110,111 @@ export interface Money {
   amount: number;
 }
 
+export type LoanMethod = "equal_principal" | "flat" | "annuity" | "interest_only";
+export type PrepayEffect = "recompute" | "offset";
+export type DebtPeriodStatus = "planned" | "partially_paid" | "done" | "cancelled";
+export const LOAN_METHODS: LoanMethod[] = ["equal_principal", "flat", "annuity", "interest_only"];
+
+/** A change of the yearly rate (in basis points) of a loan from a day on. */
+export interface RateStep {
+  effectiveOn: string;
+  rateBps: number;
+}
+
+/** The terms of a debt paid monthly; the schedule is derived from them and the payments. */
+export interface LoanTerms {
+  method: LoanMethod;
+  rateBps: number;
+  termMonths: number;
+  firstDueOn: string;
+  graceMonths: number;
+  periodFee: number;
+  prepayFeeBps: number;
+  nextBusinessDay: boolean;
+  paidPeriods: number;
+  prepayMode: PrepayEffect;
+  prorateFirstPeriod: boolean;
+  payAccountId: string;
+  rateSteps: RateStep[];
+  /** The balance the bank reports (a loan that existed before the app). */
+  openingRemaining?: number;
+  fromContract: boolean;
+}
+
+export interface DebtPeriod {
+  seq: number;
+  dueOn: string;
+  principal: number;
+  interest: number;
+  fee: number;
+  amountDue: number;
+  status: DebtPeriodStatus;
+  due: boolean;
+  overdue: boolean;
+  /** A period of the contract paid before the app. */
+  historical: boolean;
+  paidPrincipal: number;
+}
+
+/** What it costs to settle a loan today. */
+export interface PayoffQuote {
+  principal: number;
+  accruedInterest: number;
+  prepayFee: number;
+  total: number;
+  asOf: string;
+}
+
+export interface ScheduleTotals {
+  principal: number;
+  interest: number;
+  fee: number;
+  total: number;
+}
+
+/** The next thing to pay of an open debt: a period of its loan, else its due date. */
+export interface DebtDue {
+  debtId: string;
+  kind: DebtKind;
+  counterparty: string;
+  currency: string;
+  dueOn: string;
+  amountDue: number;
+  /** "5/240" for a loan. */
+  period: string;
+  overdue: boolean;
+}
+
+/** The next open period of an active installment plan, on the dashboard. */
+export interface InstallmentDue {
+  planId: string;
+  accountId: string;
+  planName: string;
+  accountName: string;
+  currency: string;
+  dueOn: string;
+  remaining: number;
+  /** "2/6". */
+  period: string;
+  overdue: boolean;
+}
+
+/** The next payment of a card with a payment due day: what it owes apart from its installments. */
+export interface CardDue {
+  accountId: string;
+  accountName: string;
+  currency: string;
+  dueOn: string;
+  regularOwed: number;
+  installmentOwed: number;
+  /** The day the statement of this payment closed; empty when the card has no statement day. */
+  statementOn: string;
+  /** The due date is past and the statement is not paid in full. */
+  overdue: boolean;
+  /** The statement is not closed yet: the amount is what the card owes now. */
+  estimated: boolean;
+}
+
 export interface Debt {
   id: string;
   kind: DebtKind;
@@ -128,6 +233,14 @@ export interface Debt {
   fee: number;
   status: DebtStatus;
   version: string;
+  /** Set for a debt paid monthly. */
+  loan?: LoanTerms;
+  /** With a loan, on the detail page: the whole schedule. */
+  schedule: DebtPeriod[];
+  nextPeriod?: DebtPeriod;
+  payoffQuote?: PayoffQuote;
+  /** A debt without a loan: move the due date to the next working day. */
+  nextBusinessDay: boolean;
 }
 
 export interface DebtPayment {
@@ -142,6 +255,9 @@ export interface DebtPayment {
   note: string;
   voided: boolean;
   savingsUses: SavingsUse[];
+  /** The period of the loan this payment was for. */
+  scheduleSeq?: number;
+  prepayEffect?: PrepayEffect;
 }
 
 export interface Entry {
@@ -443,6 +559,90 @@ const budgetLine = (l: Raw): BudgetLine => ({
 });
 const money = (list: Raw[] | undefined): Money[] => (list ?? []).map((m) => ({ currency: m.currency ?? "", amount: num(m.amountMinor) }));
 const ranked = (list: Raw[] | undefined): Ranked[] => (list ?? []).map((r) => ({ id: r.id ?? "", amount: num(r.amountMinor) }));
+const rateStep = (r: Raw): RateStep => ({ effectiveOn: r.effectiveOn ?? "", rateBps: num(r.rateBps) });
+const loanTerms = (l: Raw): LoanTerms => ({
+  method: (lower(l.method, "LOAN_METHOD_") || "equal_principal") as LoanMethod,
+  rateBps: num(l.rateBps),
+  termMonths: num(l.termMonths),
+  firstDueOn: l.firstDueOn ?? "",
+  graceMonths: num(l.graceMonths),
+  periodFee: num(l.periodFeeMinor),
+  prepayFeeBps: num(l.prepayFeeBps),
+  nextBusinessDay: !!l.nextBusinessDay,
+  paidPeriods: num(l.paidPeriods),
+  prepayMode: (lower(l.prepayMode, "PREPAY_EFFECT_") || "recompute") as PrepayEffect,
+  prorateFirstPeriod: !!l.prorateFirstPeriod,
+  payAccountId: l.payAccountId ?? "",
+  rateSteps: ((l.rateSteps ?? []) as Raw[]).map(rateStep),
+  openingRemaining: l.openingRemainingMinor === undefined || l.openingRemainingMinor === null ? undefined : num(l.openingRemainingMinor),
+  fromContract: !!l.fromContract,
+});
+const loanBody = (l: LoanTerms) => ({
+  method: `LOAN_METHOD_${l.method.toUpperCase()}`,
+  rateBps: l.rateBps,
+  termMonths: l.termMonths,
+  firstDueOn: l.firstDueOn,
+  graceMonths: l.graceMonths || undefined,
+  periodFeeMinor: l.periodFee ? String(l.periodFee) : undefined,
+  prepayFeeBps: l.prepayFeeBps || undefined,
+  nextBusinessDay: l.nextBusinessDay || undefined,
+  paidPeriods: l.paidPeriods || undefined,
+  prepayMode: `PREPAY_EFFECT_${l.prepayMode.toUpperCase()}`,
+  prorateFirstPeriod: l.prorateFirstPeriod || undefined,
+  payAccountId: l.payAccountId || undefined,
+  rateSteps: l.rateSteps.length ? l.rateSteps.map((r) => ({ effectiveOn: r.effectiveOn, rateBps: r.rateBps })) : undefined,
+  openingRemainingMinor: l.openingRemaining === undefined ? undefined : String(l.openingRemaining),
+  fromContract: l.fromContract || undefined,
+});
+const debtPeriod = (p: Raw): DebtPeriod => ({
+  seq: num(p.seq),
+  dueOn: p.dueOn ?? "",
+  principal: num(p.principalMinor),
+  interest: num(p.interestMinor),
+  fee: num(p.feeMinor),
+  amountDue: num(p.amountDueMinor),
+  status: (lower(p.status, "DEBT_PERIOD_STATUS_") || "planned") as DebtPeriodStatus,
+  due: !!p.due,
+  overdue: !!p.overdue,
+  historical: !!p.historical,
+  paidPrincipal: num(p.paidPrincipalMinor),
+});
+const payoffQuote = (q: Raw): PayoffQuote => ({ principal: num(q.principalMinor), accruedInterest: num(q.accruedInterestMinor), prepayFee: num(q.prepayFeeMinor), total: num(q.totalMinor), asOf: q.asOf ?? "" });
+const scheduleTotals = (t: Raw | undefined): ScheduleTotals => ({ principal: num(t?.principalMinor), interest: num(t?.interestMinor), fee: num(t?.feeMinor), total: num(t?.totalMinor) });
+const installmentDue = (d: Raw): InstallmentDue => ({
+  planId: d.planId ?? "",
+  accountId: d.accountId ?? "",
+  planName: d.planName ?? "",
+  accountName: d.accountName ?? "",
+  currency: d.currency ?? "VND",
+  dueOn: d.dueOn ?? "",
+  remaining: num(d.remainingMinor),
+  period: d.period ?? "",
+  overdue: !!d.overdue,
+});
+
+const cardDue = (d: Raw): CardDue => ({
+  accountId: d.accountId ?? "",
+  accountName: d.accountName ?? "",
+  currency: d.currency ?? "VND",
+  dueOn: d.dueOn ?? "",
+  regularOwed: num(d.regularOwedMinor),
+  installmentOwed: num(d.installmentOwedMinor),
+  statementOn: d.statementOn ?? "",
+  overdue: !!d.overdue,
+  estimated: !!d.estimated,
+});
+
+const debtDue = (d: Raw): DebtDue => ({
+  debtId: d.debtId ?? "",
+  kind: lower(d.kind, "DEBT_KIND_") as DebtKind,
+  counterparty: d.counterparty ?? "",
+  currency: d.currency ?? "VND",
+  dueOn: d.dueOn ?? "",
+  amountDue: num(d.amountDueMinor),
+  period: d.period ?? "",
+  overdue: !!d.overdue,
+});
 export const debt = (d: Raw): Debt => ({
   id: d.id ?? "",
   kind: lower(d.kind, "DEBT_KIND_") as DebtKind,
@@ -460,6 +660,11 @@ export const debt = (d: Raw): Debt => ({
   fee: num(d.feeMinor),
   status: lower(d.status, "DEBT_STATUS_") as DebtStatus,
   version: String(d.version ?? "1"),
+  loan: d.loan && d.loan.termMonths ? loanTerms(d.loan) : undefined,
+  schedule: ((d.schedule ?? []) as Raw[]).map(debtPeriod),
+  nextPeriod: d.nextPeriod?.seq ? debtPeriod(d.nextPeriod) : undefined,
+  payoffQuote: d.payoffQuote ? payoffQuote(d.payoffQuote) : undefined,
+  nextBusinessDay: !!d.nextBusinessDay,
 });
 const payment = (p: Raw): DebtPayment => ({
   id: p.id ?? "",
@@ -473,6 +678,8 @@ const payment = (p: Raw): DebtPayment => ({
   note: p.note ?? "",
   voided: !!p.voided,
   savingsUses: ((p.savingsUses ?? []) as Raw[]).map(savingsUse),
+  scheduleSeq: p.scheduleSeq === undefined || p.scheduleSeq === null ? undefined : num(p.scheduleSeq),
+  prepayEffect: ["recompute", "offset"].includes(lower(p.prepayEffect, "PREPAY_EFFECT_")) ? (lower(p.prepayEffect, "PREPAY_EFFECT_") as PrepayEffect) : undefined,
 });
 const entry = (e: Raw): Entry => ({
   id: e.id ?? "",
@@ -669,6 +876,12 @@ export function financeApi(c: AuthClient, ws: string) {
       opening: number;
       openedOn?: string;
       creditLimit?: number;
+      /** A card only: 1..31, 0 or absent = not set. */
+      paymentDueDay?: number;
+      paymentDueNextBusinessDay?: boolean;
+      /** A card with a payment due day: 1..31 and the offset in days (-7..7); 0 or absent = no statement day. */
+      statementDay?: number;
+      statementOffsetDays?: number;
       visibility: Visibility;
       includeInOverview: boolean;
       grants?: { userId: string; level: "view" | "write" }[];
@@ -681,12 +894,25 @@ export function financeApi(c: AuthClient, ws: string) {
         openingBalanceMinor: String(a.opening),
         openedOn: a.openedOn || undefined,
         creditLimitMinor: a.creditLimit ? String(a.creditLimit) : undefined,
+        paymentDueDay: a.paymentDueDay || undefined,
+        paymentDueNextBusinessDay: a.paymentDueDay ? !!a.paymentDueNextBusinessDay : undefined,
+        statementDay: a.paymentDueDay && a.statementDay ? a.statementDay : undefined,
+        statementOffsetDays: a.paymentDueDay && a.statementDay && a.statementOffsetDays ? a.statementOffsetDays : undefined,
         visibility: `ACCOUNT_VISIBILITY_${a.visibility.toUpperCase()}`,
         includeInOverview: a.includeInOverview,
         grants: a.visibility === "restricted" ? (a.grants ?? []).map((g) => ({ userId: g.userId, level: accessLevel(g.level) })) : undefined,
       }).then((r) => account(r.account)),
-    updateAccount: (id: string, version: string, name: string, creditLimit: number, type?: AccountType) =>
-      send("PUT", `/accounts/${enc(id)}`, { expectedVersion: version, name, creditLimitMinor: String(creditLimit), ...(type ? { type: `ACCOUNT_TYPE_${type.toUpperCase()}` } : {}) }).then((r) => account(r.account)),
+    /** `due`: the payment due day of a card (0 clears it); absent keeps what the card has. */
+    updateAccount: (id: string, version: string, name: string, creditLimit: number, type?: AccountType, due?: { day: number; nextBusinessDay: boolean; statementDay: number; statementOffsetDays: number }) =>
+      send("PUT", `/accounts/${enc(id)}`, {
+        expectedVersion: version,
+        name,
+        creditLimitMinor: String(creditLimit),
+        ...(type ? { type: `ACCOUNT_TYPE_${type.toUpperCase()}` } : {}),
+        ...(due
+          ? { paymentDueDay: due.day, paymentDueNextBusinessDay: due.day > 0 && due.nextBusinessDay, statementDay: due.day > 0 ? due.statementDay : 0, statementOffsetDays: due.day > 0 && due.statementDay > 0 ? due.statementOffsetDays : 0 }
+          : {}),
+      }).then((r) => account(r.account)),
     adjust: (id: string, key: string, real: number, reason: string) => send("POST", `/accounts/${enc(id)}/adjust`, { idempotencyKey: key, realBalanceMinor: String(real), reason }).then((r) => account(r.account)),
     accountAccess: (id: string) =>
       get(`/accounts/${enc(id)}/access`).then((r) => ({
@@ -845,7 +1071,21 @@ export function financeApi(c: AuthClient, ws: string) {
         payables: money(r.payables),
       })),
     debt: (id: string) => get(`/debts/${enc(id)}`).then((r) => debt(r.debt)),
-    createDebt: (d: { key: string; kind: DebtKind; counterparty: string; amount: number; accountId: string; date: string; due: string; note: string; existing?: boolean; paidBefore?: number; schedule?: { dueOn: string; principal: number }[] }) =>
+    createDebt: (d: {
+      key: string;
+      kind: DebtKind;
+      counterparty: string;
+      amount: number;
+      accountId: string;
+      date: string;
+      due: string;
+      note: string;
+      existing?: boolean;
+      paidBefore?: number;
+      schedule?: { dueOn: string; principal: number }[];
+      loan?: LoanTerms;
+      nextBusinessDay?: boolean;
+    }) =>
       send("POST", "/debts", {
         idempotencyKey: d.key,
         kind: `DEBT_KIND_${d.kind.toUpperCase()}`,
@@ -857,14 +1097,34 @@ export function financeApi(c: AuthClient, ws: string) {
         note: d.note,
         existing: d.existing || undefined,
         paidBeforeMinor: d.existing && d.paidBefore ? String(d.paidBefore) : undefined,
-        schedule: d.existing && d.schedule?.length ? d.schedule.map((r) => ({ dueOn: r.dueOn, principalMinor: String(r.principal) })) : undefined,
+        schedule: !d.loan && d.existing && d.schedule?.length ? d.schedule.map((r) => ({ dueOn: r.dueOn, principalMinor: String(r.principal) })) : undefined,
+        loan: d.loan ? loanBody(d.loan) : undefined,
+        nextBusinessDay: !d.loan && d.nextBusinessDay ? true : undefined,
       }).then((r) => debt(r.debt)),
-    updateDebt: (d: Debt, patch: { counterparty: string; due: string; note: string }) =>
-      send("PUT", `/debts/${enc(d.id)}`, { expectedVersion: d.version, counterparty: patch.counterparty, dueOn: patch.due || undefined, note: patch.note }).then((r) => debt(r.debt)),
+    /** `payAccountId` empty clears the default account of a loan; absent leaves it. */
+    updateDebt: (d: Debt, patch: { counterparty: string; due: string; note: string; nextBusinessDay?: boolean; payAccountId?: string }) =>
+      send("PUT", `/debts/${enc(d.id)}`, { expectedVersion: d.version, counterparty: patch.counterparty, dueOn: patch.due || undefined, note: patch.note, nextBusinessDay: patch.nextBusinessDay, payAccountId: patch.payAccountId }).then((r) =>
+        debt(r.debt),
+      ),
+    /** The schedule a loan would have; `principal` is the original one with `loan.fromContract`, else the amount that remains. */
+    previewDebtSchedule: (p: { principal: number; currency: string; loan: LoanTerms; openedOn?: string }) =>
+      send("POST", "/debts/preview-schedule", { principalMinor: String(p.principal), currency: p.currency, loan: loanBody(p.loan), openedOn: p.openedOn || undefined }).then((r) => ({
+        periods: ((r.periods ?? []) as Raw[]).map(debtPeriod),
+        totals: scheduleTotals(r.totals),
+        remaining: num(r.remainingMinor),
+        calendarIncomplete: !!r.calendarIncomplete,
+      })),
+    convertDebtToLoan: (d: Debt, key: string, loan: LoanTerms) =>
+      send("POST", `/debts/${enc(d.id)}/loan`, { expectedVersion: d.version, idempotencyKey: key, loan: loanBody(loan) }).then((r) => ({ debt: debt(r.debt), calendarIncomplete: !!r.calendarIncomplete })),
+    removeDebtLoan: (d: Debt) => send("DELETE", `/debts/${enc(d.id)}/loan${q({ expectedVersion: d.version })}`).then((r) => debt(r.debt)),
+    setDebtRate: (d: Debt, effectiveOn: string, rateBps: number) => send("POST", `/debts/${enc(d.id)}/rates`, { effectiveOn, rateBps, expectedVersion: d.version }).then((r) => debt(r.debt)),
+    deleteDebtRate: (d: Debt, effectiveOn: string) => send("DELETE", `/debts/${enc(d.id)}/rates/${enc(effectiveOn)}${q({ expectedVersion: d.version })}`).then((r) => debt(r.debt)),
     voidDebt: (id: string) => send("POST", `/debts/${enc(id)}/void`),
     payments: (id: string) => get(`/debts/${enc(id)}/payments${q({ includeVoided: true })}`).then((r) => (r.payments ?? []).map(payment) as DebtPayment[]),
-    recordPayment: (id: string, p: { key: string; accountId: string; date: string; principal: number; interest: number; fee: number; note: string; savingsUse?: SavingsUseInput }) =>
+    recordPayment: (id: string, p: { key: string; accountId: string; date: string; principal: number; interest: number; fee: number; note: string; savingsUse?: SavingsUseInput; scheduleSeq?: number; prepayEffect?: PrepayEffect }) =>
       send("POST", `/debts/${enc(id)}/payments`, {
+        scheduleSeq: p.scheduleSeq,
+        prepayEffect: p.prepayEffect ? `PREPAY_EFFECT_${p.prepayEffect.toUpperCase()}` : undefined,
         savingsUse: savingsUseBody(p.savingsUse),
         idempotencyKey: p.key,
         accountId: p.accountId,
@@ -1098,9 +1358,13 @@ export function financeApi(c: AuthClient, ws: string) {
         byMember: ranked(r.expenseByMember),
         recent: (r.recent ?? []).map(transaction) as Transaction[],
         upcoming: (r.upcoming ?? []).map(transaction) as Transaction[],
+        upcomingDebts: ((r.upcomingDebts ?? []) as Raw[]).map(debtDue),
+        upcomingInstallments: ((r.upcomingInstallments ?? []) as Raw[]).map(installmentDue),
+        upcomingCards: ((r.upcomingCards ?? []) as Raw[]).map(cardDue),
         today: (r.today ?? "") as string,
         privateAccounts: r.privateAccounts ? { assets: money(r.privateAccounts.assets), accounts: num(r.privateAccounts.accounts) } : undefined,
         overdueDebts: num(r.overdueDebts),
+        overdueInstallments: num(r.overdueInstallments),
         currency: (r.currency ?? "VND") as string,
         savingsTotal: money(r.savingsTotal),
         underfundedGoals: num(r.underfundedGoals),

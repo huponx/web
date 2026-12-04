@@ -295,6 +295,12 @@
     "payment": "kèm khoản thanh toán",
     "system": "do hệ thống"
   },
+  "adjustmentReason": {
+    "items_changed": "các dòng chi tiết đã thay đổi",
+    "payment_restored": "thanh toán được khôi phục",
+    "payment_discount": "giảm giá theo thanh toán",
+    "payment_voided": "thanh toán đã bị hủy"
+  },
   "method": {
     "cash": "Tiền mặt",
     "bank_transfer": "Chuyển khoản",

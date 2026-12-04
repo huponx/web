@@ -36,6 +36,13 @@ export interface PickerMessages {
   done: string;
   previousMonth: string;
   nextMonth: string;
+  /** The title of the calendar is a button: it opens the choice of the month (and of the year from there). */
+  chooseMonth: string;
+  chooseYear: string;
+  previousYear: string;
+  nextYear: string;
+  previousYears: string;
+  nextYears: string;
   hour: string;
   minute: string;
   date: string;
@@ -69,6 +76,12 @@ export const defaultMessages: UiMessages = {
     done: "Done",
     previousMonth: "Previous month",
     nextMonth: "Next month",
+    chooseMonth: "Choose month and year",
+    chooseYear: "Choose year",
+    previousYear: "Previous year",
+    nextYear: "Next year",
+    previousYears: "Previous years",
+    nextYears: "Next years",
     hour: "Hour",
     minute: "Minute",
     date: "Date",
@@ -76,13 +89,55 @@ export const defaultMessages: UiMessages = {
   },
 };
 
-const MessagesContext = createContext<UiMessages>(defaultMessages);
+/** The texts of the pickers the kit knows by language: a picker uses them for its `locale`, so a page needs no translation of its own. */
+const pickerTexts: Record<string, PickerMessages> = {
+  en: defaultMessages.pickers,
+  vi: {
+    select: "Chọn",
+    selectDate: "Chọn ngày",
+    selectTime: "Chọn giờ",
+    selectDateTime: "Ngày và giờ",
+    today: "Hôm nay",
+    tomorrow: "Ngày mai",
+    now: "Bây giờ",
+    clear: "Xóa",
+    apply: "Áp dụng",
+    cancel: "Hủy",
+    done: "Xong",
+    previousMonth: "Tháng trước",
+    nextMonth: "Tháng sau",
+    chooseMonth: "Chọn tháng và năm",
+    chooseYear: "Chọn năm",
+    previousYear: "Năm trước",
+    nextYear: "Năm sau",
+    previousYears: "Các năm trước",
+    nextYears: "Các năm sau",
+    hour: "Giờ",
+    minute: "Phút",
+    date: "Ngày",
+    time: "Giờ",
+  },
+};
+
+type Context = UiMessages & { givenPickers?: Partial<PickerMessages> };
+
+const MessagesContext = createContext<Context>(defaultMessages);
 
 /** Gives the shared components their texts in the language of the app; without it they are in English. */
 export function UiMessagesProvider({ value, children }: { value: Partial<UiMessages>; children: ReactNode }) {
-  return <MessagesContext.Provider value={{ ...defaultMessages, ...value, pickers: { ...defaultMessages.pickers, ...value.pickers } }}>{children}</MessagesContext.Provider>;
+  return <MessagesContext.Provider value={{ ...defaultMessages, ...value, pickers: { ...defaultMessages.pickers, ...value.pickers }, givenPickers: value.pickers }}>{children}</MessagesContext.Provider>;
 }
 
 export function useUiMessages(): UiMessages {
   return useContext(MessagesContext);
+}
+
+/**
+ * The texts of the pickers for a language (the `locale` of the picker; the language of the browser without one): what the app
+ * gave to `UiMessagesProvider`, else the kit's own translation of the language, else English.
+ */
+export function usePickerMessages(locale?: string): PickerMessages {
+  const { givenPickers } = useContext(MessagesContext);
+  const lang = (locale || (typeof navigator === "undefined" ? "" : navigator.language) || "en").toLowerCase().split("-")[0]!;
+  return { ...(pickerTexts[lang] ?? defaultMessages.pickers), ...givenPickers };
 }

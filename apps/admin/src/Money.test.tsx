@@ -70,17 +70,17 @@ function answer(c: Call): unknown {
 
 const WRITE = ["workspace:limits:read", "workspace:limits:write", "identity:user:read"];
 
-describe("money page: workspace limits", () => {
+describe("workspaces page: limits", () => {
   it("shows the limit for everybody, its default and the users with their own limit", async () => {
-    renderApp(WRITE, "/money", answer);
+    renderApp(WRITE, "/workspaces", answer);
     expect(await screen.findByText("Ann")).toBeTruthy();
-    expect(screen.getByTestId("nav-money")).toBeTruthy();
+    expect(screen.getByTestId("nav-workspaces")).toBeTruthy();
     expect(screen.getByTestId("override-default").textContent).toBe("Everybody else: 10");
     expect((screen.getByLabelText("Limit: Ann") as HTMLInputElement).value).toBe("3");
   });
 
   it("saves the limit for everybody, and sends 0 to remove it", async () => {
-    const calls = renderApp(WRITE, "/money", answer);
+    const calls = renderApp(WRITE, "/workspaces", answer);
     const field = await screen.findByLabelText("Limit for everybody");
     await userEvent.type(field, "5");
     await userEvent.click(screen.getByRole("button", { name: "Save limit" }));
@@ -89,7 +89,7 @@ describe("money page: workspace limits", () => {
   });
 
   it("changes and removes the limit of a user", async () => {
-    const calls = renderApp(WRITE, "/money", answer);
+    const calls = renderApp(WRITE, "/workspaces", answer);
     await screen.findByText("Ann");
     const input = screen.getByLabelText("Limit: Ann");
     await userEvent.clear(input);
@@ -101,7 +101,7 @@ describe("money page: workspace limits", () => {
   });
 
   it("finds a user in identity and gives them a limit", async () => {
-    const calls = renderApp(WRITE, "/money", answer);
+    const calls = renderApp(WRITE, "/workspaces", answer);
     await screen.findByText("Ann");
     await userEvent.type(screen.getByLabelText("Find a user"), "bob{enter}");
     await userEvent.click(await screen.findByRole("button", { name: "Choose Bob" }));
@@ -114,7 +114,7 @@ describe("money page: workspace limits", () => {
   });
 
   it("is read only with the read permission alone", async () => {
-    renderApp(["workspace:limits:read"], "/money", answer);
+    renderApp(["workspace:limits:read"], "/workspaces", answer);
     await screen.findByText("Ann");
     expect(screen.queryByRole("button", { name: "Save limit" })).toBeNull();
     expect(screen.queryByLabelText("Find a user")).toBeNull();
@@ -122,8 +122,8 @@ describe("money page: workspace limits", () => {
   });
 
   it("is not in the menu without the read permission", async () => {
-    renderApp(["identity:user:read"], "/money", answer);
-    await waitFor(() => expect(screen.queryByTestId("nav-money")).toBeNull());
+    renderApp(["identity:user:read"], "/workspaces", answer);
+    await waitFor(() => expect(screen.queryByTestId("nav-workspaces")).toBeNull());
   });
 });
 
@@ -178,16 +178,17 @@ describe("money page: system categories", () => {
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/api/finance/system-categories/old/restore")).toBe(true));
   });
 
-  it("is in the menu for either permission, and the limits tab hides without its permission", async () => {
+  it("is in the menu with the system categories permission, and has no tabs", async () => {
     renderApp(SYS, "/money", answer);
     expect(await screen.findByTestId("nav-money")).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Workspace limits" })).toBeNull();
+    expect(screen.queryByTestId("nav-workspaces")).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 
-  it("shows both tabs with both permissions", async () => {
-    renderApp(["finance:system:write", "workspace:limits:read"], "/money", answer);
-    expect(await screen.findByRole("tab", { name: "System categories" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Workspace limits" })).toBeTruthy();
+  it("is not in the menu with the workspace limits permission alone, which has its own page", async () => {
+    renderApp(["workspace:limits:read"], "/workspaces", answer);
+    expect(await screen.findByTestId("nav-workspaces")).toBeTruthy();
+    expect(screen.queryByTestId("nav-money")).toBeNull();
   });
 });
 

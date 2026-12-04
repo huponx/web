@@ -246,8 +246,6 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
         <SelectField label={t("form.account")} value={accountId} onValueChange={setAccountId} options={accountOptions} error={at("account")} />
       )}
 
-      <GoalUseField accountId={accountId} currency={cur} cost={amount} value={use} onChange={setUse} hidden={!usable} />
-
       <div className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t("form.date")}</span>
         <div className="flex flex-wrap items-center gap-2">
@@ -268,6 +266,8 @@ export function TransactionForm({ initialKind = "expense", onSaved, compact, ano
           {t("form.plannedHint")}
         </p>
       ) : null}
+
+      <GoalUseField accountId={accountId} currency={cur} cost={amount} value={use} onChange={setUse} hidden={!usable} />
 
       <TextField label={t("form.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
       {family ? <SelectField label={t("form.paidBy")} value={paidBy} onValueChange={setPaidBy} options={members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))} /> : null}
