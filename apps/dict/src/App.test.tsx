@@ -137,6 +137,13 @@ function setup(perms: string[], route: (c: Call) => { status?: number; body: unk
 }
 
 /** Presses a button of the export dialog ("Download file" or "Get Anki link"). */
+/** Clicks a button of a dialog once it takes clicks: the dialog layer sets `pointer-events: none` on its surroundings and `auto` on itself a moment after it mounts, which a slow CI machine can show. */
+async function clickWhenReady(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const button = screen.getByRole("button", { name });
+  await waitFor(() => expect(getComputedStyle(button).pointerEvents).not.toBe("none"));
+  await user.click(button);
+}
+
 async function confirmExport(user: ReturnType<typeof userEvent.setup>, name = "Download file") {
   const dialog = await screen.findByRole("dialog");
   await user.click(await within(dialog).findByRole("button", { name }));
@@ -1104,7 +1111,7 @@ describe("remove saved words after export", () => {
     );
     const u = userEvent.setup();
     expect(await screen.findByText("Remove the exported words?")).toBeTruthy();
-    await u.click(screen.getByRole("button", { name: "Remove them" }));
+    await clickWhenReady(u, "Remove them");
     await waitFor(() => expect(calls.some((c) => c.path === "/api/dictionary/saved-words/remove-exported")).toBe(true));
     await waitFor(() =>
       expect(calls.find((c) => c.method === "PUT")?.body).toEqual({
@@ -1118,7 +1125,7 @@ describe("remove saved words after export", () => {
     const calls = setup(["dictionary:word:*"], route({ removeAcknowledged: false }, {}, mixed));
     const u = userEvent.setup();
     await screen.findByText("Remove the exported words?");
-    await u.click(screen.getByRole("button", { name: "Keep them" }));
+    await clickWhenReady(u, "Keep them");
     await waitFor(() =>
       expect(calls.find((c) => c.method === "PUT")?.body).toEqual({
         user: { ...user, removeAcknowledged: true },
