@@ -1,4 +1,4 @@
-import { Actions, Badge, Button, DatePicker, ErrorAlert, MoneyField, ResponsiveDialog, SelectField, SwitchRow, TextField, ToggleGroup, ToggleGroupItem, useAction, useLoad } from "@huponx/ui-kit";
+import { Actions, Badge, Button, DatePicker, ErrorAlert, formatDate, MoneyField, ResponsiveDialog, SelectField, SwitchRow, TextField, ToggleGroup, ToggleGroupItem, useAction, useLoad } from "@huponx/ui-kit";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -272,7 +272,7 @@ export function CreatePlanDialog({ account, onClose }: { account: Account; onClo
               value={purchaseId}
               onValueChange={pickPurchase}
               hint={t("installments.pickPurchase")}
-              options={posted.map((x) => ({ value: x.id, label: `${x.occurredOn} · ${[x.splits[0] ? categoryName(x.splits[0].categoryId) : "", x.note].filter(Boolean).join(" — ")} · ${money(x.amount, x.currency)}` }))}
+              options={posted.map((x) => ({ value: x.id, label: `${formatDate(x.occurredOn, lang)} · ${[x.splits[0] ? categoryName(x.splits[0].categoryId) : "", x.note].filter(Boolean).join(" — ")} · ${money(x.amount, x.currency)}` }))}
             />
             {purchases.data && posted.length === 0 ? <p className="text-xs text-muted-foreground">{t("installments.noPurchase")}</p> : null}
           </>
@@ -322,7 +322,7 @@ export function CreatePlanDialog({ account, onClose }: { account: Account; onClo
             <ul className="divide-y rounded-lg border px-3 text-sm">
               {rows.map((r) => (
                 <li key={r.seq} className="flex items-center justify-between gap-2 py-1.5">
-                  <span>{`${started ? k + r.seq : r.seq} · ${r.dueOn}`}</span>
+                  <span>{`${started ? k + r.seq : r.seq} · ${formatDate(r.dueOn, lang)}`}</span>
                   <span className="tabular-nums">{money(r.principal + r.interest, account.currency)}</span>
                 </li>
               ))}

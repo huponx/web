@@ -85,6 +85,26 @@ describe("bill detail", () => {
     expect(api.recordPayment.mock.calls[0]![2]).toMatchObject({ amount: 540_000, accountId: "a1", discount: { kind: "percent", value: 1000 } });
   });
 
+  it("offers the account the bill asks for first (set by the connection that imported it), when this person can pay from it", async () => {
+    const user = userEvent.setup();
+    const { api } = open(detail({ bill: mkBill({ amount: 600_000, remaining: 600_000, defaultAccountId: "a1" }) }));
+    await user.click(await screen.findByRole("button", { name: "Mark paid" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("combobox", { name: "Finance account" })).toHaveTextContent("Wallet");
+    expect(within(dialog).queryByTestId("not-linked-warning")).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(api.recordPayment).toHaveBeenCalled());
+    expect(api.recordPayment.mock.calls[0]![2]).toMatchObject({ accountId: "a1" });
+  });
+
+  it("does not offer a default account that is of another currency or that the person cannot use", async () => {
+    const user = userEvent.setup();
+    open(detail({ bill: mkBill({ amount: 600_000, remaining: 600_000, defaultAccountId: "gone" }) }));
+    await user.click(await screen.findByRole("button", { name: "Mark paid" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByTestId("not-linked-warning")).toBeTruthy();
+  });
+
   it("warns that nothing is posted to Finance while the payment is not linked to an account, and stops once one is chosen", async () => {
     const user = userEvent.setup();
     open(detail({ bill: mkBill({ amount: 600_000, remaining: 600_000 }) }));

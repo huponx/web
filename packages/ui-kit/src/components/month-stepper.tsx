@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import { cn } from "../lib/cn";
+import { MonthGrid } from "./datetime/month-grid";
 import { PickerSurface, usePickerMode } from "./datetime/picker-surface";
 import { Button } from "./ui/button";
 
@@ -50,10 +51,8 @@ export function MonthStepper({ value, onChange, min, max, locale, labels, classN
       onChange(next);
     }
   }
-  const key = (yy: number, mm: number) => `${yy}-${String(mm).padStart(2, "0")}`;
   const allowed = (k: string) => (!min || k >= min) && (!max || k <= max);
   const current = thisMonth();
-  const monthName = (mm: number) => new Intl.DateTimeFormat(locale, { month: "short" }).format(new Date(2000, mm - 1, 1));
   return (
     <div role="group" aria-label={label} onKeyDown={onKey} className={cn("flex w-full items-center justify-between gap-1 sm:inline-flex sm:w-auto", className)}>
       <Button type="button" variant="outline" size="icon" aria-label={labels.previous} title={labels.previous} disabled={!canPrev} onClick={() => onChange(prev)}>
@@ -79,36 +78,18 @@ export function MonthStepper({ value, onChange, min, max, locale, labels, classN
           </button>
         }
       >
-        <div className="flex items-center justify-between">
-          <Button type="button" variant="ghost" size="icon" aria-label={String(year - 1)} disabled={!!min && key(year - 1, 12) < min} onClick={() => setYear(year - 1)}>
-            <ChevronLeft aria-hidden="true" />
-          </Button>
-          <span className="text-sm font-medium tabular-nums">{year}</span>
-          <Button type="button" variant="ghost" size="icon" aria-label={String(year + 1)} disabled={!!max && key(year + 1, 1) > max} onClick={() => setYear(year + 1)}>
-            <ChevronRight aria-hidden="true" />
-          </Button>
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          {Array.from({ length: 12 }, (_, i) => i + 1).map((mm) => {
-            const k = key(year, mm);
-            return (
-              <Button
-                key={mm}
-                type="button"
-                variant={k === value ? "default" : "ghost"}
-                size="sm"
-                className="capitalize"
-                disabled={!allowed(k)}
-                onClick={() => {
-                  onChange(k);
-                  setOpen(false);
-                }}
-              >
-                {monthName(mm)}
-              </Button>
-            );
-          })}
-        </div>
+        <MonthGrid
+          value={value}
+          year={year}
+          onYear={setYear}
+          min={min}
+          max={max}
+          locale={locale}
+          onPick={(k) => {
+            onChange(k);
+            setOpen(false);
+          }}
+        />
         {labels.thisMonth && value !== current && allowed(current) ? (
           <Button
             type="button"

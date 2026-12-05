@@ -68,6 +68,8 @@ export interface Bill {
   source: string;
   /** The provider an imported bill came from (empty when unknown). */
   sourceLabel: string;
+  /** The Finance account the payment form offers first (empty: none). */
+  defaultAccountId: string;
   lifecycle: Lifecycle;
   status: BillStatus;
   waived: boolean;
@@ -417,6 +419,7 @@ export const bill = (b: Raw): Bill => ({
   lastPaidOn: str(b.lastPaidOn),
   source: str(b.source) || "manual",
   sourceLabel: str(b.sourceLabel),
+  defaultAccountId: str(b.defaultAccountId),
   lifecycle: (b.lifecycle || "active") as Lifecycle,
   status: (b.status || "upcoming") as BillStatus,
   waived: !!b.waived,

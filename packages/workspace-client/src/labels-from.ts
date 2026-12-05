@@ -25,6 +25,16 @@ export function workspaceLabels(translate: LabelTranslator): WorkspaceLabels {
       deleteConfirm: t("workspace.deleteConfirm"),
       personalHint: t("workspace.personalHint"),
     },
+    reset: {
+      title: t("workspace.reset.title"),
+      hint: t("workspace.reset.hint"),
+      button: t("workspace.reset.button"),
+      dialogTitle: t("workspace.reset.dialogTitle"),
+      dialogDescription: t("workspace.reset.dialogDescription"),
+      inputLabel: t("workspace.reset.inputLabel"),
+      confirm: t("workspace.reset.confirm"),
+      done: t("workspace.reset.done"),
+    },
     members: {
       title: t("workspace.members"),
       member: t("workspace.member"),

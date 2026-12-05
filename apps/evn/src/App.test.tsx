@@ -39,7 +39,7 @@ function setup(opts: { perms?: string[]; path?: string; connections?: unknown[] 
       if (u.pathname === "/api/ui-style") return json({ uiStyle: "saas", uiPalettes: { saas: "aurora", glass: "ocean", mono: "aurora" } });
       if (u.pathname === "/api/me") return json({ user: { name: "Ann", locale: "en", theme: "light" } });
       if (u.pathname === "/api/workspaces") return json({ workspaces: WORKSPACES });
-      if (u.pathname === "/api/integration/providers") return json({ providers: [{ id: "evn", name: "EVN", enabled: true, kinds: ["usage"], fields: [] }] });
+      if (u.pathname === "/api/integration/providers") return json({ providers: [{ id: "evn", name: "EVN", enabled: true, kinds: ["usage"], category: "electricity", fields: [] }] });
       if (u.pathname.endsWith("/records")) return json({ records: [usage("2026-12-01", 5)], nextPageToken: "" });
       if (u.pathname.startsWith("/api/integration/workspaces/") && u.pathname.endsWith("/connections")) return json({ connections });
       if (u.pathname.startsWith("/api/workspaces/f1/members")) return json({ members: [{ userId: "ann", email: "ann@x.co", displayName: "Ann", role: "WORKSPACE_ROLE_OWNER" }] });

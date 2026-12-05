@@ -356,6 +356,30 @@ describe("provider wizard", () => {
     });
   });
 
+  it("can go on to the test after a save even when the database gives the keys of the spec back in another order", async () => {
+    // jsonb keeps a spec with the short keys first, not in the order they were typed
+    const reversed = (s: string) => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(s) as Record<string, unknown>).reverse()));
+    let stored = SPEC;
+    renderApp(ADMIN, "/integrations", (c) => {
+      if (c.method === "GET" && c.url === "/api/integration/admin/providers") return { providers: [PROVIDER] };
+      if (c.method === "GET" && c.url === `/api/integration/admin/providers/${PROVIDER.id}`) return { provider: PROVIDER, specJson: reversed(stored), history: [] };
+      if (c.method === "PUT") {
+        stored = String(c.body?.specJson);
+        return { provider: PROVIDER };
+      }
+      return {};
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Edit EVN" }));
+    const editor = await screen.findByTestId("integration-editor");
+    // the stored spec fills the editor, so Next is open; a typed change closes it until the save
+    expect(within(editor).getByRole("button", { name: "Next: Test" })).toBeEnabled();
+    fireEvent.change(within(editor).getByLabelText("Spec (JSON)"), { target: { value: SPEC.replace("{", '{"category":"electricity",') } });
+    expect(within(editor).getByRole("button", { name: "Next: Test" })).toBeDisabled();
+    await user.click(within(editor).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(editor).getByRole("button", { name: "Next: Test" })).toBeEnabled());
+  });
+
   it("cannot switch on a version that was not tested", async () => {
     renderApp(ADMIN, "/integrations", (c) =>
       c.method === "GET" && c.url === "/api/integration/admin/providers/evn"

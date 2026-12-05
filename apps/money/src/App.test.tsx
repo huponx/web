@@ -805,7 +805,15 @@ describe("loans paid monthly", () => {
     ];
     setup({ path: "/w/p1/dashboard", dashboard: { upcoming: [planned("pl1", "2026-11-12"), planned("pl2", "2026-11-20", { note: "Gift" })], upcomingDebts, today: "2026-11-15" }, debt: loanDebt() });
     const card = await screen.findByTestId("upcoming");
+    // only the first 3 show; "Show 1 more" opens the rest and "Show less" closes it again
+    expect(within(card).getAllByTestId(/^(tx-line|debt-due-line)$/)).toHaveLength(3);
+    const user0 = userEvent.setup();
+    await user0.click(within(card).getByTestId("upcoming-more"));
+    expect(within(card).getByTestId("upcoming-more")).toHaveTextContent("Show less");
     const lines = within(card).getAllByTestId(/^(tx-line|debt-due-line)$/);
+    await user0.click(within(card).getByTestId("upcoming-more"));
+    expect(within(card).getAllByTestId(/^(tx-line|debt-due-line)$/)).toHaveLength(3);
+    await user0.click(within(card).getByTestId("upcoming-more"));
     // by date: Rent, the loan, Gift, the plain debt
     expect(lines.map((l) => l.getAttribute("data-testid"))).toEqual(["tx-line", "debt-due-line", "tx-line", "debt-due-line"]);
     const line = within(card).getAllByTestId("debt-due-line")[0]!;
@@ -905,6 +913,28 @@ describe("planned transactions", () => {
     // the first action of a planned row is the completion
     await user.click(await screen.findByRole("button", { name: "Mark as completed" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("opens the filters of the transactions as a bottom sheet on a phone, with Clear and Done", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: /max-width/.test(q), media: q, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
+    try {
+      const { calls } = setup({ path: "/w/p1/transactions", transactions: [planned("pl2", "2026-11-20")], post: completed });
+      const user = userEvent.setup();
+      await screen.findByTestId("tx-list");
+      await user.click(screen.getByTestId("toggle-filters"));
+      const sheet = await screen.findByRole("dialog", { name: "Filters" });
+      expect(within(sheet).queryByRole("button", { name: "Clear filters" })).toBeNull();
+      await user.click(within(sheet).getByRole("combobox", { name: "Status" }));
+      await user.click(await screen.findByRole("option", { name: "Planned" }));
+      await waitFor(() => expect(calls.some((c) => c.method === "GET" && c.path.includes("status=TRANSACTION_STATUS_PLANNED"))).toBe(true));
+      await user.click(within(sheet).getByRole("button", { name: "Clear filters" }));
+      await waitFor(() => expect(within(sheet).getByRole("combobox", { name: "Status" })).toHaveTextContent("All"));
+      await user.click(within(sheet).getByRole("button", { name: "Done" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it("tells that a future date is planned", async () => {

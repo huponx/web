@@ -1,5 +1,24 @@
-import { ArrowLeftRight, BookOpen, Building2, CalendarDays, Plug, Wallet, FileText, KeyRound, LayoutDashboard, Megaphone, Send, Webhook as WebhookIcon, Settings as SettingsIcon, Shield, SlidersHorizontal, Users as UsersIcon } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ScrollText,
+  BookOpen,
+  Building2,
+  CalendarDays,
+  Plug,
+  Wallet,
+  FileText,
+  KeyRound,
+  LayoutDashboard,
+  Megaphone,
+  Send,
+  Webhook as WebhookIcon,
+  Settings as SettingsIcon,
+  Shield,
+  SlidersHorizontal,
+  Users as UsersIcon,
+} from "lucide-react";
 import type { ComponentType, ReactElement } from "react";
+import { Audit } from "./pages/Audit";
 import { Announcements } from "./pages/Announcements";
 import { Calendar } from "./pages/Calendar";
 import { ClientForm } from "./pages/ClientForm";
@@ -129,6 +148,14 @@ export const routes: AppRoute[] = [
     needs: ROUTES.integrationAdmin,
     element: <Integrations />,
     testId: "nav-integrations",
+  },
+  {
+    path: "/audit",
+    labelKey: "nav.audit",
+    icon: ScrollText,
+    needs: [ROUTES.searchAuditEvents, ROUTES.getAuditRetention, ROUTES.listAuditAlertRules, ROUTES.verifyAudit],
+    element: <Audit />,
+    testId: "nav-audit",
   },
   {
     path: "/system",

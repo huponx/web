@@ -167,7 +167,7 @@ function AccessDialog({ account, onClose }: { account: Account; onClose: () => v
         {visibility !== "shared" ? (
           <>
             <SwitchRow label={t("accounts.includeOverview")} hint={t("accounts.includeOverviewHint")} checked={overview} onChange={setOverview} />
-            <AccessGrants members={others} levels={current} onChange={setGrants} />
+            {visibility === "restricted" ? <AccessGrants members={others} levels={current} onChange={setGrants} /> : null}
           </>
         ) : null}
         <Actions>

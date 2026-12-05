@@ -27,6 +27,7 @@ import {
   StickyBar,
   useLoad,
   usePaged,
+  usePickerMode,
   useToast,
 } from "@huponx/ui-kit";
 import { CircleCheck, Pencil, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
@@ -34,9 +35,11 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CompleteDialog } from "../components/CompleteDialog";
 import { SavingsUseLines } from "../components/GoalUseField";
+import { DayTotals } from "../components/DayTotals";
 import { TransactionLine } from "../components/TransactionRow";
 import { Hidden, useFinanceContext } from "../context";
 import { newKey } from "../finance";
+import { dayTotals } from "../lib/dayTotals";
 import type { Split, Transaction, TxStatus, TxType } from "../finance";
 
 function RefundDialog({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
@@ -244,7 +247,15 @@ export function Transactions() {
   const [detail, setDetail] = useState<Transaction>();
   const [completing, setCompleting] = useState<Transaction>();
   const [showFilters, setShowFilters] = useState(false);
+  const sheet = usePickerMode() === "sheet";
   const activeFilters = [status, accountId, categoryId, memberId, query.trim()].filter(Boolean).length;
+  const clearFilters = () => {
+    setStatus("");
+    setAccountId("");
+    setCategoryId("");
+    setMemberId("");
+    setQuery("");
+  };
   const toast = useToast();
   const act = useAction();
   const { confirm, dialog } = useConfirm({ title: t("common.confirmTitle"), confirm: t("common.confirm"), cancel: t("common.cancel"), close: t("common.close") });
@@ -278,7 +289,12 @@ export function Transactions() {
       else gs.push({ date: tx.occurredOn, items: [tx] });
       return gs;
     }, []);
-  const groups = [...dayGroups(plannedPaged.items ?? []).map((g) => ({ ...g, key: `p-${g.date}` })), ...dayGroups(paged.items ?? []).map((g) => ({ ...g, key: g.date }))];
+  // the last day of a list that has more pages may be half loaded: its totals would be wrong, so they wait
+  const withTotals = (items: Transaction[], more: boolean, prefix: string) => {
+    const gs = dayGroups(items);
+    return gs.map((g, i) => ({ ...g, key: `${prefix}${g.date}`, planned: prefix !== "", totals: more && i === gs.length - 1 ? [] : dayTotals(g.items) }));
+  };
+  const groups = [...withTotals(plannedPaged.items ?? [], plannedPaged.next !== "", "p-"), ...withTotals(paged.items ?? [], paged.next !== "", "")];
   const dayLabel = (date: string) => {
     const [y, m, d] = date.split("-").map(Number) as [number, number, number];
     const day = new Date(y, m - 1, d);
@@ -287,6 +303,21 @@ export function Transactions() {
     if (diff === 1) return t("form.yesterday");
     return new Intl.DateTimeFormat(i18n.resolvedLanguage, { weekday: "long", day: "numeric", month: "long" }).format(day);
   };
+  const filterFields = (
+    <>
+      <SelectField
+        label={t("transactions.status")}
+        value={status || "all"}
+        onValueChange={(v) => setStatus(v === "all" ? "" : (v as TxStatus))}
+        options={[all, { value: "planned", label: t("transactions.planned") }, { value: "posted", label: t("transactions.posted") }]}
+      />
+      <SelectField label={t("form.account")} value={accountId || "all"} onValueChange={(v) => setAccountId(v === "all" ? "" : v)} options={[all, ...accounts.map((a) => ({ value: a.id, label: a.name }))]} />
+      <SelectField label={t("form.category")} value={categoryId || "all"} onValueChange={(v) => setCategoryId(v === "all" ? "" : v)} options={[all, ...categoryOptions.map((c) => ({ value: c.id, label: c.name }))]} disabled={type === "transfer"} />
+      {family ? <SelectField label={t("transactions.member")} value={memberId || "all"} onValueChange={(v) => setMemberId(v === "all" ? "" : v)} options={[all, ...members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))]} /> : null}
+      <TextField label={t("transactions.search")} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+    </>
+  );
+
   return (
     <>
       {dialog}
@@ -340,37 +371,34 @@ export function Transactions() {
           </Button>
         </div>
       </StickyBar>
-      <Collapse>
-        {showFilters ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <SelectField
-              label={t("transactions.status")}
-              value={status || "all"}
-              onValueChange={(v) => setStatus(v === "all" ? "" : (v as TxStatus))}
-              options={[all, { value: "planned", label: t("transactions.planned") }, { value: "posted", label: t("transactions.posted") }]}
-            />
-            <SelectField label={t("form.account")} value={accountId || "all"} onValueChange={(v) => setAccountId(v === "all" ? "" : v)} options={[all, ...accounts.map((a) => ({ value: a.id, label: a.name }))]} />
-            <SelectField
-              label={t("form.category")}
-              value={categoryId || "all"}
-              onValueChange={(v) => setCategoryId(v === "all" ? "" : v)}
-              options={[all, ...categoryOptions.map((c) => ({ value: c.id, label: c.name }))]}
-              disabled={type === "transfer"}
-            />
-            {family ? (
-              <SelectField label={t("transactions.member")} value={memberId || "all"} onValueChange={(v) => setMemberId(v === "all" ? "" : v)} options={[all, ...members.map((m) => ({ value: m.userId, label: m.displayName || m.email }))]} />
-            ) : null}
-            <TextField label={t("transactions.search")} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+      {sheet ? (
+        // on a phone the filters are a bottom sheet, like the pickers and the forms of the app
+        <ResponsiveDialog open={showFilters} onOpenChange={setShowFilters} title={t("transactions.filters")}>
+          <div className="grid gap-4">{filterFields}</div>
+          <div className="flex items-center justify-between gap-2 pt-1">
+            {activeFilters > 0 ? (
+              <Button variant="ghost" onClick={clearFilters}>
+                {t("transactions.clearFilters")}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button onClick={() => setShowFilters(false)}>{t("transactions.filtersDone")}</Button>
           </div>
-        ) : null}
-      </Collapse>
+        </ResponsiveDialog>
+      ) : (
+        <Collapse>{showFilters ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{filterFields}</div> : null}</Collapse>
+      )}
       <ErrorAlert error={act.error} />
       {paged.loading ? <Loading /> : <ErrorAlert error={paged.error} />}
       <div className="flex flex-col gap-4" data-testid="tx-list">
         {paged.items && paged.items.length === 0 && (plannedPaged.items ?? []).length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{t("transactions.empty")}</p> : null}
         {groups.map((group) => (
           <section key={group.key} className="flex flex-col gap-1.5" aria-label={dayLabel(group.date)}>
-            <h2 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{dayLabel(group.date)}</h2>
+            <div className="flex items-baseline justify-between gap-3 px-1">
+              <h2 className="min-w-0 flex-1 truncate text-xs font-semibold tracking-wide text-muted-foreground uppercase">{dayLabel(group.date)}</h2>
+              <DayTotals totals={group.totals} planned={group.planned} />
+            </div>
             <div className="ui-glass divide-y overflow-hidden rounded-xl border bg-card shadow-(--shadow-card)">
               {group.items.map((tx) => (
                 <TransactionLine

@@ -59,6 +59,9 @@ function BudgetBlock({ workspace, categories }: { workspace: BudgetLine; categor
   );
 }
 
+/** How many lines of the upcoming list are shown before "Show more". */
+const UPCOMING_SHOWN = 3;
+
 /** Where the money is, how much was spent, how much is left. In a family the numbers are the family's, the same for every member. */
 export function Dashboard() {
   const { t, i18n } = useTranslation();
@@ -66,6 +69,7 @@ export function Dashboard() {
   const { api, month, setMonth, workspace, family, categoryName, categoryOf, memberName, currency, money, tick, balanceNode, canWrite, manager, userId } = ctx;
   const d = useLoad(() => api.dashboard(month), [api, month, tick]);
   const [completing, setCompleting] = useState<Transaction>();
+  const [showAll, setShowAll] = useState(false);
   if (d.loading) return <Loading />;
   if (!d.data) return <ErrorAlert error={d.error} />;
   const r = d.data;
@@ -150,7 +154,7 @@ export function Dashboard() {
             <p className="text-sm text-muted-foreground">{t("dashboard.upcomingHint")}</p>
           </CardHeader>
           <CardContent className="divide-y">
-            {upcoming.map((x) =>
+            {(showAll ? upcoming : upcoming.slice(0, UPCOMING_SHOWN)).map((x) =>
               x.debt ? (
                 <DebtDueLine key={`debt-${x.debt.debtId}`} due={x.debt} canWrite={canWrite} />
               ) : x.inst ? (
@@ -173,6 +177,13 @@ export function Dashboard() {
                 />
               ) : null,
             )}
+            {upcoming.length > UPCOMING_SHOWN ? (
+              <div className="pt-2.5">
+                <Button variant="ghost" size="sm" onClick={() => setShowAll((v) => !v)} data-testid="upcoming-more">
+                  {showAll ? t("dashboard.upcomingLess") : t("dashboard.upcomingMore", { count: upcoming.length - UPCOMING_SHOWN })}
+                </Button>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}
