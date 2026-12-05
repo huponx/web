@@ -49,6 +49,42 @@ describe("workspaceApi", () => {
     await api.acceptInvite("tok");
     expect(c.calls[3]).toEqual(["POST", "/api/workspace-invites/accept", { token: "tok" }]);
   });
+  it("resets a personal workspace with the confirmation word", async () => {
+    const c = client(() => ({}));
+    await workspaceApi(c).reset("w/1", "RESET");
+    expect(c.calls[0]).toEqual(["POST", "/api/workspaces/w%2F1/reset", { confirm: "RESET" }]);
+  });
+});
+
+describe("WorkspaceSettings of a personal workspace", () => {
+  const personal = { id: "p1", kind: "personal" as const, name: "", role: "owner" as const, memberCount: 1 };
+  function show(workspace: typeof personal | { id: string; kind: "family"; name: string; role: "owner"; memberCount: number }, onChanged = vi.fn()) {
+    const c = client(() => ({}));
+    render(
+      <UiMessagesProvider value={{}}>
+        <WorkspaceSettings api={workspaceApi(c)} workspace={workspace} userId="u1" labels={defaultLabels} onChanged={onChanged} />
+      </UiMessagesProvider>,
+    );
+    return { c, onChanged };
+  }
+  it("keeps the reset button off until RESET is typed, then calls the server", async () => {
+    const { c, onChanged } = show(personal);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Reset data" }));
+    const confirm = screen.getByRole("button", { name: "Reset everything" });
+    expect(confirm).toBeDisabled();
+    await user.type(screen.getByLabelText("Type RESET to confirm"), "reset");
+    expect(confirm).toBeDisabled();
+    await user.clear(screen.getByLabelText("Type RESET to confirm"));
+    await user.type(screen.getByLabelText("Type RESET to confirm"), "RESET");
+    await user.click(confirm);
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith("reset"));
+    expect(c.calls).toContainEqual(["POST", "/api/workspaces/p1/reset", { confirm: "RESET" }]);
+  });
+  it("offers no reset to a family workspace", () => {
+    show({ id: "f1", kind: "family", name: "Home", role: "owner", memberCount: 2 });
+    expect(screen.queryByRole("button", { name: "Reset data" })).toBeNull();
+  });
 });
 
 describe("defaultWorkspace", () => {

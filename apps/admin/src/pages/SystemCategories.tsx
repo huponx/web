@@ -1,6 +1,6 @@
 import { useAuth } from "@huponx/auth-client";
-import { Badge, Button, CategoryIcon, Card, CardContent, CardDescription, CardHeader, CardTitle, ResponsiveDialog, SelectField, TextField, categoryName, useAction, useLoad } from "@huponx/ui-kit";
-import { CATEGORY_COLOURS, CATEGORY_ICONS } from "@huponx/ui-kit";
+import { Badge, Button, CategoryIcon, Card, Chooser, CardContent, CardDescription, CardHeader, CardTitle, ResponsiveDialog, SelectField, TextField, categoryName, useAction, useLoad } from "@huponx/ui-kit";
+import { CATEGORY_COLOURS, CATEGORY_ICONS, colourClasses, iconOf } from "@huponx/ui-kit";
 import { ArchiveRestore, Archive, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,6 @@ import type { SystemCategory } from "../money";
 type Draft = Omit<SystemCategory, "id" | "archived" | "protected">;
 
 const EMPTY: Draft = { key: "", kind: "expense", name: "", icon: "", colour: "", names: {}, position: 0, version: 0 };
-const NONE = "none"; // a Radix Select has no empty value
 
 function Form({ initial, onClose, onSaved }: { initial: Draft; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation();
@@ -21,6 +20,8 @@ function Form({ initial, onClose, onSaved }: { initial: Draft; onClose: () => vo
   const act = useAction();
   const [d, setD] = useState<Draft>(initial);
   const isNew = initial.version === 0;
+  // what the default icon of this category looks like (its own for a system key, else the generic one)
+  const DefaultGlyph = iconOf({ systemKey: d.key });
   const given = Object.fromEntries(Object.entries(d.names).filter(([, n]) => n.trim()));
   const valid = /^[a-z][a-z0-9_]{1,31}$/.test(d.key) && d.name.trim() !== "";
   async function submit(e: React.FormEvent) {
@@ -47,22 +48,30 @@ function Form({ initial, onClose, onSaved }: { initial: Draft; onClose: () => vo
           ]}
         />
         <TextField label={t("money.system.name")} hint={t("money.system.nameHint")} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} maxLength={100} clearable={false} required />
-        <SelectField
-          label={t("money.system.icon")}
-          value={d.icon || NONE}
-          onValueChange={(v) => setD({ ...d, icon: v === NONE ? "" : v })}
-          options={[{ value: NONE, label: t("money.system.default") }, ...Object.keys(CATEGORY_ICONS).map((k) => ({ value: k, label: k }))]}
-        />
-        <SelectField
-          label={t("money.system.colour")}
-          value={d.colour || NONE}
-          onValueChange={(v) => setD({ ...d, colour: v === NONE ? "" : v })}
+        <Chooser
+          legend={t("money.system.icon")}
+          value={d.icon}
+          onChange={(icon) => setD({ ...d, icon })}
           options={[
-            { value: NONE, label: t("money.system.default") },
-            ...Object.keys(CATEGORY_COLOURS)
-              .filter(Boolean)
-              .map((k) => ({ value: k, label: k })),
+            // only the chosen icon takes the colour
+            { key: "", label: t("money.system.default"), render: d.icon === "" ? <CategoryIcon category={{ icon: "", colour: d.colour, systemKey: d.key }} /> : <DefaultGlyph className="size-5" aria-hidden="true" /> },
+            ...Object.entries(CATEGORY_ICONS).map(([key, I]) => ({
+              key,
+              label: t(`money.system.icons.${key}`, { defaultValue: key }),
+              render: key === d.icon ? <CategoryIcon category={{ icon: key, colour: d.colour, systemKey: "" }} /> : <I className="size-5" aria-hidden="true" />,
+            })),
           ]}
+        />
+        <Chooser
+          legend={t("money.system.colour")}
+          value={d.colour}
+          onChange={(colour) => setD({ ...d, colour })}
+          preview={<CategoryIcon category={{ icon: d.icon, colour: d.colour, systemKey: d.key }} />}
+          options={Object.keys(CATEGORY_COLOURS).map((key) => ({
+            key,
+            label: key ? t(`money.system.colours.${key}`, { defaultValue: key }) : t("money.system.default"),
+            render: <span className={`size-6 rounded-full ${colourClasses({ colour: key, icon: "", systemKey: key ? "" : d.key })}`} aria-hidden="true" />,
+          }))}
         />
         <fieldset className="flex flex-col gap-3">
           <legend className="text-sm font-medium">{t("money.system.names")}</legend>

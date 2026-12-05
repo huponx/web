@@ -52,9 +52,11 @@
   "nav": {
     "home": "Trang chủ",
     "profile": "Hồ sơ",
+    "myActivity": "Hoạt động của tôi",
     "security": "Bảo mật",
     "notifications": "Thông báo",
-    "workspace": "Workspace"
+    "workspace": "Workspace",
+    "audit": "Hoạt động trong Workspace"
   },
   "home": {
     "greeting": "Xin chào, {{name}}",
@@ -69,6 +71,10 @@
     "finance": {
       "netWorth": "Tài sản ròng",
       "spent": "Đã chi tháng này",
+      "monthDue": "Phải trả trong tháng",
+      "monthDueCards": "Thẻ {{amount}}",
+      "monthDueInstallments": "Trả góp {{amount}}",
+      "monthDueDebts": "Vay nợ {{amount}}",
       "ofBudget": "trên {{budget}}",
       "noBudget": "Tháng này chưa đặt ngân sách.",
       "overdue_one": "{{count}} khoản nợ quá hạn",
@@ -81,6 +87,7 @@
       "dueInstallment": "{{plan}} · {{card}}",
       "dueOn": "Đến hạn {{date}}",
       "duePeriod": "Kỳ {{period}}",
+      "dueMore": "+{{count}} khoản khác",
       "dueOverdue": "Quá hạn",
       "add": "Thêm giao dịch",
       "unavailable": "Không tải được số liệu.",
@@ -155,6 +162,7 @@
       "month": "Tháng này",
       "lastMonth": "Tháng trước, đến cùng ngày: {{value}}",
       "none": "Không gian làm việc này chưa liên kết tài khoản điện nào. Mở ứng dụng để thêm.",
+      "more": "+{{count}} tài khoản khác",
       "unavailable": "Không tải được số điện tiêu thụ."
     },
     "widgets": {
@@ -479,6 +487,16 @@
     "delete": "Xóa workspace",
     "deleteConfirm": "Thao tác này xóa workspace và mọi thứ trong đó của mọi thành viên. Không thể hoàn tác.",
     "personalHint": "Workspace cá nhân chỉ của riêng bạn: không thể chia sẻ hay xóa.",
+    "reset": {
+      "title": "Đặt lại dữ liệu",
+      "hint": "Bắt đầu lại không gian này từ đầu. Toàn bộ dữ liệu Money (tài khoản, giao dịch, ngân sách, khoản nợ, mục tiêu tiết kiệm, trả góp và danh mục do bạn tạo), toàn bộ hóa đơn và hóa đơn định kỳ, cùng các kết nối tích hợp sẽ bị xóa. Không gian và tài khoản đăng nhập của bạn vẫn còn. Không thể hoàn tác.",
+      "button": "Đặt lại dữ liệu",
+      "dialogTitle": "Đặt lại toàn bộ dữ liệu?",
+      "dialogDescription": "Hành động này xóa vĩnh viễn dữ liệu Money, hóa đơn và các kết nối tích hợp của bạn. Không thể hoàn tác.",
+      "inputLabel": "Gõ RESET để xác nhận",
+      "confirm": "Đặt lại tất cả",
+      "done": "Đã đặt lại dữ liệu."
+    },
     "members": "Thành viên",
     "member": "Thành viên",
     "email": "Email",
@@ -529,6 +547,48 @@
       "title": "Workspace gia đình mới",
       "nameLabel": "Tên",
       "submit": "Tạo"
+    }
+  },
+  "activity": {
+    "title": "Hoạt động tài khoản",
+    "description": "Đăng nhập và thay đổi mật khẩu, xác minh hai bước, khóa truy cập, kèm địa chỉ và thiết bị.",
+    "empty": "Chưa có hoạt động nào.",
+    "refresh": "Làm mới",
+    "workspaceTitle": "Hoạt động trong Workspace",
+    "workspaceDescription": "Những gì đã làm trong workspace này. Chỉ chủ sở hữu và quản trị viên thấy.",
+    "retention": "Sự kiện được giữ {{days}} ngày. Chỉ chủ sở hữu và quản trị viên thấy.",
+    "col": {
+      "when": "Thời gian",
+      "action": "Nội dung",
+      "result": "Kết quả",
+      "device": "Địa chỉ và thiết bị",
+      "target": "Đối tượng"
+    },
+    "result": {
+      "RESULT_SUCCESS": "Thành công",
+      "RESULT_FAILURE": "Thất bại",
+      "RESULT_DENIED": "Bị từ chối"
+    },
+    "export": {
+      "format": "Định dạng",
+      "start": "Xuất",
+      "started": "Đã xếp hàng xuất tệp. Bạn sẽ nhận thông báo khi tệp sẵn sàng.",
+      "as": "Xuất {{format}}",
+      "more": "Chọn định dạng xuất",
+      "download": "Tải xuống",
+      "formats": {
+        "EXPORT_FORMAT_CSV": "CSV",
+        "EXPORT_FORMAT_JSONL": "JSON lines",
+        "EXPORT_FORMAT_PDF": "PDF"
+      },
+      "state": {
+        "EXPORT_STATE_QUEUED": "Đang chờ",
+        "EXPORT_STATE_RUNNING": "Đang chạy",
+        "EXPORT_STATE_DONE": "Sẵn sàng",
+        "EXPORT_STATE_FAILED": "Lỗi",
+        "EXPORT_STATE_CANCELLED": "Đã hủy",
+        "EXPORT_STATE_EXPIRED": "Hết hạn"
+      }
     }
   }
 }

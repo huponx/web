@@ -128,10 +128,22 @@ export function Integrations() {
 const STEPS = ["spec", "test", "activate"] as const;
 type Step = (typeof STEPS)[number];
 
-/** The same JSON, whatever its layout: the service may store the spec formatted differently from what was typed. */
-function sameSpec(a: string, b: string): boolean {
+/** The value with the keys of every object in alphabetical order (the order of an array is kept). */
+function sortedKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(sortedKeys);
+  if (v && typeof v === "object")
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>)
+        .sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))
+        .map(([k, x]) => [k, sortedKeys(x)]),
+    );
+  return v;
+}
+
+/** The same JSON, whatever its layout and the order of its keys: the database keeps a spec as jsonb, which gives the keys back in another order than they were typed. */
+export function sameSpec(a: string, b: string): boolean {
   try {
-    return JSON.stringify(JSON.parse(a)) === JSON.stringify(JSON.parse(b));
+    return JSON.stringify(sortedKeys(JSON.parse(a))) === JSON.stringify(sortedKeys(JSON.parse(b)));
   } catch {
     return a === b;
   }

@@ -4,9 +4,11 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { usePickerMessages } from "../messages";
 import { Button } from "../ui/button";
+import { thisMonth } from "../month-stepper";
 import { Calendar } from "./calendar";
 import { addDays, formatDate, parseTime, roundTime, splitDateTime, toDateStr, toTimeStr, today } from "./date-utils";
 import type { Clock } from "./date-utils";
+import { MonthGrid } from "./month-grid";
 import { PickerSurface, usePickerMode } from "./picker-surface";
 import type { PickerPlacement } from "./picker-surface";
 import { TimeColumns, TimeWheels } from "./time-select";
@@ -135,6 +137,79 @@ export function DatePicker(props: DatePickerProps) {
             </div>
           </>
         )}
+      </PickerSurface>
+      <Hidden name={props.name} value={value} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface MonthPickerProps extends PickerBase {
+  /** First and last month that can be picked, "YYYY-MM". */
+  min?: string;
+  max?: string;
+}
+
+/**
+ * A month (`YYYY-MM`, "" for none) from a field like the one of the DatePicker: on a screen from `md` up a popover with the months of a year, on a
+ * phone the same bottom sheet as the DatePicker (Cancel and Done, the choice kept until Done). "This month" and "Clear" end both.
+ */
+export function MonthPicker(props: MonthPickerProps) {
+  const { value, onChange, min, max, locale, clearable = true, placeholder } = props;
+  const m = usePickerMessages(locale);
+  const mode = usePickerMode(props.variant);
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const current = thisMonth();
+  const [year, setYear] = useState(() => Number((value || current).slice(0, 4)));
+  const set = (next: boolean) => {
+    if (next) {
+      setDraft(value);
+      setYear(Number((value || current).slice(0, 4)));
+    }
+    setOpen(next);
+  };
+  const pick = (v: string) => {
+    onChange(v);
+    setOpen(false);
+  };
+  const inRange = (k: string) => (!min || k >= min) && (!max || k <= max);
+  const text = value ? new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, 1)) : "";
+  return (
+    <>
+      <PickerSurface
+        {...placement(props)}
+        mode={mode}
+        open={open}
+        onOpenChange={set}
+        title={m.selectMonth}
+        trigger={<Field {...fieldProps(props)} text={text.charAt(0).toLocaleUpperCase(locale) + text.slice(1)} placeholder={placeholder ?? m.select} icon={<CalendarDays />} />}
+        sheetHeader={
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+              {m.cancel}
+            </Button>
+            <Button size="sm" onClick={() => pick(draft)}>
+              {m.done}
+            </Button>
+          </>
+        }
+      >
+        <MonthGrid value={mode === "sheet" ? draft : value} year={year} onYear={setYear} min={min} max={max} locale={locale} onPick={mode === "sheet" ? setDraft : pick} size={mode === "sheet" ? "lg" : "sm"} />
+        {/* This month at the left edge, Clear at the right edge, as the footer of the DatePicker */}
+        <div className="grid grid-cols-2 items-center border-t pt-2">
+          <Button variant="ghost" size="sm" className={cn(ghost, "justify-self-start")} disabled={!inRange(current)} onClick={() => pick(current)}>
+            {m.thisMonth}
+          </Button>
+          {clearable ? (
+            <Button variant="ghost" size="sm" className={cn(ghost, "justify-self-end")} disabled={!value} onClick={() => pick("")}>
+              {m.clear}
+            </Button>
+          ) : (
+            <span />
+          )}
+        </div>
       </PickerSurface>
       <Hidden name={props.name} value={value} />
     </>

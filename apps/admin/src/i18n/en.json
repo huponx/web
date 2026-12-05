@@ -84,7 +84,8 @@
     "calendar": "Holidays",
     "money": "Money & Bill",
     "workspaces": "Workspaces",
-    "integrations": "Integrations"
+    "integrations": "Integrations",
+    "audit": "Audit log"
   },
   "home": {
     "title": "Admin Portal",
@@ -958,6 +959,65 @@
       "icon": "Icon",
       "colour": "Colour",
       "default": "Default",
+      "icons": {
+        "utensils": "Food",
+        "bus": "Bus",
+        "house": "House",
+        "receipt": "Receipt",
+        "heart-pulse": "Health",
+        "graduation-cap": "Education",
+        "gamepad-2": "Games",
+        "landmark": "Bank",
+        "hand-coins": "Hand with coins",
+        "wallet": "Wallet",
+        "banknote": "Banknote",
+        "shopping-cart": "Shopping cart",
+        "shopping-bag": "Shopping bag",
+        "coffee": "Coffee",
+        "car": "Car",
+        "fuel": "Fuel",
+        "plane": "Plane",
+        "phone": "Phone",
+        "wifi": "Wi-Fi",
+        "zap": "Electricity",
+        "droplets": "Water",
+        "shirt": "Clothes",
+        "gift": "Gift",
+        "baby": "Baby",
+        "paw-print": "Pets",
+        "dumbbell": "Fitness",
+        "film": "Film",
+        "music": "Music",
+        "book-open": "Book",
+        "briefcase": "Work",
+        "piggy-bank": "Savings",
+        "trending-up": "Growth",
+        "percent": "Percent",
+        "wrench": "Repairs",
+        "sparkles": "Sparkles",
+        "tag": "Tag"
+      },
+      "colours": {
+        "slate": "Slate",
+        "stone": "Stone",
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "yellow": "Yellow",
+        "lime": "Lime",
+        "green": "Green",
+        "emerald": "Emerald",
+        "teal": "Teal",
+        "cyan": "Cyan",
+        "sky": "Sky",
+        "blue": "Blue",
+        "indigo": "Indigo",
+        "violet": "Violet",
+        "purple": "Purple",
+        "fuchsia": "Fuchsia",
+        "pink": "Pink",
+        "rose": "Rose"
+      },
       "names": "Names per language",
       "position": "Order",
       "positionHint": "Categories are listed by this number, then by name.",
@@ -1059,6 +1119,7 @@
     "errorPlace": "line {{line}}, column {{column}}",
     "refTitle": "What a spec can contain",
     "ref": {
+      "category": "category: what the provider is about (electricity, water, internet...), lower case letters, digits and underscores. An app lists only the providers of its own category: the electricity app needs `electricity`. Optional, but a provider without one appears in no app that asks for a category.",
       "hosts": "allowedHosts: the only hosts the engine may call (names only, like api.example.com). Every URL must start with https:// and one of them.",
       "where": "where (in a step): an expression read on each element; when it is false the element is left out. Functions: and, or, not, gte, lte.",
       "insecure": "insecureHosts: hosts of allowedHosts that may be called over http:// (only for a provider with no valid https; the credentials then cross the network in the clear).",
@@ -1086,6 +1147,145 @@
       "on": "On",
       "off": "Off",
       "offOnSave": "Saving a changed spec makes a new version that has not been tested: the provider is switched off until it passes the test (step 2) and is switched on again (step 3)."
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "intro": "Who did what and when: sign-ins, workspace, billing, finance and dictionary changes. Events cannot be edited.",
+    "refresh": "Refresh",
+    "details": "Details",
+    "tab": {
+      "events": "Events",
+      "retention": "Retention",
+      "exports": "Exports",
+      "alerts": "Alert rules",
+      "verify": "Integrity"
+    },
+    "filter": {
+      "category": "Category",
+      "action": "Action",
+      "actor": "User id",
+      "workspace": "Workspace id",
+      "severity": "Minimum severity",
+      "result": "Result",
+      "from": "From",
+      "to": "To",
+      "any": "Any"
+    },
+    "severity": {
+      "SEVERITY_INFO": "Info",
+      "SEVERITY_WARN": "Warning",
+      "SEVERITY_CRITICAL": "Critical"
+    },
+    "result": {
+      "RESULT_SUCCESS": "Success",
+      "RESULT_FAILURE": "Failure",
+      "RESULT_DENIED": "Denied"
+    },
+    "col": {
+      "when": "When",
+      "action": "Action",
+      "actor": "Actor",
+      "target": "Target",
+      "workspace": "Workspace",
+      "severity": "Severity",
+      "result": "Result",
+      "status": "Status"
+    },
+    "export": {
+      "format": "Format",
+      "start": "Export",
+      "started": "Export queued. You get a message when the file is ready.",
+      "rows": "Rows",
+      "expires": "Expires",
+      "download": "Download",
+      "formats": {
+        "EXPORT_FORMAT_CSV": "CSV",
+        "EXPORT_FORMAT_JSONL": "JSON lines",
+        "EXPORT_FORMAT_PDF": "PDF"
+      },
+      "state": {
+        "EXPORT_STATE_QUEUED": "Queued",
+        "EXPORT_STATE_RUNNING": "Running",
+        "EXPORT_STATE_DONE": "Ready",
+        "EXPORT_STATE_FAILED": "Failed",
+        "EXPORT_STATE_CANCELLED": "Cancelled",
+        "EXPORT_STATE_EXPIRED": "Expired"
+      },
+      "as": "Export {{format}}",
+      "more": "Choose the export format"
+    },
+    "retention": {
+      "global": "All events",
+      "globalIntro": "How long events are kept before they are deleted for good.",
+      "days": "Days",
+      "foreverHint": "0 keeps events for ever.",
+      "range": "Enter a whole number from {{min}} to {{max}}.",
+      "remove": "Use the default",
+      "saved": "Retention saved.",
+      "categories": "By category",
+      "newCategory": "Category",
+      "add": "Add",
+      "workspaces": "By workspace",
+      "newWorkspace": "Workspace id",
+      "forever": "For ever",
+      "purge": "Delete expired events now",
+      "purgeIntro": "The worker deletes expired events every day. Deleted events cannot be restored.",
+      "confirmPurge": "Delete every event older than its retention now? This cannot be undone.",
+      "purgeQueued": "Purge queued.",
+      "state": {
+        "pending": "Waiting for the worker",
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed"
+      },
+      "deleted": "{{count}} event(s) deleted"
+    },
+    "alerts": {
+      "name": "Name",
+      "match": "Matches",
+      "when": "Fires",
+      "enabled": "Enabled",
+      "on": "On",
+      "off": "Off",
+      "add": "Add a rule",
+      "actionPrefix": "Action starts with",
+      "threshold": "Events",
+      "window": "Window (seconds)",
+      "groupBy": "Count per",
+      "cooldown": "Pause after an alert (seconds)",
+      "recipients": "User ids to notify",
+      "recipientsHint": "Separate several with commas.",
+      "saved": "Rule saved.",
+      "confirmDelete": "Delete the rule {{name}}?",
+      "group": {
+        "any": "All together",
+        "actor": "User",
+        "ip": "IP address",
+        "workspace": "Workspace"
+      },
+      "whenValue": "{{count}} event(s) in {{seconds}} s"
+    },
+    "verify": {
+      "intro": "Checks that no stored event was changed or removed since it was recorded.",
+      "run": "Check now",
+      "broken": "Broken at event {{id}}: {{reason}}",
+      "ok": "{{count}} event(s) checked: all intact."
+    },
+    "detail": {
+      "title": "Event details",
+      "service": "Service",
+      "visibility": "Visible to",
+      "ip": "IP address",
+      "request": "Request",
+      "id": "Event id",
+      "hash": "Hash",
+      "metadata": "Metadata"
+    },
+    "visibility": {
+      "VISIBILITY_INTERNAL": "Administrators",
+      "VISIBILITY_WORKSPACE": "Workspace owners and admins",
+      "VISIBILITY_SELF": "The user"
     }
   }
 }

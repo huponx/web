@@ -117,7 +117,7 @@ function PaymentDialog({ plan, period, onClose }: { plan: InstallmentPlan; perio
               hint={linkable.data && linkable.data.length === 0 ? t("installments.noTransfer") : undefined}
               options={(linkable.data ?? []).map((x) => ({
                 value: x.transactionId,
-                label: `${x.occurredOn} · ${accountName(x.fromAccountId)} · ${money(x.amount, plan.currency)}`,
+                label: `${formatDate(x.occurredOn, i18n.resolvedLanguage)} · ${accountName(x.fromAccountId)} · ${money(x.amount, plan.currency)}`,
                 detail: t("installments.unallocated", { amount: money(x.unallocated, plan.currency) }),
               }))}
             />
@@ -366,7 +366,7 @@ function SettleDialog({ plan, onClose }: { plan: InstallmentPlan; onClose: () =>
             hint={linkable.data && linkable.data.length === 0 ? t("installments.noTransfer") : undefined}
             options={(linkable.data ?? []).map((x) => ({
               value: x.transactionId,
-              label: `${x.occurredOn} · ${accountName(x.fromAccountId)} · ${money(x.amount, plan.currency)}`,
+              label: `${formatDate(x.occurredOn, i18n.resolvedLanguage)} · ${accountName(x.fromAccountId)} · ${money(x.amount, plan.currency)}`,
               detail: t("installments.unallocated", { amount: money(x.unallocated, plan.currency) }),
             }))}
           />

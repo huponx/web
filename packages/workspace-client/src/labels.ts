@@ -16,6 +16,8 @@ export interface WorkspaceLabels {
     deleteConfirm: string;
     personalHint: string;
   };
+  /** The reset of a personal workspace (owner only). */
+  reset: { title: string; hint: string; button: string; dialogTitle: string; dialogDescription: string; inputLabel: string; confirm: string; done: string };
   members: {
     title: string;
     member: string;
@@ -70,6 +72,16 @@ export const defaultLabels: WorkspaceLabels = {
     delete: "Delete workspace",
     deleteConfirm: "This deletes the workspace and everything in it for every member. It cannot be undone.",
     personalHint: "Your personal workspace is yours alone: it cannot be shared or deleted.",
+  },
+  reset: {
+    title: "Reset data",
+    hint: "Start this workspace again from nothing. All your Money data, bills, recurring bills and integration connections are deleted. The workspace itself and your login stay. This cannot be undone.",
+    button: "Reset data",
+    dialogTitle: "Reset all data?",
+    dialogDescription: "This deletes your Money data, your bills and your integration connections for good. It cannot be undone.",
+    inputLabel: "Type RESET to confirm",
+    confirm: "Reset everything",
+    done: "Your data was reset.",
   },
   members: {
     title: "Members",

@@ -3,7 +3,7 @@ import { useAuth } from "@huponx/auth-client";
 import { AppShell, Button, Loading, PageMessage, systemStyleOf, translateApiError, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, NavItem, ShellLabels, ShellLink, SystemStyleReply } from "@huponx/ui-kit";
 import { defaultWorkspace, lastWorkspace, useOptionalWorkspace, useWorkspace, workspaceApi, workspaceLabels, WorkspacePage, WorkspaceProvider, WorkspaceSidebarSwitch } from "@huponx/workspace-client";
-import { Bell, Home as HomeIcon, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { Bell, Home as HomeIcon, History, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import { PortalLogo } from "./Logo";
 import { Home } from "./pages/Home";
 import { Notifications as NotificationSettings } from "./pages/Notifications";
 import { Profile } from "./pages/Profile";
+import { MyActivityPage, WorkspaceAudit } from "./pages/Activity";
 import { Security } from "./pages/Security";
 
 // NavLink of React Router fits the link of the shell
@@ -58,8 +59,21 @@ function WorkspaceSettingsPage() {
   const labels = useWorkspaceLabels();
   const { active } = useWorkspace();
   const go = useNavigate();
+  const { can } = useAuth();
   if (!active) return null;
-  return <WorkspacePage api={api} workspace={active} userId={user?.sub ?? ""} labels={labels} onGone={(personalId) => go(personalId ? `/w/${personalId}` : "/")} />;
+  // the events of the workspace are shown under its settings: only to its owner and admins (the service answers NOT_FOUND to anybody else)
+  const audit = (active.role === "owner" || active.role === "admin") && active.kind === "family" && can("POST /api/audit/workspaces/{workspace_id}/events/search");
+  return (
+    <div className="flex flex-col gap-8">
+      <WorkspacePage api={api} workspace={active} userId={user?.sub ?? ""} labels={labels} onGone={(personalId) => go(personalId ? `/w/${personalId}` : "/")} />
+      {audit ? <WorkspaceAudit workspaceId={active.id} /> : null}
+    </div>
+  );
+}
+
+function RedirectToWorkspace() {
+  const { workspaceId } = useParams();
+  return <Navigate to={`/w/${workspaceId}/workspace`} replace />;
 }
 
 /** / opens the workspace used last, or the personal one. */
@@ -89,6 +103,7 @@ function Shell() {
     ...(shown ? [{ to: `${home}/workspace`, label: t("nav.workspace"), icon: UsersRound }] : []),
     { to: "/profile", label: t("nav.profile"), icon: UserRound },
     { to: "/security", label: t("nav.security"), icon: ShieldCheck },
+    ...(can("GET /api/audit/me/events") ? [{ to: "/activity", label: t("nav.myActivity"), icon: History }] : []),
     // every signed-in user holds it once the gateway has the route
     ...(can("GET /api/notifications/preferences") ? [{ to: "/notifications", label: t("nav.notifications"), icon: Bell }] : []),
   ];
@@ -137,12 +152,15 @@ function Shell() {
                 </WorkspaceGate>
               }
             />
+            {/* the old address of the events of the workspace: they are now on its page */}
+            <Route path="/w/:workspaceId/audit" element={<RedirectToWorkspace />} />
           </>
         ) : (
           <Route path="/" element={<Home />} />
         )}
         <Route path="/profile" element={<Profile />} />
         <Route path="/security" element={<Security />} />
+        {can("GET /api/audit/me/events") ? <Route path="/activity" element={<MyActivityPage />} /> : null}
         {can("GET /api/notifications/preferences") ? <Route path="/notifications" element={<NotificationSettings />} /> : null}
         <Route path="*" element={<PageMessage>{t("common.notFound")}</PageMessage>} />
       </Routes>
@@ -165,7 +183,7 @@ function Frame() {
       userId={user?.sub ?? ""}
       activeId={match?.params.workspaceId}
       // outside a workspace (/profile, ...) the choice is only remembered (by the provider): the page stays, the menu is drawn again
-      onSwitch={(id) => (match ? nav(section === "workspace" ? `/w/${id}/workspace` : `/w/${id}`) : remembered((n) => n + 1))}
+      onSwitch={(id) => (match ? nav(section === "workspace" ? `/w/${id}/${section}` : `/w/${id}`) : remembered((n) => n + 1))}
     >
       <Shell />
     </WorkspaceProvider>

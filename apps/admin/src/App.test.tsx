@@ -1343,6 +1343,25 @@ describe("system style card", () => {
   });
 });
 
+describe("system categories of Money", () => {
+  it("chooses the icon and the colour of a new category from tiles that show them, not from a list of names", async () => {
+    const calls = renderApp(["finance:system:write"], "/money", (c) => (c.method === "GET" && c.url.endsWith("/api/finance/system-categories") ? { categories: [] } : { category: { key: "pets", kind: "CATEGORY_KIND_EXPENSE", name: "Pets" } }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Add a category" }));
+    const dialog = await screen.findByRole("dialog");
+    // each tile is named for a screen reader and carries its picture
+    const icons = within(dialog).getByRole("radiogroup", { name: "Icon" });
+    expect(within(icons).getAllByRole("radio").length).toBeGreaterThan(20);
+    await user.click(within(icons).getByRole("radio", { name: "Food" }));
+    await user.click(within(within(dialog).getByRole("radiogroup", { name: "Colour" })).getByRole("radio", { name: "Red" }));
+    await user.type(within(dialog).getByLabelText("Key"), "pets");
+    await user.type(within(dialog).getByLabelText("Name (default)"), "Pets");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(JSON.parse(calls.find((c) => c.method === "PUT")!.body!)).toMatchObject({ icon: "utensils", colour: "red", name: "Pets" });
+  });
+});
+
 describe("registration settings card", () => {
   it("shows the stored switch, and saves the new value", async () => {
     const calls = renderApp(["identity:settings:write", "identity:settings:read"], "/system", (c) =>

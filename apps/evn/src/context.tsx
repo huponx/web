@@ -59,7 +59,8 @@ export interface EvnProviderProps {
   today?: string;
 }
 
-const usageProvider = (providers: Provider[], c: Connection) => providers.find((p) => p.id === c.providerId && p.kinds.includes("usage"));
+/** The provider of an account that reports electricity usage: its category says electricity (a water provider may report usage too) and it brings usage. */
+const usageProvider = (providers: Provider[], c: Connection) => providers.find((p) => p.id === c.providerId && p.category === "electricity" && p.kinds.includes("usage"));
 
 /** Reads the accounts of one workspace, then the usage (and the invoices) of the chosen one. It is keyed by the workspace, so nothing of another one stays on screen. */
 export function EvnProvider({ workspace, children, api: given, today: fixedToday }: EvnProviderProps) {

@@ -368,6 +368,32 @@ describe("home Money panel", () => {
     });
   });
 
+  describe("to pay this month", () => {
+    it("shows what is to be paid by the end of the month and of what, only the kinds that have something", async () => {
+      renderApp(
+        PERMS,
+        "/",
+        dashboard({
+          currency: "VND",
+          netWorth: money("1"),
+          dueThisMonth: [
+            { currency: "VND", cardsMinor: "6000000", installmentsMinor: "1500000" },
+            { currency: "USD", cardsMinor: "9" },
+          ],
+        }),
+      );
+      expect(await screen.findByTestId("finance-month-due-total")).toHaveTextContent("₫7,500,000");
+      const split = screen.getByTestId("finance-month-due-split");
+      expect(split).toHaveTextContent("Cards ₫6,000,000 · Installments ₫1,500,000");
+      expect(split).not.toHaveTextContent("Loans");
+    });
+    it("shows nothing when nothing is due this month", async () => {
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1") }));
+      await screen.findByTestId("finance-networth");
+      expect(screen.queryByTestId("finance-month-due")).toBeNull();
+    });
+  });
+
   describe("installments and cards", () => {
     it("warns about overdue installment periods only when there are some", async () => {
       renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), overdueInstallments: 2 }));
@@ -386,6 +412,28 @@ describe("home Money panel", () => {
       // by date: the overdue period first, then the card
       const rows = screen.getAllByTestId(/^finance-next-/);
       expect(rows.map((r) => r.getAttribute("data-testid"))).toEqual(["finance-next-installment", "finance-next-card"]);
+    });
+    it("adds a link to Money with how many dues are behind the first of each kind", async () => {
+      const debt = { debtId: "d1", counterparty: "Bank A", currency: "VND", dueOn: "2026-12-20", amountDueMinor: "1500000" };
+      const inst = { planId: "ip1", accountId: "c1", planName: "Phone", accountName: "Visa", currency: "VND", dueOn: "2026-12-21", remainingMinor: "5000000", period: "3/6" };
+      const card = { accountId: "c1", accountName: "Visa", currency: "VND", dueOn: "2026-12-22", regularOwedMinor: "8000000" };
+      // 3 debts, 2 installment plans and 1 card are 6 dues; 3 rows show (one of each kind), so 3 more
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingDebts: [debt], upcomingDebtsTotal: 3, upcomingInstallments: [inst], upcomingInstallmentsTotal: 2, upcomingCards: [card], upcomingCardsTotal: 1 }));
+      const more = await screen.findByTestId("finance-more-due");
+      expect(more).toHaveTextContent("+3 more");
+      expect(more).toHaveAttribute("href", expect.stringMatching(/\/dashboard$/));
+    });
+    it("counts every due, not each kind on its own, when a kind has none to show", async () => {
+      const debt = { debtId: "d1", counterparty: "Bank A", currency: "VND", dueOn: "2026-12-20", amountDueMinor: "1500000" };
+      // 4 dues in all and only the debt row shows: 3 more
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingDebts: [debt], upcomingDebtsTotal: 4 }));
+      expect(await screen.findByTestId("finance-more-due")).toHaveTextContent("+3 more");
+    });
+    it("shows no more-link when there is one of each", async () => {
+      const debt = { debtId: "d1", counterparty: "Bank A", currency: "VND", dueOn: "2026-12-20", amountDueMinor: "1500000" };
+      renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingDebts: [debt], upcomingDebtsTotal: 1 }));
+      await screen.findByTestId("finance-next-debt");
+      expect(screen.queryByTestId("finance-more-due")).toBeNull();
     });
     it("marks a card payment that is overdue", async () => {
       renderApp(PERMS, "/", dashboard({ currency: "VND", netWorth: money("1"), upcomingCards: [{ accountId: "c1", accountName: "Visa", currency: "VND", dueOn: "2026-11-25", regularOwedMinor: "10000000", overdue: true }] }));
@@ -1430,8 +1478,9 @@ describe("Electricity panel", () => {
             ? {
                 json: {
                   providers: [
-                    { id: "evn", kinds: ["usage", "invoice"] },
+                    { id: "evn", kinds: ["usage", "invoice"], category: "electricity" },
                     { id: "other", kinds: ["invoice"] },
+                    { id: "water", kinds: ["usage", "invoice"], category: "water" },
                   ],
                 },
               }
@@ -1441,6 +1490,25 @@ describe("Electricity panel", () => {
 
   beforeEach(() => {
     window.__env__ = { API_BASE: "https://api.example.com", APPS: EVNS };
+  });
+
+  it("shows each electricity account with its name, the first three, and counts the others", async () => {
+    const connections = ["c1", "c2", "c3", "c4"].map((id, i) => ({ id, providerId: "evn", label: `Home ${i + 1}` }));
+    const calls = renderApp(PERMS, "/", answer([reading(today, 3)], [...connections, { id: "w", providerId: "water" }]));
+    expect(await screen.findByTestId("evn-today-2")).toHaveTextContent("3 kWh");
+    expect(screen.getByText("Home 1")).toBeInTheDocument();
+    expect(screen.getByText("Home 3")).toBeInTheDocument();
+    expect(screen.queryByText("Home 4")).toBeNull();
+    expect(screen.getByTestId("evn-more")).toHaveTextContent("+1 more accounts");
+    expect(screen.getByTestId("evn-more")).toHaveAttribute("href", "https://evn.example.com/");
+    expect(calls.filter((c) => RECORDS.test(c.url))).toHaveLength(3);
+  });
+
+  it("does not name the account when there is only one", async () => {
+    renderApp(PERMS, "/", answer([reading(today, 3)], [{ id: "c1", providerId: "evn", label: "Home 1" }]));
+    expect(await screen.findByTestId("evn-today")).toHaveTextContent("3 kWh");
+    expect(screen.queryByText("Home 1")).toBeNull();
+    expect(screen.queryByTestId("evn-more")).toBeNull();
   });
 
   it("shows today, yesterday and the month so far, adding the meters, and reads only the usage of two months", async () => {
