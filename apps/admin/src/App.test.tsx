@@ -124,7 +124,7 @@ describe("admin menu", () => {
   it("refuses a page typed in the address bar without its permission", async () => {
     const calls = renderApp([], "/clients");
     expect(await screen.findByText("You are not allowed to see this page.")).toBeTruthy();
-    expect(calls.filter((c) => !c.url.endsWith("/api/me"))).toHaveLength(0); // the header reads only the own profile
+    expect(calls.filter((c) => !c.url.endsWith("/api/me") && !c.url.endsWith("/api/system/maintenance"))).toHaveLength(0); // the header reads only the own profile, the banner the maintenance state
   });
 
   it("shows everything with identity:*", async () => {

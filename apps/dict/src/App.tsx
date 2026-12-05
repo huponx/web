@@ -1,4 +1,4 @@
-import { AccountMenu, Can, HeaderNotifications, RequireAuth, useAuth } from "@huponx/auth-client";
+import { AccountMenu, Can, HeaderNotifications, MaintenanceBanner, RequireAuth, useAuth } from "@huponx/auth-client";
 import { errorMessage } from "./lib/errors";
 import { AppShell, Button, PageMessage, systemStyleOf, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, SystemStyleReply, NavItem, ShellLabels, ShellLink } from "@huponx/ui-kit";
@@ -106,6 +106,7 @@ function Shell() {
             link={link}
             labels={labels}
             userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} settings={can(ROUTES.listSaved) ? { to: "/settings", labelKey: "nav.settings" } : undefined} />}
+            banner={<MaintenanceBanner />}
             notifications={<HeaderNotifications />}
           >
             <Routes>

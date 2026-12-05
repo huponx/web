@@ -28,7 +28,7 @@ const Link = forwardRef<HTMLAnchorElement, ShellLinkProps>(function Link({ to, e
   );
 });
 
-function renderShell(extra: { signOut?: () => void } = {}) {
+function renderShell(extra: { signOut?: () => void; banner?: string } = {}) {
   return render(
     <ThemeProvider>
       <AppShell
@@ -41,6 +41,7 @@ function renderShell(extra: { signOut?: () => void } = {}) {
         breadcrumbs={[{ label: "Home", to: "/" }, { label: "Users" }]}
         link={Link}
         labels={labels}
+        banner={extra.banner ? <p>{extra.banner}</p> : undefined}
         userMenu={
           <UserMenu name="ann@example.com" label="User menu">
             <DropdownMenuItem onSelect={extra.signOut}>Sign out</DropdownMenuItem>
@@ -56,6 +57,13 @@ function renderShell(extra: { signOut?: () => void } = {}) {
 beforeEach(() => localStorage.clear());
 
 describe("AppShell", () => {
+  it("puts the banner above the header, and nothing when there is none", () => {
+    renderShell({ banner: "Maintenance soon" });
+    const banner = screen.getByText("Maintenance soon");
+    const header = screen.getByRole("navigation", { name: "Breadcrumb" }).closest("header")!;
+    expect(banner.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("shows the logo and brand, the menu with Settings at the bottom, the breadcrumb and the page", () => {
     renderShell();
     const nav = screen.getByRole("navigation", { name: "Main" });

@@ -472,5 +472,12 @@
       "avgPerDay": "EVN average per day",
       "evnAverage": "EVN average"
     }
+  },
+  "maintenance": {
+    "announce": "Maintenance is planned soon",
+    "announceAt": "Maintenance is planned at {{time}}",
+    "block": "The system is under maintenance, please come back later",
+    "retry": "Please try again in about {{minutes}} min",
+    "close": "Close"
   }
 }

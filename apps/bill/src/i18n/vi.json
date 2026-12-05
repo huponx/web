@@ -879,5 +879,12 @@
     "category": "Danh mục",
     "account": "Tài khoản Finance mặc định",
     "accountHint": "Form thanh toán chọn sẵn tài khoản này cho các hóa đơn do kết nối này nhập vào (tài khoản tiền đi ra, hoặc tiền đi vào với hóa đơn cần thu). Bạn vẫn đổi được."
+  },
+  "maintenance": {
+    "announce": "Sắp bảo trì hệ thống",
+    "announceAt": "Sắp bảo trì lúc {{time}}",
+    "block": "Hệ thống đang bảo trì, vui lòng quay lại sau",
+    "retry": "Vui lòng thử lại sau khoảng {{minutes}} phút",
+    "close": "Đóng"
   }
 }

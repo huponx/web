@@ -62,5 +62,6 @@ export const ROUTES = {
   setAuditAlertRule: "POST /api/audit/alert-rules",
   verifyAudit: "POST /api/audit/verify",
   systemStatus: "system.status",
+  systemMaintenance: "system.maintenance",
   integrationAdmin: "integration.admin",
 } as const;

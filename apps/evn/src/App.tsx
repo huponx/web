@@ -1,4 +1,4 @@
-import { AccountMenu, Can, HeaderNotifications, RequireAuth, useAuth } from "@huponx/auth-client";
+import { AccountMenu, Can, HeaderNotifications, MaintenanceBanner, RequireAuth, useAuth } from "@huponx/auth-client";
 import { AppShell, BottomNav, Button, Loading, PageMessage, systemStyleOf, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, NavItem, ShellLabels, ShellLink, SystemStyleReply } from "@huponx/ui-kit";
 import { defaultWorkspace, JoinWorkspace, lastWorkspace, useWorkspace, workspaceApi, WorkspacePage, WorkspaceProvider, WorkspaceSidebarSwitch } from "@huponx/workspace-client";
@@ -69,6 +69,7 @@ function Shell() {
       link={link}
       labels={shellLabels}
       userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} />}
+      banner={<MaintenanceBanner />}
       notifications={<HeaderNotifications />}
       sidebarTop={({ collapsed }) => <WorkspaceSidebarSwitch api={wsApi} labels={labels} collapsed={collapsed} />}
       bottomBar={

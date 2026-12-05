@@ -85,7 +85,8 @@
     "money": "Money & Bill",
     "workspaces": "Workspaces",
     "integrations": "Integrations",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "maintenance": "Maintenance"
   },
   "home": {
     "title": "Admin Portal",
@@ -1287,5 +1288,49 @@
       "VISIBILITY_WORKSPACE": "Workspace owners and admins",
       "VISIBILITY_SELF": "The user"
     }
+  },
+  "maintenance": {
+    "announce": "Maintenance is planned soon",
+    "announceAt": "Maintenance is planned at {{time}}",
+    "block": "The system is under maintenance, please come back later",
+    "retry": "Please try again in about {{minutes}} min",
+    "close": "Close"
+  },
+  "maintenancePage": {
+    "title": "Maintenance",
+    "intro": "Warn users of a planned maintenance or block the web apps while it runs. The state is kept in the gateway and ends by itself when the duration is over.",
+    "current": "Current state",
+    "modeOff": "Off",
+    "modeAnnounce": "Announce",
+    "modeBlock": "Block",
+    "state": {
+      "off": "No maintenance is set.",
+      "announce": "Maintenance is announced: users see a banner and can keep working.",
+      "block": "Maintenance is running: users are blocked and see a banner."
+    },
+    "expiresAt": "Ends by itself at {{time}}",
+    "startsAtShown": "Starts at {{time}}",
+    "form": "Set the maintenance",
+    "mode": "Mode",
+    "message": "Message for the users",
+    "messageHint": "Shown in the banner. Optional.",
+    "startsAt": "Start time",
+    "startsAtHint": "Optional: when the announced maintenance starts.",
+    "duration": "Duration",
+    "durationHint": "The state ends by itself after this time, even if nobody switches it off.",
+    "willEnd": "Ends at {{time}}",
+    "d15": "15 minutes",
+    "d30": "30 minutes",
+    "d60": "1 hour",
+    "d120": "2 hours",
+    "d360": "6 hours",
+    "d1440": "24 hours",
+    "apply": "Apply",
+    "switchOff": "Switch off",
+    "applied": "Maintenance state saved",
+    "cleared": "Maintenance is switched off",
+    "confirmBlock": "Block the web apps?",
+    "confirmBlockMessage": "Every user is blocked and sees the maintenance banner until you switch it off or {{time}}. You keep access to this page; background jobs are not stopped.",
+    "confirmBlockLabel": "Block now"
   }
 }
