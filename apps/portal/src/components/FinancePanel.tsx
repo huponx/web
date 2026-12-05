@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, Progress, progressTone, Skeleton, formatDate, formatMoney, FitText, MaskedValue, MoneyKeyboardProvider } from "@huponx/ui-kit";
+import { Button, Card, CardContent, Progress, progressTone, Skeleton, formatDate, formatCompactMoneyWithCurrency, formatMoney, FitText, MaskedValue, MoneyKeyboardProvider } from "@huponx/ui-kit";
 import { CalendarClock, CreditCard, HandCoins, TriangleAlert, Wallet } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -63,6 +63,7 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
   const base = app.url.endsWith("/") ? app.url : `${app.url}/`;
   const lang = i18n.resolvedLanguage;
   const moreUrl = `${base}w/${encodeURIComponent(workspaceId)}/transactions/new`;
+  const moneyCompact = (minor: number) => formatCompactMoneyWithCurrency(minor, summary?.currency ?? "", lang);
   const money = (minor: number) => formatMoney(minor, summary?.currency ?? "", lang);
   const budget = summary?.budget;
   const pct = budget && budget.amount > 0 ? (budget.spent / budget.amount) * 100 : 0;
@@ -143,7 +144,13 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
               <div>
                 <p className="text-sm text-muted-foreground">{t("home.finance.netWorth")}</p>
                 <p className="text-2xl font-semibold tabular-nums" data-testid="finance-networth">
-                  <FitText>
+                  <FitText
+                    compact={
+                      <MaskedValue masked={hide} showLabel={t("home.finance.show")} hideLabel={t("home.finance.hide")}>
+                        {moneyCompact(summary.netWorth)}
+                      </MaskedValue>
+                    }
+                  >
                     <MaskedValue masked={hide} showLabel={t("home.finance.show")} hideLabel={t("home.finance.hide")}>
                       {money(summary.netWorth)}
                     </MaskedValue>
@@ -153,7 +160,7 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
               <div>
                 <p className="text-sm text-muted-foreground">{t("home.finance.spent")}</p>
                 <p className="text-2xl font-semibold tabular-nums" data-testid="finance-spent">
-                  <FitText>{money(summary.expense)}</FitText>
+                  <FitText compact={moneyCompact(summary.expense)}>{money(summary.expense)}</FitText>
                 </p>
                 {budget ? <p className="text-sm text-muted-foreground">{t("home.finance.ofBudget", { budget: money(budget.amount) })}</p> : null}
               </div>
@@ -163,7 +170,13 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
               <div data-testid="finance-month-due">
                 <p className="text-sm text-muted-foreground">{t("home.finance.monthDue")}</p>
                 <p className="text-2xl font-semibold tabular-nums" data-testid="finance-month-due-total">
-                  <FitText>
+                  <FitText
+                    compact={
+                      <MaskedValue masked={hide} showLabel={t("home.finance.show")} hideLabel={t("home.finance.hide")}>
+                        {moneyCompact(monthDueTotal)}
+                      </MaskedValue>
+                    }
+                  >
                     <MaskedValue masked={hide} showLabel={t("home.finance.show")} hideLabel={t("home.finance.hide")}>
                       {money(monthDueTotal)}
                     </MaskedValue>

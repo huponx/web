@@ -223,16 +223,16 @@ export function BillDetailPage() {
         <OperationNote key={o.id} bill={bill} operation={o} />
       ))}
       <StatGrid columns={4}>
-        <StatCard label={t("bill.amount")}>
+        <StatCard label={t("bill.amount")} compact={<Amount minor={bill.amount} currency={bill.currency} compact />}>
           <Amount minor={bill.amount} currency={bill.currency} />
         </StatCard>
-        <StatCard label={bill.direction === "receivable" ? t("bill.collected") : t("bill.paid")}>
+        <StatCard label={bill.direction === "receivable" ? t("bill.collected") : t("bill.paid")} compact={<Amount minor={bill.paid} currency={bill.currency} compact />}>
           <Amount minor={bill.paid} currency={bill.currency} />
         </StatCard>
-        <StatCard label={t("bill.remaining")}>
+        <StatCard label={t("bill.remaining")} compact={<Amount minor={Math.max(0, bill.remaining)} currency={bill.currency} compact />}>
           <Amount minor={Math.max(0, bill.remaining)} currency={bill.currency} />
         </StatCard>
-        <StatCard label={t("bill.discount")}>
+        <StatCard label={t("bill.discount")} compact={<Amount minor={bill.discount} currency={bill.currency} compact />}>
           <Amount minor={bill.discount} currency={bill.currency} />
         </StatCard>
       </StatGrid>

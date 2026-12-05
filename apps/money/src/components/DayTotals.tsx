@@ -1,4 +1,4 @@
-import { Amount, cn, formatCompactMoney, formatMoney } from "@huponx/ui-kit";
+import { Amount, cn, formatCompactMoneyWithCurrency, formatMoney } from "@huponx/ui-kit";
 import { useTranslation } from "react-i18next";
 import type { DayTotal } from "../lib/dayTotals";
 
@@ -24,7 +24,7 @@ export function DayTotals({ totals, planned }: { totals: DayTotal[]; planned?: b
           <span aria-hidden="true" className="sm:hidden">
             <span className={p.kind === "in" ? "text-success-ink" : "text-destructive"}>
               {p.kind === "in" ? "+" : "−"}
-              {formatCompactMoney(p.minor, p.currency, lang)}
+              {formatCompactMoneyWithCurrency(p.minor, p.currency, lang)}
             </span>
           </span>
           <Amount minor={p.minor} currency={p.currency} kind={p.kind} className="hidden sm:inline" />

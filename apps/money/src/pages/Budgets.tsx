@@ -63,7 +63,7 @@ function MoneyText({ v }: { v: number }) {
 /** The overall budget and the budget per category. Effective-dated: a change applies from the month, never rewrites an earlier one. */
 export function Budgets() {
   const { t, i18n } = useTranslation();
-  const { api, month, setMonth, categories, money, tick, reload, family } = useFinanceContext();
+  const { api, month, setMonth, categories, money, moneyCompact, tick, reload, family } = useFinanceContext();
   const [hist, setHist] = useState<{ id?: string; name: string }>();
   const b = useLoad(() => api.budgets(month), [api, month, tick]);
   if (b.loading) return <Loading />;
@@ -105,11 +105,15 @@ export function Budgets() {
             </div>
             <div className="flex flex-col">
               <span className="text-sm text-muted-foreground">{t("budgets.spent")}</span>
-              <FitText className="text-lg font-semibold tabular-nums">{money(d.workspace.spent)}</FitText>
+              <FitText className="text-lg font-semibold tabular-nums" compact={moneyCompact(d.workspace.spent)}>
+                {money(d.workspace.spent)}
+              </FitText>
             </div>
             <div className="flex flex-col">
               <span className="text-sm text-muted-foreground">{t("budgets.remaining")}</span>
-              <FitText className={`text-lg font-semibold tabular-nums ${d.workspace.remaining < 0 ? "text-destructive" : ""}`}>{d.workspace.hasBudget ? money(d.workspace.remaining) : "—"}</FitText>
+              <FitText className={`text-lg font-semibold tabular-nums ${d.workspace.remaining < 0 ? "text-destructive" : ""}`} compact={d.workspace.hasBudget ? moneyCompact(d.workspace.remaining) : undefined}>
+                {d.workspace.hasBudget ? money(d.workspace.remaining) : "—"}
+              </FitText>
             </div>
           </div>
           {d.workspace.hasBudget ? <Progress value={Math.min(100, pct)} tone={progressTone(pct)} aria-label={t("budgets.workspace")} className="h-2.5" /> : null}

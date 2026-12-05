@@ -156,7 +156,7 @@ export function LoanTermsFields({
   preview: LoanPreview;
 }) {
   const { t, i18n } = useTranslation();
-  const { accounts, money } = useFinanceContext();
+  const { accounts, money, moneyCompact } = useFinanceContext();
   const lang = i18n.resolvedLanguage;
   const set = (patch: Partial<LoanDraft>) => onChange({ ...draft, ...patch });
   const usable = accounts.filter((a) => !a.archived && !a.liability && a.canWrite && a.currency === currency);
@@ -243,7 +243,7 @@ export function LoanTermsFields({
                 [t("debts.schedule.totalFee"), data.totals.fee],
                 [t("debts.schedule.totalPayable"), data.totals.total],
               ].map(([label, v]) => (
-                <StatCard key={label as string} label={label as string}>
+                <StatCard key={label as string} label={label as string} compact={moneyCompact(v as number, currency)}>
                   <span data-testid="preview-stat">{money(v as number, currency)}</span>
                 </StatCard>
               ))}

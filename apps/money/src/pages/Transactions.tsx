@@ -13,6 +13,9 @@ import {
   Loading,
   MonthStepper,
   FitText,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   PageTitle,
   ResponsiveDialog,
   ROW_ACTION,
@@ -223,7 +226,7 @@ function TransactionDetailDialog({ tx, onClose }: { tx: Transaction; onClose: ()
 export function Transactions() {
   const { t, i18n } = useTranslation();
   const ctx = useFinanceContext();
-  const { api, month, setMonth, accounts, categories, members, family, tick, reload, userId, manager, canWrite, money, currency, setQuickKind } = ctx;
+  const { api, month, setMonth, accounts, categories, members, family, tick, reload, userId, manager, canWrite, money, moneyCompact, currency, setQuickKind } = ctx;
   const [type, setType] = useState<TxType | "">("");
   // the quick add opens on the tab of the filter: Income, Expense or Transfer (a refund or none: its default)
   useEffect(() => {
@@ -334,10 +337,20 @@ export function Transactions() {
             ...(summary.left !== undefined ? [{ key: "left", label: t("transactions.left"), value: summary.left }] : []),
           ].map((c) => (
             <div key={c.key} className="flex min-w-0 flex-col gap-0.5 px-3 first:pl-4 last:pr-4">
-              <span className="truncate text-xs text-muted-foreground">{c.label}</span>
-              {/* a long figure is scaled down to fit its cell; the balance is hidden until tapped, what was spent and what is left stay visible */}
+              {/* the name of a cell can be cut on a phone: a tap (or a hover) shows it whole */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button type="button" title={c.label} onClick={(e) => e.stopPropagation()} className="min-w-0 cursor-pointer appearance-none truncate border-0 bg-transparent p-0 text-left text-xs text-muted-foreground text-xs">
+                    {c.label}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-auto px-3 py-2 text-xs whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                  {c.label}
+                </PopoverContent>
+              </Popover>
+              {/* a long figure is written short to fit its cell; the balance is hidden until tapped, what was spent and what is left stay visible */}
               <span className={cn("text-sm font-bold tabular-nums sm:text-base", c.key === "left" && c.value < 0 && "text-destructive")}>
-                <FitText>{c.key === "balance" ? <Hidden>{money(c.value)}</Hidden> : money(c.value)}</FitText>
+                <FitText compact={c.key === "balance" ? <Hidden>{moneyCompact(c.value)}</Hidden> : moneyCompact(c.value)}>{c.key === "balance" ? <Hidden>{money(c.value)}</Hidden> : money(c.value)}</FitText>
               </span>
               {c.key === "left" && summary.left !== undefined && summary.spent + summary.left > 0 ? (
                 <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
