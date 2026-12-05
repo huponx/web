@@ -1148,5 +1148,12 @@
     "calendarIncomplete": "Lịch nghỉ lễ của quốc gia này chưa đầy đủ cho các năm này: mới chỉ dời theo cuối tuần. Quản trị viên có thể bổ sung ngày lễ.",
     "on": "Bật",
     "off": "Tắt"
+  },
+  "maintenance": {
+    "announce": "Sắp bảo trì hệ thống",
+    "announceAt": "Sắp bảo trì lúc {{time}}",
+    "block": "Hệ thống đang bảo trì, vui lòng quay lại sau",
+    "retry": "Vui lòng thử lại sau khoảng {{minutes}} phút",
+    "close": "Đóng"
   }
 }

@@ -61,6 +61,7 @@ const RULES: Record<string, string[]> = {
   [R.setAuditAlertRule]: ["audit:alert:manage"],
   [R.verifyAudit]: ["audit:integrity:verify"],
   [R.systemStatus]: ["system:status:read"],
+  [R.systemMaintenance]: ["system:maintenance:write"],
   [R.integrationAdmin]: ["integration:provider:admin"],
 };
 

@@ -58,8 +58,38 @@ export interface ClientOptions {
   now?: () => number;
 }
 
+/** What GET /api/system/maintenance answers: the maintenance mode of the gateway. */
+export interface Maintenance {
+  mode: "off" | "announce" | "block";
+  message?: string;
+  /** RFC 3339: when the maintenance starts (announce) or started. */
+  starts_at?: string;
+  /** Seconds the clients should wait before trying again. */
+  retry_after?: number;
+  /** RFC 3339: when the state ends by itself (the Redis key expires), set by PUT /api/system/maintenance. */
+  expires_at?: string;
+}
+
+/** The body of PUT /api/system/maintenance. */
+export interface MaintenanceUpdate {
+  mode: "off" | "announce" | "block";
+  message?: string;
+  /** RFC 3339: when the announced maintenance starts. */
+  starts_at?: string;
+  /** How long the state lasts (60..86400 s), the safety net that ends it by itself; required for announce and block. */
+  ttl_seconds?: number;
+}
+
 export interface AuthClient {
   readonly apiBase: string;
+  /** The maintenance state of the gateway (public, never cached). Any failure reads as `off`: a banner must not need a healthy gateway to stay quiet. */
+  maintenance(): Promise<Maintenance>;
+  /** Sets the maintenance state of the gateway (needs `system:maintenance:write`); the banners of this page ask again at once. */
+  setMaintenance(update: MaintenanceUpdate): Promise<Maintenance>;
+  /** Switches the maintenance off (DELETE); the banners of this page ask again at once. */
+  clearMaintenance(): Promise<Maintenance>;
+  /** Calls `cb` when an `api` call is answered with the error code `maintenance`; returns the unsubscribe function. */
+  onMaintenance(cb: () => void): () => void;
   /** The current user, or null when nobody is signed in. Cached; `refresh` asks the gateway again. */
   me(opts?: { refresh?: boolean }): Promise<Me | null>;
   /** Gateway URL that starts the login and comes back to `returnTo`. */
@@ -102,6 +132,7 @@ export function createClient(opts: ClientOptions): AuthClient {
   const storage = opts.storage ?? (typeof sessionStorage === "undefined" ? undefined : sessionStorage);
 
   let current: Promise<Me | null> | undefined;
+  const maintenanceListeners = new Set<() => void>();
 
   /** The last login attempts of this tab: how many in a row (each within the window of the one before) and when the last was. */
   function readAttempt(): { count: number; at: number } | undefined {
@@ -135,6 +166,36 @@ export function createClient(opts: ClientOptions): AuthClient {
         });
       }
       return current;
+    },
+
+    async maintenance() {
+      try {
+        const r = await doFetch(`${apiBase}/api/system/maintenance`, { credentials: "include", cache: "no-store", headers: { Accept: "application/json" } });
+        if (!r.ok) return { mode: "off" };
+        const m = (await r.json()) as Maintenance;
+        return m.mode === "announce" || m.mode === "block" ? m : { mode: "off" };
+      } catch {
+        return { mode: "off" };
+      }
+    },
+
+    async setMaintenance(update) {
+      const m = await client.api<Maintenance>("PUT", "/api/system/maintenance", update);
+      maintenanceListeners.forEach((cb) => cb());
+      return m?.mode === "announce" || m?.mode === "block" ? m : { mode: "off" };
+    },
+
+    async clearMaintenance() {
+      const m = await client.api<Maintenance>("DELETE", "/api/system/maintenance");
+      maintenanceListeners.forEach((cb) => cb());
+      return m?.mode === "announce" || m?.mode === "block" ? m : { mode: "off" };
+    },
+
+    onMaintenance(cb) {
+      maintenanceListeners.add(cb);
+      return () => {
+        maintenanceListeners.delete(cb);
+      };
     },
 
     loginUrl(returnTo) {
@@ -226,7 +287,11 @@ export function createClient(opts: ClientOptions): AuthClient {
       }
       if (r.status === 401) return unauthenticated();
       const text = await r.text();
-      if (!r.ok) throw bodyError(r.status, text);
+      if (!r.ok) {
+        const err = bodyError(r.status, text);
+        if (err.code === "maintenance") maintenanceListeners.forEach((cb) => cb());
+        throw err;
+      }
       return (text ? JSON.parse(text) : undefined) as T;
     },
   };

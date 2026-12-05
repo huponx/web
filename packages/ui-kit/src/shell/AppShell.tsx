@@ -44,6 +44,8 @@ export interface AppShellProps {
   sidebarTop?: ReactNode | ((state: { collapsed: boolean }) => ReactNode);
   /** A bar fixed to the bottom of a phone (`BottomNav`); hidden from `md` up. The page gets the room it takes. */
   bottomBar?: ReactNode;
+  /** A notice over the whole content column, above the header (the maintenance banner). */
+  banner?: ReactNode;
 }
 
 function readCollapsed(key: string): boolean {
@@ -59,7 +61,7 @@ function readCollapsed(key: string): boolean {
  * (breadcrumb, theme switch, avatar menu) over the page. Below the `md` breakpoint the sidebar is a drawer:
  * a swipe from the left edge opens it, a swipe to the left closes it.
  */
-export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, labels, userMenu, notifications, children, storageKey = SIDEBAR_STORAGE_KEY, pageKey, sidebarTop, bottomBar }: AppShellProps) {
+export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, labels, userMenu, notifications, children, storageKey = SIDEBAR_STORAGE_KEY, pageKey, sidebarTop, bottomBar, banner }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
   const [mobileOpen, setMobileOpen] = useState(false);
   useSwipeDrawer(mobileOpen, setMobileOpen);
@@ -136,6 +138,7 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
         </DialogPrimitive.Root>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          {banner ? <div className="shrink-0 px-4 pt-3 md:px-6">{banner}</div> : null}
           <Header breadcrumbs={breadcrumbs} link={link} labels={labels} onOpenMobileMenu={() => setMobileOpen(true)} userMenu={userMenu} notifications={notifications} />
           <main
             ref={mainRef}
