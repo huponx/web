@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { DatePicker, DateTimePicker, TimePicker, UiMessagesProvider } from "../../index";
+import { DatePicker, DateTimePicker, MonthPicker, TimePicker, UiMessagesProvider } from "../../index";
 import type { DatePickerProps } from "../../index";
 import { parseDate, parseTime, roundTime, splitDateTime, toDateStr } from "./date-utils";
 
@@ -239,5 +239,76 @@ describe("pickers on a phone", () => {
     render(<Date_ variant="popover" />);
     await userEvent.click(screen.getByRole("button", { name: "Due" }));
     expect((await screen.findByRole("dialog")).getAttribute("data-picker")).toBe("popover");
+  });
+});
+
+function Month_({ initial = "", ...rest }: { initial?: string; min?: string; max?: string; clearable?: boolean }) {
+  const [v, setV] = useState(initial);
+  return (
+    <>
+      <MonthPicker value={v} onChange={setV} aria-label="Month" locale="en" placeholder="Any month" {...rest} />
+      <output data-testid="out">{v}</output>
+    </>
+  );
+}
+
+describe("MonthPicker (desktop)", () => {
+  beforeEach(() => phone(false));
+
+  it("shows the month in the field, opens on its year and picks a month in one click", async () => {
+    render(<Month_ initial="2026-11" />);
+    const user = userEvent.setup();
+    expect(screen.getByRole("button", { name: "Month" })).toHaveTextContent("November 2026");
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    const pop = await screen.findByRole("dialog", { name: "Select month" });
+    expect(pop.getAttribute("data-picker")).toBe("popover");
+    await user.click(within(pop).getByRole("button", { name: "2025" }));
+    await user.click(within(pop).getByRole("button", { name: "Mar" }));
+    expect(out()).toBe("2025-03");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says what it is when empty, jumps to this month and clears", async () => {
+    render(<Month_ />);
+    const user = userEvent.setup();
+    expect(screen.getByRole("button", { name: "Month" })).toHaveTextContent("Any month");
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "This month" }));
+    expect(out()).toMatch(/^\d{4}-\d{2}$/);
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Clear" }));
+    expect(out()).toBe("");
+  });
+
+  it("does not offer months out of min and max, and can leave out Clear", async () => {
+    render(<Month_ initial="2026-06" min="2026-05" max="2026-07" clearable={false} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    const pop = await screen.findByRole("dialog");
+    expect(within(pop).getByRole("button", { name: "Apr" })).toBeDisabled();
+    expect(within(pop).getByRole("button", { name: "May" })).toBeEnabled();
+    expect(within(pop).getByRole("button", { name: "Aug" })).toBeDisabled();
+    expect(within(pop).queryByRole("button", { name: "Clear" })).toBeNull();
+  });
+});
+
+describe("MonthPicker on a phone", () => {
+  beforeEach(() => phone(true));
+
+  it("is the same bottom sheet as the DatePicker: the choice is kept until Done, Cancel drops it", async () => {
+    render(<Month_ initial="2026-11" />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    const sheet = await screen.findByRole("dialog", { name: "Select month" });
+    expect(sheet.getAttribute("data-picker")).toBe("sheet");
+    await user.click(within(sheet).getByRole("button", { name: "Feb" }));
+    expect(out()).toBe("2026-11");
+    await user.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    expect(out()).toBe("2026-11");
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    const again = await screen.findByRole("dialog");
+    await user.click(within(again).getByRole("button", { name: "Feb" }));
+    await user.click(within(again).getByRole("button", { name: "Done" }));
+    expect(out()).toBe("2026-02");
   });
 });

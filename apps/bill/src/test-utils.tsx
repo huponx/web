@@ -39,6 +39,7 @@ export const mkBill = (over: Partial<Bill> = {}): Bill => ({
   lastPaidOn: "",
   source: "manual",
   sourceLabel: "",
+  defaultAccountId: "",
   lifecycle: "active",
   status: "upcoming",
   waived: false,

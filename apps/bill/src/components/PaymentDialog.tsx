@@ -24,12 +24,14 @@ export function PaymentDialog({ bill, onClose, onDone }: { bill: Bill; onClose: 
   const [typed, setTyped] = useState<number | null>();
   const [discount, setDiscount] = useState<DiscountDraft>(noDiscount);
   const [paidOn, setPaidOn] = useState(max);
-  const [method, setMethod] = useState<string>("cash");
+  // the account the bill asks to be paid from (set by the connection that imported it), when this person can still pay from it
+  const preferred = accounts.find((a) => a.id === bill.defaultAccountId && a.currency === bill.currency && !a.archived && a.canWrite);
+  const [method, setMethod] = useState<string>(() => methodOfAccount(preferred?.type));
   // once the person picks a method it stays, whatever account is chosen after
   const [methodChosen, setMethodChosen] = useState(false);
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
-  const [accountId, setAccountId] = useState(NOT_LINKED);
+  const [accountId, setAccountId] = useState(preferred?.id ?? NOT_LINKED);
   const [key, setKey] = useState(newKey);
   const d = discountOfDraft(discount);
   const cut = previewPayment(bill.remaining, 0, d).discount;

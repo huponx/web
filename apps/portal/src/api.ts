@@ -126,6 +126,8 @@ export function useDictionary(): DictionaryApi {
 export interface FinanceSummary {
   currency: string;
   netWorth: number;
+  /** What is to be paid by the end of this month, overdue included, in minor units of `currency`: the cards, the installments and the loans borrowed. */
+  monthDue: { cards: number; installments: number; debts: number };
   expense: number;
   /** Only when the workspace has a budget for the month. */
   budget?: { amount: number; spent: number };
@@ -138,6 +140,8 @@ export interface FinanceSummary {
   nextCard: NextCard | null;
   /** The first of the upcoming installment periods, null when there is none. */
   nextInstallment: NextInstallment | null;
+  /** How many dues there are in all (debts to pay or collect, installment plans and cards): the panel shows the first of each kind. */
+  dueCount: number;
 }
 
 export interface NextInstallment {
@@ -214,6 +218,7 @@ const nextDebt = (d: Raw | undefined): NextDebt | null =>
 const nextCard = (d: Raw | undefined): NextCard | null => (d ? { card: String(d.accountName ?? ""), amount: num(d.regularOwedMinor), currency: String(d.currency ?? ""), dueOn: String(d.dueOn ?? ""), overdue: !!d.overdue } : null);
 const nextInstallment = (d: Raw | undefined): NextInstallment | null =>
   d ? { plan: String(d.planName ?? ""), card: String(d.accountName ?? ""), amount: num(d.remainingMinor), currency: String(d.currency ?? ""), dueOn: String(d.dueOn ?? ""), period: String(d.period ?? ""), overdue: !!d.overdue } : null;
+const monthDue = (m: Raw | undefined) => ({ cards: num(m?.cardsMinor), installments: num(m?.installmentsMinor), debts: num(m?.debtsMinor) });
 const category = (c: Raw): QuickCategory => ({ id: c.id ?? "", name: c.name ?? "", names: c.names ?? {}, systemNames: c.systemNames ?? {}, icon: c.icon ?? "", colour: c.colour ?? "", systemKey: c.systemKey ?? "" });
 
 const base = (ws: string) => `/api/finance/workspaces/${encodeURIComponent(ws)}`;
@@ -231,12 +236,14 @@ export function financeApi(c: AuthClient) {
       return {
         currency,
         netWorth: amountIn(r.netWorth, currency),
+        monthDue: monthDue((r.dueThisMonth as Raw[] | undefined)?.find((m) => m.currency === currency)),
         expense: amountIn(r.expense, currency),
         budget: b?.hasBudget ? { amount: num(b.budgetMinor), spent: num(b.spentMinor) } : undefined,
         overdueDebts: num(r.overdueDebts),
         overdueInstallments: num(r.overdueInstallments),
         nextDebt: nextDebt((r.upcomingDebts as Raw[] | undefined)?.[0]),
         nextCard: nextCard((r.upcomingCards as Raw[] | undefined)?.[0]),
+        dueCount: [r.upcomingDebtsTotal, r.upcomingInstallmentsTotal, r.upcomingCardsTotal].reduce<number>((n, v) => n + num(v), 0),
         nextInstallment: nextInstallment((r.upcomingInstallments as Raw[] | undefined)?.[0]),
       };
     },

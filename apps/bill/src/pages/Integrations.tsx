@@ -4,6 +4,7 @@ import type { Consumer, ConsumerSettingsSlot } from "@huponx/integration-client"
 import { SelectField } from "@huponx/ui-kit";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { AccountField } from "../components/AccountField";
 import { CategoryField } from "../components/CategoryField";
 import { MemberSelect } from "../components/MemberSelect";
 import type { Direction } from "../billApi";
@@ -15,6 +16,7 @@ interface BillSettings {
   visibility: "shared" | "personal";
   assigneeId: string;
   financeCategoryId: string;
+  financeAccountId: string;
 }
 
 /** The accounts linked at providers; the invoices they bring become bills with the settings chosen here (the key of the consumer is `bill`). */
@@ -25,7 +27,7 @@ export function IntegrationsPage() {
   const api = useMemo(() => integrationApi(client), [client]);
   const labels = integrationLabels(t);
   const consumers: Consumer[] = [{ id: "bill", label: t("integrations.consumerBill") }];
-  const defaults: BillSettings = { direction: "payable", visibility: "shared", assigneeId: userId, financeCategoryId: "" };
+  const defaults: BillSettings = { direction: "payable", visibility: "shared", assigneeId: userId, financeCategoryId: "", financeAccountId: "" };
 
   const slot: ConsumerSettingsSlot = (_consumer, value, onChange) => {
     const s = { ...defaults, ...value } as BillSettings;
@@ -57,6 +59,7 @@ export function IntegrationsPage() {
           </>
         ) : null}
         <CategoryField direction={s.direction} value={s.financeCategoryId} onChange={(id) => set({ financeCategoryId: id })} />
+        <AccountField label={t("integrations.account")} hint={t("integrations.accountHint")} value={s.financeAccountId} onChange={(id) => set({ financeAccountId: id })} />
       </>
     );
   };

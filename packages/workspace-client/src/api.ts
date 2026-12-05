@@ -74,6 +74,8 @@ export function workspaceApi(c: AuthClient) {
     create: (name: string) => c.api<{ workspace: RawWorkspace }>("POST", "/api/workspaces", { name }).then((r) => workspace(r.workspace)),
     rename: (id: string, name: string) => c.api<{ workspace: RawWorkspace }>("PUT", `/api/workspaces/${enc(id)}`, { name }).then((r) => workspace(r.workspace)),
     remove: (id: string) => c.api("DELETE", `/api/workspaces/${enc(id)}`),
+    /** Clears the data of a personal workspace (owner only); `confirm` must be "RESET". */
+    reset: (id: string, confirm: string) => c.api("POST", `/api/workspaces/${enc(id)}/reset`, { confirm }),
     leave: (id: string) => c.api("POST", `/api/workspaces/${enc(id)}/leave`, {}),
     members: (id: string) =>
       c

@@ -52,9 +52,11 @@
   "nav": {
     "home": "Home",
     "profile": "Profile",
+    "myActivity": "My activity",
     "security": "Security",
     "notifications": "Notifications",
-    "workspace": "Workspace"
+    "workspace": "Workspace",
+    "audit": "Workspace activity"
   },
   "home": {
     "greeting": "Hello, {{name}}",
@@ -69,6 +71,10 @@
     "finance": {
       "netWorth": "Net worth",
       "spent": "Spent this month",
+      "monthDue": "To pay this month",
+      "monthDueCards": "Cards {{amount}}",
+      "monthDueInstallments": "Installments {{amount}}",
+      "monthDueDebts": "Loans {{amount}}",
       "ofBudget": "of {{budget}}",
       "noBudget": "No budget set for this month.",
       "overdue_one": "{{count}} overdue debt",
@@ -81,6 +87,7 @@
       "dueInstallment": "{{plan}} · {{card}}",
       "dueOn": "Due {{date}}",
       "duePeriod": "Period {{period}}",
+      "dueMore": "+{{count}} more",
       "dueOverdue": "Overdue",
       "add": "Add transaction",
       "unavailable": "The numbers could not be loaded.",
@@ -155,6 +162,7 @@
       "month": "This month",
       "lastMonth": "Last month, up to the same day: {{value}}",
       "none": "No electricity account is linked in this workspace yet. Open the app to add one.",
+      "more": "+{{count}} more accounts",
       "unavailable": "The electricity usage could not be loaded."
     },
     "widgets": {
@@ -479,6 +487,16 @@
     "delete": "Delete workspace",
     "deleteConfirm": "This deletes the workspace and everything in it for every member. It cannot be undone.",
     "personalHint": "Your personal workspace is yours alone: it cannot be shared or deleted.",
+    "reset": {
+      "title": "Reset data",
+      "hint": "Start this workspace again from nothing. All your Money data (accounts, transactions, budgets, debts, savings goals, installments and your own categories), all your bills and recurring bills, and your integration connections are deleted. The workspace itself and your login stay. This cannot be undone.",
+      "button": "Reset data",
+      "dialogTitle": "Reset all data?",
+      "dialogDescription": "This deletes your Money data, your bills and your integration connections for good. It cannot be undone.",
+      "inputLabel": "Type RESET to confirm",
+      "confirm": "Reset everything",
+      "done": "Your data was reset."
+    },
     "members": "Members",
     "member": "Member",
     "email": "Email",
@@ -529,6 +547,48 @@
       "title": "New family workspace",
       "nameLabel": "Name",
       "submit": "Create"
+    }
+  },
+  "activity": {
+    "title": "Account activity",
+    "description": "Sign-ins and changes to your password, two-step verification and passkeys, with the address and device.",
+    "empty": "Nothing here yet.",
+    "refresh": "Refresh",
+    "workspaceTitle": "Workspace activity",
+    "workspaceDescription": "What was done in this workspace. Only owners and admins see this.",
+    "retention": "Events are kept for {{days}} days. Only owners and admins see this.",
+    "col": {
+      "when": "When",
+      "action": "What",
+      "result": "Result",
+      "device": "Address and device",
+      "target": "Item"
+    },
+    "result": {
+      "RESULT_SUCCESS": "Success",
+      "RESULT_FAILURE": "Failed",
+      "RESULT_DENIED": "Denied"
+    },
+    "export": {
+      "format": "Format",
+      "start": "Export",
+      "started": "Export queued. You get a message when the file is ready.",
+      "as": "Export {{format}}",
+      "more": "Choose the export format",
+      "download": "Download",
+      "formats": {
+        "EXPORT_FORMAT_CSV": "CSV",
+        "EXPORT_FORMAT_JSONL": "JSON lines",
+        "EXPORT_FORMAT_PDF": "PDF"
+      },
+      "state": {
+        "EXPORT_STATE_QUEUED": "Queued",
+        "EXPORT_STATE_RUNNING": "Running",
+        "EXPORT_STATE_DONE": "Ready",
+        "EXPORT_STATE_FAILED": "Failed",
+        "EXPORT_STATE_CANCELLED": "Cancelled",
+        "EXPORT_STATE_EXPIRED": "Expired"
+      }
     }
   }
 }

@@ -134,7 +134,7 @@ export function SpecEditor({ value, onChange, jsonError }: { value: string; onCh
       <details className="rounded-md border p-3 text-sm" data-testid="spec-reference">
         <summary className="cursor-pointer font-medium">{t("integrations.refTitle")}</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-xs text-muted-foreground">
-          {(["hosts", "insecure", "where", "fields", "auth", "datasets", "steps", "vars", "path", "funcs", "kinds"] as const).map((k) => (
+          {(["category", "hosts", "insecure", "where", "fields", "auth", "datasets", "steps", "vars", "path", "funcs", "kinds"] as const).map((k) => (
             <li key={k}>{t(`integrations.ref.${k}`)}</li>
           ))}
         </ul>

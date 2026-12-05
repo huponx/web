@@ -216,6 +216,9 @@ describe("integrations", () => {
     await user.type(screen.getByLabelText(/^Password/), "s3cret!");
     await user.click(screen.getByRole("combobox", { name: "Kind" }));
     await user.click(await screen.findByRole("option", { name: "To collect" }));
+    // the Finance account the payment form offers first for the bills of this connection
+    await user.click(screen.getByRole("combobox", { name: "Default Finance account" }));
+    await user.click(await screen.findByRole("option", { name: "Wallet · VND" }));
     await user.click(screen.getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path === "/api/integration/workspaces/f1/connections")).toBe(true));
     const post = calls.find((c) => c.method === "POST")!;
@@ -224,7 +227,7 @@ describe("integrations", () => {
       label: "EVN",
       values: { username: "ann", password: "s3cret!" },
       consumers: ["bill"],
-      consumerSettingsJson: JSON.stringify({ bill: { direction: "receivable", visibility: "shared", assigneeId: "ann", financeCategoryId: "" } }),
+      consumerSettingsJson: JSON.stringify({ bill: { direction: "receivable", visibility: "shared", assigneeId: "ann", financeCategoryId: "", financeAccountId: "a1" } }),
     });
     await waitFor(() => expect(document.body.innerHTML).not.toContain("s3cret!"));
   });

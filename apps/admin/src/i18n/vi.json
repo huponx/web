@@ -84,7 +84,8 @@
     "calendar": "Ngày nghỉ lễ",
     "money": "Tiền & Hoá đơn",
     "workspaces": "Workspace",
-    "integrations": "Tích hợp"
+    "integrations": "Tích hợp",
+    "audit": "Nhật ký kiểm toán"
   },
   "home": {
     "title": "Admin Portal",
@@ -958,6 +959,65 @@
       "icon": "Biểu tượng",
       "colour": "Màu",
       "default": "Mặc định",
+      "icons": {
+        "utensils": "Ăn uống",
+        "bus": "Xe buýt",
+        "house": "Nhà",
+        "receipt": "Hóa đơn",
+        "heart-pulse": "Sức khỏe",
+        "graduation-cap": "Giáo dục",
+        "gamepad-2": "Trò chơi",
+        "landmark": "Ngân hàng",
+        "hand-coins": "Tay cầm tiền",
+        "wallet": "Ví",
+        "banknote": "Tiền giấy",
+        "shopping-cart": "Giỏ hàng",
+        "shopping-bag": "Túi mua sắm",
+        "coffee": "Cà phê",
+        "car": "Ô tô",
+        "fuel": "Xăng",
+        "plane": "Máy bay",
+        "phone": "Điện thoại",
+        "wifi": "Wi-Fi",
+        "zap": "Điện",
+        "droplets": "Nước",
+        "shirt": "Quần áo",
+        "gift": "Quà tặng",
+        "baby": "Em bé",
+        "paw-print": "Thú cưng",
+        "dumbbell": "Thể hình",
+        "film": "Phim",
+        "music": "Nhạc",
+        "book-open": "Sách",
+        "briefcase": "Công việc",
+        "piggy-bank": "Tiết kiệm",
+        "trending-up": "Tăng trưởng",
+        "percent": "Phần trăm",
+        "wrench": "Sửa chữa",
+        "sparkles": "Lấp lánh",
+        "tag": "Nhãn"
+      },
+      "colours": {
+        "slate": "Xám",
+        "stone": "Nâu xám",
+        "red": "Đỏ",
+        "orange": "Cam",
+        "amber": "Hổ phách",
+        "yellow": "Vàng",
+        "lime": "Xanh chanh",
+        "green": "Xanh lá",
+        "emerald": "Xanh lục",
+        "teal": "Xanh ngọc",
+        "cyan": "Lam",
+        "sky": "Xanh da trời",
+        "blue": "Xanh dương",
+        "indigo": "Chàm",
+        "violet": "Tím",
+        "purple": "Tím đậm",
+        "fuchsia": "Hồng tím",
+        "pink": "Hồng",
+        "rose": "Hồng đậm"
+      },
       "names": "Tên theo ngôn ngữ",
       "position": "Thứ tự",
       "positionHint": "Danh mục xếp theo số này, rồi theo tên.",
@@ -1059,6 +1119,7 @@
     "errorPlace": "dòng {{line}}, cột {{column}}",
     "refTitle": "Spec có thể chứa gì",
     "ref": {
+      "category": "category: nhà cung cấp thuộc mảng nào (electricity, water, internet...), chữ thường, số và dấu gạch dưới. Mỗi app chỉ liệt kê nhà cung cấp thuộc mảng của mình, ví dụ app điện cần `electricity`. Không bắt buộc, nhưng nhà cung cấp không có category sẽ không hiện ở app nào đòi category.",
       "hosts": "allowedHosts: các máy chủ duy nhất engine được gọi (chỉ tên, như api.example.com). Mọi URL phải bắt đầu bằng https:// và một trong số đó.",
       "where": "where (trong bước): biểu thức đọc trên từng phần tử; nếu sai thì bỏ phần tử đó. Hàm: and, or, not, gte, lte.",
       "insecure": "insecureHosts: các máy chủ trong allowedHosts được gọi qua http:// (chỉ cho nhà cung cấp không có https hợp lệ; thông tin đăng nhập khi đó đi qua mạng không mã hóa).",
@@ -1086,6 +1147,145 @@
       "on": "Đang bật",
       "off": "Đang tắt",
       "offOnSave": "Lưu spec đã đổi tạo ra phiên bản mới chưa kiểm thử: nhà cung cấp sẽ bị tắt cho đến khi qua kiểm thử (bước 2) và được bật lại (bước 3)."
+    }
+  },
+  "audit": {
+    "title": "Nhật ký kiểm toán",
+    "intro": "Ai đã làm gì và khi nào: đăng nhập, thay đổi không gian làm việc, thanh toán, tài chính và từ điển. Sự kiện không thể chỉnh sửa.",
+    "refresh": "Làm mới",
+    "details": "Chi tiết",
+    "tab": {
+      "events": "Sự kiện",
+      "retention": "Lưu trữ",
+      "exports": "Xuất tệp",
+      "alerts": "Quy tắc cảnh báo",
+      "verify": "Toàn vẹn"
+    },
+    "filter": {
+      "category": "Danh mục",
+      "action": "Hành động",
+      "actor": "Mã người dùng",
+      "workspace": "Mã không gian",
+      "severity": "Mức độ tối thiểu",
+      "result": "Kết quả",
+      "from": "Từ",
+      "to": "Đến",
+      "any": "Bất kỳ"
+    },
+    "severity": {
+      "SEVERITY_INFO": "Thông tin",
+      "SEVERITY_WARN": "Cảnh báo",
+      "SEVERITY_CRITICAL": "Nghiêm trọng"
+    },
+    "result": {
+      "RESULT_SUCCESS": "Thành công",
+      "RESULT_FAILURE": "Thất bại",
+      "RESULT_DENIED": "Bị từ chối"
+    },
+    "col": {
+      "when": "Thời gian",
+      "action": "Hành động",
+      "actor": "Người thực hiện",
+      "target": "Đối tượng",
+      "workspace": "Không gian",
+      "severity": "Mức độ",
+      "result": "Kết quả",
+      "status": "Trạng thái"
+    },
+    "export": {
+      "format": "Định dạng",
+      "start": "Xuất",
+      "started": "Đã xếp hàng xuất tệp. Bạn sẽ nhận thông báo khi tệp sẵn sàng.",
+      "rows": "Số dòng",
+      "expires": "Hết hạn",
+      "download": "Tải xuống",
+      "formats": {
+        "EXPORT_FORMAT_CSV": "CSV",
+        "EXPORT_FORMAT_JSONL": "JSON lines",
+        "EXPORT_FORMAT_PDF": "PDF"
+      },
+      "state": {
+        "EXPORT_STATE_QUEUED": "Đang chờ",
+        "EXPORT_STATE_RUNNING": "Đang chạy",
+        "EXPORT_STATE_DONE": "Sẵn sàng",
+        "EXPORT_STATE_FAILED": "Lỗi",
+        "EXPORT_STATE_CANCELLED": "Đã hủy",
+        "EXPORT_STATE_EXPIRED": "Hết hạn"
+      },
+      "as": "Xuất {{format}}",
+      "more": "Chọn định dạng xuất"
+    },
+    "retention": {
+      "global": "Mọi sự kiện",
+      "globalIntro": "Thời gian giữ sự kiện trước khi xóa vĩnh viễn.",
+      "days": "Số ngày",
+      "foreverHint": "0 là giữ mãi mãi.",
+      "range": "Nhập số nguyên từ {{min}} đến {{max}}.",
+      "remove": "Dùng mặc định",
+      "saved": "Đã lưu thời gian lưu trữ.",
+      "categories": "Theo danh mục",
+      "newCategory": "Danh mục",
+      "add": "Thêm",
+      "workspaces": "Theo không gian",
+      "newWorkspace": "Mã không gian",
+      "forever": "Mãi mãi",
+      "purge": "Xóa sự kiện hết hạn ngay",
+      "purgeIntro": "Tiến trình nền xóa sự kiện hết hạn mỗi ngày. Sự kiện đã xóa không thể khôi phục.",
+      "confirmPurge": "Xóa ngay mọi sự kiện cũ hơn thời gian lưu trữ? Không thể hoàn tác.",
+      "purgeQueued": "Đã xếp hàng xóa.",
+      "state": {
+        "pending": "Đang chờ tiến trình nền",
+        "running": "Đang chạy",
+        "done": "Hoàn tất",
+        "failed": "Lỗi"
+      },
+      "deleted": "Đã xóa {{count}} sự kiện"
+    },
+    "alerts": {
+      "name": "Tên",
+      "match": "Khớp",
+      "when": "Kích hoạt",
+      "enabled": "Bật",
+      "on": "Bật",
+      "off": "Tắt",
+      "add": "Thêm quy tắc",
+      "actionPrefix": "Hành động bắt đầu bằng",
+      "threshold": "Số sự kiện",
+      "window": "Khoảng thời gian (giây)",
+      "groupBy": "Đếm theo",
+      "cooldown": "Nghỉ sau cảnh báo (giây)",
+      "recipients": "Mã người dùng nhận tin",
+      "recipientsHint": "Nhiều mã cách nhau bằng dấu phẩy.",
+      "saved": "Đã lưu quy tắc.",
+      "confirmDelete": "Xóa quy tắc {{name}}?",
+      "group": {
+        "any": "Tất cả",
+        "actor": "Người dùng",
+        "ip": "Địa chỉ IP",
+        "workspace": "Không gian"
+      },
+      "whenValue": "{{count}} sự kiện trong {{seconds}} giây"
+    },
+    "verify": {
+      "intro": "Kiểm tra rằng không sự kiện nào bị sửa hoặc xóa kể từ khi ghi nhận.",
+      "run": "Kiểm tra ngay",
+      "broken": "Hỏng tại sự kiện {{id}}: {{reason}}",
+      "ok": "Đã kiểm tra {{count}} sự kiện: toàn vẹn."
+    },
+    "detail": {
+      "title": "Chi tiết sự kiện",
+      "service": "Dịch vụ",
+      "visibility": "Ai xem được",
+      "ip": "Địa chỉ IP",
+      "request": "Yêu cầu",
+      "id": "Mã sự kiện",
+      "hash": "Mã băm",
+      "metadata": "Dữ liệu kèm theo"
+    },
+    "visibility": {
+      "VISIBILITY_INTERNAL": "Quản trị viên",
+      "VISIBILITY_WORKSPACE": "Chủ sở hữu và quản trị viên không gian",
+      "VISIBILITY_SELF": "Chính người dùng"
     }
   }
 }

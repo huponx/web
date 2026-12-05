@@ -30,6 +30,8 @@
     "save": "Lưu",
     "nextMonth": "Tháng sau",
     "previousMonth": "Tháng trước",
+    "previousYear": "Năm trước",
+    "nextYear": "Năm sau",
     "privateAccount": "Tài khoản riêng tư",
     "someone": "Ai đó",
     "you": "Bạn",
@@ -68,6 +70,16 @@
     "delete": "Xóa workspace",
     "deleteConfirm": "Thao tác này xóa workspace và mọi thứ trong đó của mọi thành viên. Không thể hoàn tác.",
     "personalHint": "Workspace cá nhân chỉ của riêng bạn: không thể chia sẻ hay xóa.",
+    "reset": {
+      "title": "Đặt lại dữ liệu",
+      "hint": "Bắt đầu lại không gian này từ đầu. Toàn bộ dữ liệu Money (tài khoản, giao dịch, ngân sách, khoản nợ, mục tiêu tiết kiệm, trả góp và danh mục do bạn tạo), toàn bộ hóa đơn và hóa đơn định kỳ, cùng các kết nối tích hợp sẽ bị xóa. Không gian và tài khoản đăng nhập của bạn vẫn còn. Không thể hoàn tác.",
+      "button": "Đặt lại dữ liệu",
+      "dialogTitle": "Đặt lại toàn bộ dữ liệu?",
+      "dialogDescription": "Hành động này xóa vĩnh viễn dữ liệu Money, hóa đơn và các kết nối tích hợp của bạn. Không thể hoàn tác.",
+      "inputLabel": "Gõ RESET để xác nhận",
+      "confirm": "Đặt lại tất cả",
+      "done": "Đã đặt lại dữ liệu."
+    },
     "members": "Thành viên",
     "member": "Thành viên",
     "email": "Email",
@@ -400,6 +412,11 @@
     "byMonth": "Lọc theo tháng",
     "anyMonth": "Mọi tháng",
     "onePeriodsOnly": "Hiện mọi hóa đơn",
+    "templateChip": "Các kỳ của \"{{name}}\"",
+    "thisTemplate": "hóa đơn định kỳ này",
+    "showAll": "Hiện mọi hóa đơn",
+    "removeFilter": "Bỏ bộ lọc: {{name}}",
+    "done": "Xong",
     "empty": "Chưa có hóa đơn nào.",
     "noMatch": "Không có hóa đơn nào phù hợp.",
     "filters": "Bộ lọc",
@@ -859,6 +876,8 @@
     "direction": "Loại",
     "visibility": "Ai nhìn thấy",
     "assignee": "Người phụ trách",
-    "category": "Danh mục"
+    "category": "Danh mục",
+    "account": "Tài khoản Finance mặc định",
+    "accountHint": "Form thanh toán chọn sẵn tài khoản này cho các hóa đơn do kết nối này nhập vào (tài khoản tiền đi ra, hoặc tiền đi vào với hóa đơn cần thu). Bạn vẫn đổi được."
   }
 }

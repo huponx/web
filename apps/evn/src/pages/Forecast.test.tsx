@@ -84,7 +84,7 @@ describe("forecast", () => {
   });
 
   it("does not ask for invoices when the provider brings none", async () => {
-    const api = fakeApi(series("2026-12-01", "2026-12-09", 5), { providers: async () => [{ id: "evn-p", name: "EVN", enabled: true, specVersion: 1, fields: [], kinds: ["usage"], tested: true }] });
+    const api = fakeApi(series("2026-12-01", "2026-12-09", 5), { providers: async () => [{ id: "evn-p", name: "EVN", enabled: true, specVersion: 1, fields: [], kinds: ["usage"], tested: true, category: "electricity" }] });
     renderPage(<Forecast />, { url: "forecast", api });
     await screen.findByText("Projected for the month");
     // the days and the months of usage, and no invoices

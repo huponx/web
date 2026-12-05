@@ -66,6 +66,16 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
   const money = (minor: number) => formatMoney(minor, summary?.currency ?? "", lang);
   const budget = summary?.budget;
   const pct = budget && budget.amount > 0 ? (budget.spent / budget.amount) * 100 : 0;
+  // what is to be paid by the end of the month, and of what: only the kinds that have something
+  const md = summary?.monthDue;
+  const monthDueTotal = md ? md.cards + md.installments + md.debts : 0;
+  const monthDueParts = md
+    ? [
+        md.cards > 0 ? t("home.finance.monthDueCards", { amount: money(md.cards) }) : "",
+        md.installments > 0 ? t("home.finance.monthDueInstallments", { amount: money(md.installments) }) : "",
+        md.debts > 0 ? t("home.finance.monthDueDebts", { amount: money(md.debts) }) : "",
+      ].filter(Boolean)
+    : [];
   // what is due soon: the next installment period, card payment and debt payment, the soonest first
   const due: { testId: string; dueOn: string; row: Omit<DueRowProps, "testId"> }[] = [];
   if (summary?.nextInstallment) {
@@ -149,6 +159,23 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
               </div>
             </div>
             {budget ? <Progress value={Math.min(100, pct)} tone={progressTone(pct)} aria-label={t("home.finance.budgetUsed")} className="h-2" /> : <p className="text-sm text-muted-foreground">{t("home.finance.noBudget")}</p>}
+            {monthDueTotal > 0 ? (
+              <div data-testid="finance-month-due">
+                <p className="text-sm text-muted-foreground">{t("home.finance.monthDue")}</p>
+                <p className="text-2xl font-semibold tabular-nums" data-testid="finance-month-due-total">
+                  <FitText>
+                    <MaskedValue masked={hide} showLabel={t("home.finance.show")} hideLabel={t("home.finance.hide")}>
+                      {money(monthDueTotal)}
+                    </MaskedValue>
+                  </FitText>
+                </p>
+                <p className="text-sm text-muted-foreground" data-testid="finance-month-due-split">
+                  <MaskedValue masked={hide} showLabel={t("home.finance.show")} hideLabel={t("home.finance.hide")}>
+                    {monthDueParts.join(" · ")}
+                  </MaskedValue>
+                </p>
+              </div>
+            ) : null}
             {summary.overdueDebts > 0 ? (
               <p className="flex items-center gap-2 text-sm text-warning-ink" data-testid="finance-overdue">
                 <TriangleAlert className="size-4" aria-hidden="true" />
@@ -169,6 +196,11 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
                     <DueRow key={x.testId} {...x.row} testId={x.testId} />
                   ))}
                 </ul>
+                {summary.dueCount > due.length ? (
+                  <a href={`${base}w/${encodeURIComponent(workspaceId)}/dashboard`} className="self-start text-sm text-primary underline-offset-4 hover:underline" data-testid="finance-more-due">
+                    {t("home.finance.dueMore", { count: summary.dueCount - due.length })}
+                  </a>
+                ) : null}
               </div>
             ) : null}
             <Button className="w-full" onClick={() => setAdding(true)}>

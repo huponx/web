@@ -25,6 +25,8 @@ export interface UiMessages {
 export interface PickerMessages {
   select: string;
   selectDate: string;
+  selectMonth: string;
+  thisMonth: string;
   selectTime: string;
   selectDateTime: string;
   today: string;
@@ -65,6 +67,8 @@ export const defaultMessages: UiMessages = {
   pickers: {
     select: "Select",
     selectDate: "Select date",
+    selectMonth: "Select month",
+    thisMonth: "This month",
     selectTime: "Select time",
     selectDateTime: "Date and time",
     today: "Today",
@@ -95,6 +99,8 @@ const pickerTexts: Record<string, PickerMessages> = {
   vi: {
     select: "Chọn",
     selectDate: "Chọn ngày",
+    selectMonth: "Chọn tháng",
+    thisMonth: "Tháng này",
     selectTime: "Chọn giờ",
     selectDateTime: "Ngày và giờ",
     today: "Hôm nay",

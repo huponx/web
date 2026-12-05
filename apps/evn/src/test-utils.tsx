@@ -19,7 +19,7 @@ export const NO_INTEGRATION = ["workspace:workspace:read"];
 /** The day every test starts on. */
 export const TODAY = "2026-12-10";
 
-export const mkProvider = (over: Partial<Provider> = {}): Provider => ({ id: "evn-p", name: "EVN", enabled: true, specVersion: 1, fields: [], kinds: ["usage", "invoice"], tested: true, ...over });
+export const mkProvider = (over: Partial<Provider> = {}): Provider => ({ id: "evn-p", name: "EVN", enabled: true, specVersion: 1, fields: [], kinds: ["usage", "invoice"], tested: true, category: "electricity", ...over });
 
 export const mkConnection = (over: Partial<Connection> = {}): Connection => ({
   id: "c1",

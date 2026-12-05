@@ -21,6 +21,8 @@ export interface Provider {
   /** invoice | usage */
   kinds: string[];
   tested: boolean;
+  /** What the provider is about (electricity, water, internet...); empty when its spec says nothing. */
+  category: string;
   updatedAt?: string;
 }
 
@@ -152,6 +154,7 @@ interface RawProvider {
   fields?: RawField[];
   kinds?: string[];
   tested?: boolean;
+  category?: string;
   updatedAt?: string;
 }
 interface RawConnection {
@@ -195,6 +198,7 @@ const provider = (p: RawProvider = {}): Provider => ({
   fields: (p.fields ?? []).map((f) => ({ key: f.key ?? "", label: f.label ?? "", secret: f.secret ?? false, optional: f.optional ?? false })),
   kinds: p.kinds ?? [],
   tested: p.tested ?? false,
+  category: p.category ?? "",
   updatedAt: p.updatedAt,
 });
 

@@ -1,4 +1,4 @@
-import { ActionLabel, Actions, Badge, Button, DataTable, DoneAlert, ErrorAlert, iconTone, Loading, ResponsiveDialog, ROW_ACTION, SelectField, TextField, tone, useAction, useConfirm, useLoad } from "@huponx/ui-kit";
+import { ActionLabel, Actions, Badge, Button, DataTable, DeleteCard, DoneAlert, ErrorAlert, iconTone, Loading, ResponsiveDialog, ROW_ACTION, SelectField, TextField, tone, TypeToConfirmDialog, useAction, useConfirm, useLoad } from "@huponx/ui-kit";
 import { Check, Copy, Crown, LogOut, RefreshCw, Trash2, UserMinus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -12,7 +12,7 @@ export interface WorkspaceSettingsProps {
   userId: string;
   labels: WorkspaceLabels;
   /** After a rename, a leave or a delete: the app reloads the list (and leaves the workspace when it is gone). */
-  onChanged: (what: "renamed" | "left" | "deleted") => void;
+  onChanged: (what: "renamed" | "left" | "deleted" | "reset") => void;
 }
 
 const manage = (r: Role) => r === "owner" || r === "admin";
@@ -26,6 +26,7 @@ export function WorkspaceSettings({ api, workspace, userId, labels, onChanged }:
   const { confirm, dialog } = useConfirm(labels.confirm);
   const [name, setName] = useState(workspace.name);
   const [inviteLink, setInviteLink] = useState("");
+  const [resetOpen, setResetOpen] = useState(false);
   useEffect(() => setName(workspace.name), [workspace.name]);
 
   async function rename(e: FormEvent) {
@@ -40,10 +41,40 @@ export function WorkspaceSettings({ api, workspace, userId, labels, onChanged }:
     if (!(await confirm({ message: labels.settings.deleteConfirm, confirmLabel: labels.settings.delete }))) return;
     if ((await act.run(() => api.remove(workspace.id))) !== undefined) onChanged("deleted");
   }
+  async function reset() {
+    if ((await act.run(() => api.reset(workspace.id, "RESET"), labels.reset.done)) !== undefined) {
+      setResetOpen(false);
+      onChanged("reset");
+    }
+  }
   const who = (m: Member) => m.displayName || m.email;
 
   if (!family) {
-    return <p className="text-sm text-muted-foreground">{labels.settings.personalHint}</p>;
+    return (
+      <div className="flex flex-col gap-6">
+        <p className="text-sm text-muted-foreground">{labels.settings.personalHint}</p>
+        {/* only the owner of a personal workspace may start it again; the server checks the role, the kind and the word */}
+        {workspace.role === "owner" ? (
+          <>
+            <DoneAlert watch={act.doneId}>{act.done}</DoneAlert>
+            <DeleteCard title={labels.reset.title} description={labels.reset.hint} label={labels.reset.button} onDelete={() => setResetOpen(true)} />
+            <TypeToConfirmDialog
+              open={resetOpen}
+              onOpenChange={setResetOpen}
+              title={labels.reset.dialogTitle}
+              description={labels.reset.dialogDescription}
+              phrase="RESET"
+              inputLabel={labels.reset.inputLabel}
+              confirmLabel={labels.reset.confirm}
+              cancelLabel={labels.confirm.cancel}
+              onConfirm={() => void reset()}
+              busy={act.busy}
+              error={act.error}
+            />
+          </>
+        ) : null}
+      </div>
+    );
   }
   return (
     <div className="flex flex-col gap-6">

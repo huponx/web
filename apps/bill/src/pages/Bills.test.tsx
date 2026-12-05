@@ -46,6 +46,7 @@ describe("bills", () => {
     await user.click(screen.getByTestId("toggle-filters"));
     await user.click(screen.getByRole("combobox", { name: "Sort by" }));
     await user.click(await screen.findByRole("option", { name: "Amount" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0));
   });
 
@@ -104,14 +105,17 @@ describe("bills", () => {
     const user = userEvent.setup();
     renderPage(<Bills />, { url: "bills", api });
     await screen.findAllByTestId("bill-line");
-    await user.click(screen.getByTestId("toggle-filters"));
+    // the search stays on the page; the other filters and the sort are in the sheet of the filter button
     await user.type(screen.getByRole("searchbox", { name: "Search" }), "rent");
     await waitFor(() => expect(last(api)).toMatchObject({ query: "rent" }));
+    await user.click(screen.getByTestId("toggle-filters"));
     // the categories are those of Finance, in the language of the app
     await user.click(screen.getByRole("combobox", { name: "Category" }));
     await user.click(await screen.findByRole("option", { name: "Rent" }));
     await waitFor(() => expect(last(api)).toMatchObject({ financeCategoryId: "c2" }));
-    await user.click(screen.getByRole("button", { name: "Filter by month" }));
+    // the month is a box that opens the months of a year
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    await user.click(await screen.findByRole("button", { name: "This month" }));
     await waitFor(() => expect(last(api)).toMatchObject({ month: thisMonth() }));
     await user.click(screen.getByRole("combobox", { name: "Sort by" }));
     await user.click(await screen.findByRole("option", { name: "Amount" }));
@@ -124,11 +128,11 @@ describe("bills", () => {
     const user = userEvent.setup();
     renderPage(<Bills />, { url: "bills", api });
     await screen.findAllByTestId("bill-line");
-    await user.click(screen.getByTestId("toggle-filters"));
-    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
     await user.type(screen.getByRole("searchbox", { name: "Search" }), "rent");
+    await user.click(screen.getByTestId("toggle-filters"));
     await user.click(await screen.findByRole("button", { name: "Clear filters" }));
     await waitFor(() => expect(last(api)).toMatchObject({ query: "" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveValue("");
   });
 
@@ -221,5 +225,62 @@ describe("bills", () => {
     renderPage(<Bills />, { url: "bills", api: list(), perms: READ });
     await screen.findAllByTestId("bill-line");
     expect(screen.queryByRole("button", { name: "New bill" })).toBeNull();
+  });
+
+  it("on a phone writes the filters that are on as chips above the list, and one tap on a chip turns it off", async () => {
+    const api = list();
+    const user = userEvent.setup();
+    renderPage(<Bills />, { url: "bills", api, family: true });
+    await screen.findAllByTestId("bill-line");
+    expect(screen.queryByTestId("active-filters")).toBeNull();
+    await user.click(screen.getByTestId("toggle-filters"));
+    await user.click(screen.getByRole("combobox", { name: "Member" }));
+    await user.click(await screen.findByRole("option", { name: "Bob" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    const chips = await screen.findByTestId("active-filters");
+    expect(within(chips).getByText("Bob")).toBeTruthy();
+    expect(screen.getByTestId("toggle-filters")).toHaveTextContent("1");
+    await user.click(within(chips).getByRole("button", { name: "Remove the filter: Member" }));
+    await waitFor(() => expect(last(api)).toMatchObject({ memberId: "" }));
+    expect(screen.queryByTestId("active-filters")).toBeNull();
+  });
+
+  it("shows the recurring bill of the link as a chip, with its name, and one tap shows every bill again", async () => {
+    const user = userEvent.setup();
+    renderPage(<Bills />, { url: "bills?template=t1", api: list() });
+    await screen.findAllByTestId("bill-line");
+    const chips = await screen.findByTestId("active-filters");
+    expect(await within(chips).findByText(/Periods of "/)).toBeTruthy();
+    await user.click(within(chips).getByRole("button", { name: "Show all bills" }));
+    await waitFor(() => expect(screen.queryByTestId("active-filters")).toBeNull());
+  });
+});
+
+describe("bills on a wide screen", () => {
+  const wideMedia = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({ ...wideMedia(query), matches: /min-width/.test(query) })) as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = wideMedia;
+  });
+
+  it("keeps every filter in sight in one row, with the sort next to the tabs", async () => {
+    const api = list();
+    const user = userEvent.setup();
+    renderPage(<Bills />, { url: "bills", api, family: true });
+    await screen.findAllByTestId("bill-line");
+    expect(screen.queryByTestId("toggle-filters")).toBeNull();
+    expect(screen.getByRole("searchbox", { name: "Search" })).toBeTruthy();
+    for (const name of ["Kind", "Category", "Member", "Month", "Sort by"]) expect(screen.getByRole(name === "Month" ? "button" : "combobox", { name })).toBeTruthy();
+    // the month opens a grid and is chosen from it
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    await user.click(await screen.findByRole("button", { name: "This month" }));
+    await waitFor(() => expect(last(api)).toMatchObject({ month: thisMonth() }));
+    // the box stays where it was, and "Clear filters" shows under the row
+    const clear = await screen.findByRole("button", { name: "Clear filters" });
+    await user.click(clear);
+    await waitFor(() => expect(last(api)).toMatchObject({ month: "" }));
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   });
 });

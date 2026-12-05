@@ -24,6 +24,8 @@ export interface ConnectionsPageProps {
   locale?: string;
   /** Follow the realtime stream: the list reads again when a sync ends or another device changes a connection. Needs the AuthProvider of auth-client. */
   live?: boolean;
+  /** Only the providers of this category (`electricity`...) and the accounts linked at them: an app about one thing does not list the accounts of another. */
+  category?: string;
 }
 
 /** Its own component so that the hook (and the AuthProvider it needs) is there only when the page is live. */
@@ -33,7 +35,7 @@ function Live({ workspaceId, onChange }: { workspaceId: string; onChange: () => 
 }
 
 /** The accounts a workspace has linked at providers: status, last sync, and the actions (sync, pause, new password, delete). */
-export function ConnectionsPage({ api, workspaceId, labels, consumers, consumerDefaults, consumerSettings, locale, live }: ConnectionsPageProps) {
+export function ConnectionsPage({ api, workspaceId, labels, consumers, consumerDefaults, consumerSettings, locale, live, category }: ConnectionsPageProps) {
   const list = useLoad(() => Promise.all([api.connections(workspaceId), api.providers()]), [api, workspaceId]);
   const act = useAction();
   const { confirm, dialog } = useConfirm(labels.confirm);
@@ -41,7 +43,9 @@ export function ConnectionsPage({ api, workspaceId, labels, consumers, consumerD
   const [password, setPassword] = useState<Connection>();
   const [editing, setEditing] = useState<Connection>();
   const [coding, setCoding] = useState<string>(); // the id of the connection whose code is being typed
-  const [connections, providers] = list.data ?? [undefined, undefined];
+  const [allConnections, allProviders] = list.data ?? [undefined, undefined];
+  const providers = category ? allProviders?.filter((p) => p.category === category) : allProviders;
+  const connections = category && providers ? allConnections?.filter((c) => providers.some((p) => p.id === c.providerId)) : allConnections;
   const name = (c: Connection) => c.label || c.providerName;
   const when = (v?: string) => (v ? new Date(v).toLocaleString(locale) : labels.never);
 
