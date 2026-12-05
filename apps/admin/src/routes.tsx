@@ -4,6 +4,7 @@ import {
   BookOpen,
   Building2,
   CalendarDays,
+  Construction,
   Plug,
   Wallet,
   FileText,
@@ -29,6 +30,7 @@ import { Exchange } from "./pages/Exchange";
 import { ExchangeForm } from "./pages/ExchangeForm";
 import { Home } from "./pages/Home";
 import { Integrations } from "./pages/Integrations";
+import { Maintenance } from "./pages/Maintenance";
 import { Money } from "./pages/Money";
 import { Workspaces } from "./pages/Workspaces";
 import { RoleForm } from "./pages/RoleForm";
@@ -164,6 +166,14 @@ export const routes: AppRoute[] = [
     needs: ROUTES.putUiStyle,
     element: <SystemSettings />,
     testId: "nav-system",
+  },
+  {
+    path: "/maintenance",
+    labelKey: "nav.maintenance",
+    icon: Construction,
+    needs: ROUTES.systemMaintenance,
+    element: <Maintenance />,
+    testId: "nav-maintenance",
   },
 ];
 

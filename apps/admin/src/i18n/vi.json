@@ -85,7 +85,8 @@
     "money": "Tiền & Hoá đơn",
     "workspaces": "Workspace",
     "integrations": "Tích hợp",
-    "audit": "Nhật ký kiểm toán"
+    "audit": "Nhật ký kiểm toán",
+    "maintenance": "Bảo trì"
   },
   "home": {
     "title": "Admin Portal",
@@ -1287,5 +1288,49 @@
       "VISIBILITY_WORKSPACE": "Chủ sở hữu và quản trị viên không gian",
       "VISIBILITY_SELF": "Chính người dùng"
     }
+  },
+  "maintenance": {
+    "announce": "Sắp bảo trì hệ thống",
+    "announceAt": "Sắp bảo trì lúc {{time}}",
+    "block": "Hệ thống đang bảo trì, vui lòng quay lại sau",
+    "retry": "Vui lòng thử lại sau khoảng {{minutes}} phút",
+    "close": "Đóng"
+  },
+  "maintenancePage": {
+    "title": "Bảo trì",
+    "intro": "Báo trước cho người dùng về đợt bảo trì hoặc chặn các ứng dụng web trong lúc bảo trì. Trạng thái nằm ở cổng gateway và tự kết thúc khi hết thời lượng.",
+    "current": "Trạng thái hiện tại",
+    "modeOff": "Tắt",
+    "modeAnnounce": "Thông báo",
+    "modeBlock": "Chặn",
+    "state": {
+      "off": "Không có đợt bảo trì nào.",
+      "announce": "Đã báo trước bảo trì: người dùng thấy banner và vẫn làm việc bình thường.",
+      "block": "Đang bảo trì: người dùng bị chặn và thấy banner."
+    },
+    "expiresAt": "Tự kết thúc lúc {{time}}",
+    "startsAtShown": "Bắt đầu lúc {{time}}",
+    "form": "Đặt trạng thái bảo trì",
+    "mode": "Chế độ",
+    "message": "Thông báo cho người dùng",
+    "messageHint": "Hiện trong banner. Không bắt buộc.",
+    "startsAt": "Giờ bắt đầu",
+    "startsAtHint": "Không bắt buộc: lúc đợt bảo trì được báo trước sẽ bắt đầu.",
+    "duration": "Thời lượng",
+    "durationHint": "Trạng thái tự kết thúc sau thời gian này, kể cả khi không ai tắt.",
+    "willEnd": "Kết thúc lúc {{time}}",
+    "d15": "15 phút",
+    "d30": "30 phút",
+    "d60": "1 giờ",
+    "d120": "2 giờ",
+    "d360": "6 giờ",
+    "d1440": "24 giờ",
+    "apply": "Áp dụng",
+    "switchOff": "Tắt bảo trì",
+    "applied": "Đã lưu trạng thái bảo trì",
+    "cleared": "Đã tắt bảo trì",
+    "confirmBlock": "Chặn các ứng dụng web?",
+    "confirmBlockMessage": "Mọi người dùng bị chặn và thấy banner bảo trì cho đến khi bạn tắt hoặc đến {{time}}. Bạn vẫn vào được trang này; các tác vụ nền không bị dừng.",
+    "confirmBlockLabel": "Chặn ngay"
   }
 }

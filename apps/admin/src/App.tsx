@@ -1,4 +1,4 @@
-import { AccountMenu, HeaderNotifications, RequireAuth, useAuth } from "@huponx/auth-client";
+import { AccountMenu, HeaderNotifications, MaintenanceBanner, RequireAuth, useAuth } from "@huponx/auth-client";
 import { AppShell, Button, PageMessage, systemStyleOf, translateApiError, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, SystemStyleReply, NavItem, ShellLabels, ShellLink } from "@huponx/ui-kit";
 import { useTranslation } from "react-i18next";
@@ -65,6 +65,7 @@ function Shell() {
       link={link}
       labels={labels}
       userMenu={<AccountMenu languages={languages} languageStorageKey={LANGUAGE_STORAGE_KEY} portalUrl={window.__env__?.PORTAL_URL} settings={{ to: "/settings", labelKey: "nav.settings" }} />}
+      banner={<MaintenanceBanner />}
       notifications={<HeaderNotifications />}
     >
       <Routes>

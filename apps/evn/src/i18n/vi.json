@@ -472,5 +472,12 @@
       "avgPerDay": "EVN trung bình mỗi ngày",
       "evnAverage": "EVN trung bình"
     }
+  },
+  "maintenance": {
+    "announce": "Sắp bảo trì hệ thống",
+    "announceAt": "Sắp bảo trì lúc {{time}}",
+    "block": "Hệ thống đang bảo trì, vui lòng quay lại sau",
+    "retry": "Vui lòng thử lại sau khoảng {{minutes}} phút",
+    "close": "Đóng"
   }
 }

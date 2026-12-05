@@ -1,5 +1,5 @@
 export { ApiError, createClient } from "./client";
-export type { AuthClient, ClientOptions, Me } from "./client";
+export type { AuthClient, ClientOptions, Maintenance, MaintenanceUpdate, Me } from "./client";
 export { AuthProvider, Can, RequireAuth, useAuth } from "./react";
 export type { Auth, AuthState, CanProps, RequireAuthProps } from "./react";
 export { readEnv } from "./env";
@@ -13,3 +13,5 @@ export { AVATAR_CHANGED, announceAvatarChanged } from "./avatar-events";
 export { AccountMenu, useLanguage } from "./account-menu";
 export type { AccountMenuProps } from "./account-menu";
 export { HeaderNotifications } from "./header-notifications";
+export { MaintenanceBanner, useMaintenance } from "./maintenance";
+export type { MaintenanceBannerProps } from "./maintenance";

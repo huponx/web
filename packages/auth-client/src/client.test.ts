@@ -167,3 +167,37 @@ describe("logout", () => {
     expect(navigated).toEqual(["https://dict.example.com/"]);
   });
 });
+
+describe("setMaintenance and clearMaintenance", () => {
+  it("PUT the state with the cookie and the CSRF token, and tell the listeners", async () => {
+    const { client, calls } = setup((c) => (c.url.endsWith("/auth/me") ? json(200, me) : json(200, { mode: "block", message: "m", retry_after: 300, expires_at: "2030-01-01T01:00:00Z" })));
+    let told = 0;
+    client.onMaintenance(() => told++);
+    const m = await client.setMaintenance({ mode: "block", message: "m", ttl_seconds: 3600 });
+    expect(m).toEqual({ mode: "block", message: "m", retry_after: 300, expires_at: "2030-01-01T01:00:00Z" });
+    const put = calls.find((c) => c.init.method === "PUT")!;
+    expect(put.url).toBe("https://api.example.com/api/system/maintenance");
+    expect(header(put, "Csrf-Token")).toBe("csrf-1");
+    expect(JSON.parse(String(put.init.body))).toEqual({ mode: "block", message: "m", ttl_seconds: 3600 });
+    expect(told).toBe(1);
+  });
+
+  it("DELETE switches it off and tells the listeners", async () => {
+    const { client, calls } = setup((c) => (c.url.endsWith("/auth/me") ? json(200, me) : json(200, { mode: "off" })));
+    let told = 0;
+    client.onMaintenance(() => told++);
+    expect(await client.clearMaintenance()).toEqual({ mode: "off" });
+    const del = calls.find((c) => c.init.method === "DELETE")!;
+    expect(del.url).toBe("https://api.example.com/api/system/maintenance");
+    expect(header(del, "Csrf-Token")).toBe("csrf-1");
+    expect(told).toBe(1);
+  });
+
+  it("an error of the gateway rejects and does not tell the listeners", async () => {
+    const { client } = setup((c) => (c.url.endsWith("/auth/me") ? json(200, me) : json(403, { error: { code: "forbidden", message: "no" } })));
+    let told = 0;
+    client.onMaintenance(() => told++);
+    await expect(client.setMaintenance({ mode: "announce", ttl_seconds: 60 })).rejects.toMatchObject({ status: 403, code: "forbidden" });
+    expect(told).toBe(0);
+  });
+});

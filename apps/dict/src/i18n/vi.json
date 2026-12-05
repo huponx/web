@@ -456,5 +456,12 @@
     "pickHint": "Từ bạn lưu sẽ được xếp vào các danh mục đã chọn.",
     "editLabel": "Danh mục của từ này",
     "assigned": "Đã cập nhật danh mục của {{count}} từ."
+  },
+  "maintenance": {
+    "announce": "Sắp bảo trì hệ thống",
+    "announceAt": "Sắp bảo trì lúc {{time}}",
+    "block": "Hệ thống đang bảo trì, vui lòng quay lại sau",
+    "retry": "Vui lòng thử lại sau khoảng {{minutes}} phút",
+    "close": "Đóng"
   }
 }
