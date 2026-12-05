@@ -1,5 +1,5 @@
 import { useAuth, useRealtime } from "@huponx/auth-client";
-import { categoryName, formatMoney, MaskedValue, MoneyFormatProvider, MoneyKeyboardProvider, thisMonth, useLoad } from "@huponx/ui-kit";
+import { categoryName, formatCompactMoneyWithCurrency, formatMoney, MaskedValue, MoneyFormatProvider, MoneyKeyboardProvider, thisMonth, useLoad } from "@huponx/ui-kit";
 import { workspaceApi } from "@huponx/workspace-client";
 import type { Member, Workspace } from "@huponx/workspace-client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -34,6 +34,8 @@ export interface FinanceContextValue {
   setQuickKind: (k: "expense" | "income" | "transfer" | undefined) => void;
   /** Formats an amount of a currency in the language of the app. */
   money: (minor: number, currency?: string) => string;
+  /** The same amount written short ("805,8N ₫"), for a figure in a tight cell. */
+  moneyCompact: (minor: number, currency?: string) => string;
   /** The balance of an account as words: an asset's balance; a card "owes X", or "credit X" when it is paid beyond its debt (never a negative amount). */
   balanceLabel: (a: Account) => string;
   /** `balanceLabel` as a node: hidden until tapped when the user hides their balances (for lists; a form dropdown needs the string). */
@@ -131,6 +133,7 @@ export function FinanceProvider({ workspace, children }: { workspace: Workspace;
       quickKind,
       setQuickKind,
       money: (minor, currency) => formatMoney(minor, currency ?? namedQuick.currency, lang),
+      moneyCompact: (minor, currency) => formatCompactMoneyWithCurrency(minor, currency ?? namedQuick.currency, lang),
       balanceLabel,
       balanceNode: (a) => <Hidden>{balanceLabel(a)}</Hidden>,
       hideBalances: privacy.hideBalances,

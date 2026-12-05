@@ -37,6 +37,24 @@ export function formatCompactMoney(minor: number, currency: string, locale?: str
   return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(minor / 10 ** currencyExponent(currency));
 }
 
+/**
+ * A short amount with its currency for a tight cell: "805,8N ₫" (vi), "₫805.8K" (en). The space between the figure and
+ * the unit ("805,8 N") is dropped; an amount under a thousand is written whole, as `formatMoney` does.
+ */
+export function formatCompactMoneyWithCurrency(minor: number, currency: string, locale?: string): string {
+  const major = minor / 10 ** currencyExponent(currency);
+  if (Math.abs(major) < 1000) return formatMoney(minor, currency, locale);
+  try {
+    const parts = new Intl.NumberFormat(locale, { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 }).formatToParts(major);
+    return parts
+      .filter((p, i) => !(p.type === "literal" && parts[i + 1]?.type === "compact" && parts[i - 1]?.type !== "currency"))
+      .map((p) => p.value)
+      .join("");
+  } catch {
+    return `${formatCompactMoney(minor, currency, locale)} ${currency}`;
+  }
+}
+
 /** The amount as the gateway sends it (an int64 is a JSON string) read as a number; NaN for text that is not one. */
 export function minorOf(v: string | number | undefined | null): number {
   if (v === undefined || v === null || v === "") return 0;

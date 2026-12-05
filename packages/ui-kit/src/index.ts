@@ -65,7 +65,7 @@ export { ResponsiveDialog } from "./components/responsive-dialog";
 export type { ResponsiveDialogProps } from "./components/responsive-dialog";
 export { WorkspaceSwitcher } from "./components/workspace-switcher";
 export type { SwitcherWorkspace, WorkspaceSwitcherLabels, WorkspaceSwitcherProps } from "./components/workspace-switcher";
-export { currencyExponent, formatAmount, formatCompactMoney, formatMoney, minorOf, parseMoney } from "./lib/money";
+export { currencyExponent, formatAmount, formatCompactMoney, formatCompactMoneyWithCurrency, formatMoney, minorOf, parseMoney } from "./lib/money";
 export type { ParsedMoney } from "./lib/money";
 export type { StepperProps } from "./components/stepper";
 export { SwitchRow } from "./components/switch-row";

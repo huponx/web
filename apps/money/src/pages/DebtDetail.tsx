@@ -452,7 +452,7 @@ export function DebtDetail() {
           [t("debts.outstandingLabel"), debt.outstanding],
           [debt.kind === "lend" ? t("debts.interestReceived") : t("debts.interestPaid"), debt.interest + debt.fee],
         ].map(([label, v]) => (
-          <StatCard key={label as string} label={label as string}>
+          <StatCard key={label as string} label={label as string} compact={<Amount minor={v as number} currency={debt.currency} compact />}>
             <Amount minor={v as number} currency={debt.currency} />
           </StatCard>
         ))}

@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
-import { formatMoney } from "../lib/money";
+import { formatCompactMoneyWithCurrency, formatMoney } from "../lib/money";
 
 interface MoneyFormat {
   /** The language the amounts are written in. */
@@ -26,25 +26,38 @@ function useCurrency(own?: string): { currency: string; locale?: string } {
 }
 
 /** An amount in the colour of what it is: money in, money out, or neutral. */
-export function Amount({ minor, currency, kind, className }: { minor: number; currency?: string; kind?: "in" | "out" | "neutral"; className?: string }) {
+export function Amount({
+  minor,
+  currency,
+  kind,
+  compact,
+  className,
+}: {
+  minor: number;
+  currency?: string;
+  kind?: "in" | "out" | "neutral";
+  /** Written short ("805,8N ₫"), for a `FitText` that has no room for the whole. */ compact?: boolean;
+  className?: string;
+}) {
   const f = useCurrency(currency);
   return (
     <span className={cn("tabular-nums", kind === "in" && "text-success-ink", kind === "out" && "text-destructive", className)}>
       {kind === "in" ? "+" : kind === "out" ? "−" : ""}
-      {formatMoney(minor, f.currency, f.locale)}
+      {(compact ? formatCompactMoneyWithCurrency : formatMoney)(minor, f.currency, f.locale)}
     </span>
   );
 }
 
 /** A list of amounts per currency, never summed: the default currency first, the others by code. */
-export function PerCurrency({ list, className }: { list: { currency: string; amount: number }[]; className?: string }) {
+export function PerCurrency({ list, compact, className }: { list: { currency: string; amount: number }[]; compact?: boolean; className?: string }) {
+  const format = compact ? formatCompactMoneyWithCurrency : formatMoney;
   const f = useCurrency();
   const sorted = [...list].sort((a, b) => (a.currency === f.currency ? -1 : b.currency === f.currency ? 1 : a.currency.localeCompare(b.currency)));
-  if (sorted.length === 0) return <span className={cn("tabular-nums", className)}>{formatMoney(0, f.currency, f.locale)}</span>;
+  if (sorted.length === 0) return <span className={cn("tabular-nums", className)}>{format(0, f.currency, f.locale)}</span>;
   return (
     <span className={cn("flex flex-col tabular-nums", className)}>
       {sorted.map((m) => (
-        <span key={m.currency}>{formatMoney(m.amount, m.currency, f.locale)}</span>
+        <span key={m.currency}>{format(m.amount, m.currency, f.locale)}</span>
       ))}
     </span>
   );

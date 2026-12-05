@@ -1,33 +1,53 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { FitText } from "./fit-text";
 
 // jsdom has no layout: give the box and the figure the widths a browser would measure
-function widths(box: number, inner: number) {
+function widths(box: number, whole: number) {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => box });
-  Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => inner });
+  Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: () => whole });
 }
 
 describe("FitText", () => {
   afterEach(() => {
     delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
-    delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetWidth;
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
   });
 
-  it("leaves a figure that fits", () => {
+  it("shows the whole figure when it fits, with no button", () => {
     widths(200, 120);
-    render(<FitText>₫1.000.000</FitText>);
-    expect(screen.getByText("₫1.000.000").style.transform).toBe("");
+    render(<FitText compact="₫1Tr">₫1.000.000</FitText>);
+    expect(screen.getByText("₫1.000.000")).toBeTruthy();
+    expect(screen.queryByText("₫1Tr")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("scales down a figure wider than its box", () => {
+  it("shows the short figure as a button when the whole one is wider than the box, and never scales", () => {
+    widths(100, 200);
+    render(<FitText compact="₫1T">₫1.000.000.000.000</FitText>);
+    const b = screen.getByRole("button", { name: "₫1.000.000.000.000" });
+    expect(b.textContent).toBe("₫1T");
+    expect(document.querySelector("[style*='scale']")).toBeNull();
+  });
+
+  it("opens the whole figure on a tap without reaching the parent", () => {
+    widths(100, 200);
+    const onParent = vi.fn();
+    render(
+      <div onClick={onParent}>
+        <FitText compact="₫1T">₫1.000.000.000.000</FitText>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(onParent).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog").textContent).toBe("₫1.000.000.000.000");
+  });
+
+  it("cuts with an ellipsis, not a scale, when there is no short figure", () => {
     widths(100, 200);
     render(<FitText>₫1.000.000.000.000</FitText>);
-    expect(screen.getByText("₫1.000.000.000.000").style.transform).toBe("scale(0.5)");
-  });
-
-  it("does not go below the minimum", () => {
-    widths(10, 200);
-    render(<FitText min={0.4}>₫1.000.000.000.000</FitText>);
-    expect(screen.getByText("₫1.000.000.000.000").style.transform).toBe("scale(0.4)");
+    const el = screen.getByText("₫1.000.000.000.000");
+    expect(el.className).toContain("text-ellipsis");
+    expect(el.style.transform).toBe("");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { Card, CardContent, FitText, formatDate, formatMoney, Skeleton } from "@huponx/ui-kit";
+import { Card, CardContent, FitText, formatCompactMoneyWithCurrency, formatDate, formatMoney, Skeleton } from "@huponx/ui-kit";
 import { Receipt, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,7 +60,7 @@ export function BillPanel({ app, workspaceId }: { app: PortalApp; workspaceId: s
   // each currency of a side on its own line; a side with nothing left shows a dash
   const figures = (sides: BillSide[], pick: (s: BillSide) => number) => {
     const rows = sides.filter((s) => pick(s) > 0);
-    return rows.length ? rows.map((s) => money(pick(s), s.currency)) : ["—"];
+    return rows.length ? rows.map((s) => ({ whole: money(pick(s), s.currency), short: formatCompactMoneyWithCurrency(pick(s), s.currency, lang) })) : [{ whole: "—", short: "—" }];
   };
   const overdue = summary ? summary.payable.filter((s) => s.overdue > 0) : [];
 
@@ -86,8 +86,8 @@ export function BillPanel({ app, workspaceId }: { app: PortalApp; workspaceId: s
                 <p className="text-sm text-muted-foreground">{t("home.bill.toPay")}</p>
                 <div className="text-2xl font-semibold tabular-nums" data-testid="bill-to-pay">
                   {figures(summary.payable, (s) => s.remaining).map((f) => (
-                    <p key={f}>
-                      <FitText>{f}</FitText>
+                    <p key={f.whole}>
+                      <FitText compact={f.short}>{f.whole}</FitText>
                     </p>
                   ))}
                 </div>
@@ -96,8 +96,8 @@ export function BillPanel({ app, workspaceId }: { app: PortalApp; workspaceId: s
                 <p className="text-sm text-muted-foreground">{t("home.bill.toCollect")}</p>
                 <div className="text-2xl font-semibold tabular-nums" data-testid="bill-to-collect">
                   {figures(summary.receivable, (s) => s.remaining).map((f) => (
-                    <p key={f}>
-                      <FitText>{f}</FitText>
+                    <p key={f.whole}>
+                      <FitText compact={f.short}>{f.whole}</FitText>
                     </p>
                   ))}
                 </div>

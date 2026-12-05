@@ -151,9 +151,7 @@ export function useActionName(): (action: string) => string {
     let live = true;
     let p = namesOf.get(client);
     if (!p) {
-      p = client
-        .api<{ actions?: { action: string; names?: Record<string, string> }[] }>("GET", "/api/audit/actions")
-        .then((r) => Object.fromEntries((r.actions ?? []).map((a) => [a.action, a.names ?? {}])));
+      p = client.api<{ actions?: { action: string; names?: Record<string, string> }[] }>("GET", "/api/audit/actions").then((r) => Object.fromEntries((r.actions ?? []).map((a) => [a.action, a.names ?? {}])));
       namesOf.set(client, p);
       p.catch(() => namesOf.delete(client));
     }

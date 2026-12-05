@@ -40,9 +40,7 @@ export function auditApi(c: AuthClient) {
     exports: (workspaceId?: string) =>
       c
         .api<{ exports?: { id: string; format: ExportFormat; state: string; createdAt?: string; scope?: string; workspaceId?: string }[] }>("GET", "/api/audit/me/exports?pageSize=50")
-        .then((r) =>
-          (r.exports ?? []).filter((x) => (workspaceId ? x.scope === "EXPORT_SCOPE_WORKSPACE" && x.workspaceId === workspaceId : x.scope === "EXPORT_SCOPE_ME")),
-        ),
+        .then((r) => (r.exports ?? []).filter((x) => (workspaceId ? x.scope === "EXPORT_SCOPE_WORKSPACE" && x.workspaceId === workspaceId : x.scope === "EXPORT_SCOPE_ME"))),
     downloadUrl: (id: string) => `${c.apiBase}/api/audit/exports/${encodeURIComponent(id)}/download`,
   };
 }
@@ -63,9 +61,7 @@ export function useActionName(): (action: string) => string {
     let live = true;
     let p = namesOf.get(client);
     if (!p) {
-      p = client
-        .api<{ actions?: { action: string; names?: Record<string, string> }[] }>("GET", "/api/audit/actions")
-        .then((r) => Object.fromEntries((r.actions ?? []).map((a) => [a.action, a.names ?? {}])));
+      p = client.api<{ actions?: { action: string; names?: Record<string, string> }[] }>("GET", "/api/audit/actions").then((r) => Object.fromEntries((r.actions ?? []).map((a) => [a.action, a.names ?? {}])));
       namesOf.set(client, p);
       p.catch(() => namesOf.delete(client));
     }

@@ -4,13 +4,13 @@ import { FitText } from "./fit-text";
 import { Card, CardContent } from "./ui/card";
 
 /** A figure with its name over it. Compact on a phone (small padding and text), roomier from `sm` up. */
-export function StatCard({ label, children, className }: { label: ReactNode; children: ReactNode; className?: string }) {
+export function StatCard({ label, children, compact, className }: { label: ReactNode; children: ReactNode; /** The figure written short, shown when the whole one does not fit. */ compact?: ReactNode; className?: string }) {
   return (
     <Card className={cn("gap-0.5 py-3 sm:gap-1.5 sm:py-5", className)}>
       <CardContent className="px-4 sm:px-5">
         <div className="text-xs text-muted-foreground sm:text-sm">{label}</div>
         <div className="text-base font-semibold sm:text-xl">
-          <FitText>{children}</FitText>
+          <FitText compact={compact}>{children}</FitText>
         </div>
       </CardContent>
     </Card>
@@ -28,6 +28,8 @@ export interface StatGroupItem {
   id: string;
   label: ReactNode;
   value: ReactNode;
+  /** The figure written short, shown when the whole one does not fit. */
+  compact?: ReactNode;
   /** A small line under the figure (a comparison with the last month). */
   note?: ReactNode;
 }
@@ -48,7 +50,7 @@ export function StatGroup({ items, columns = 3, className }: { items: StatGroupI
         >
           <div className="col-start-1 row-start-1 text-sm text-muted-foreground">{i.label}</div>
           <div className="col-start-2 row-span-2 row-start-1 min-w-0 justify-self-end text-base font-semibold max-sm:max-w-[65vw] sm:col-start-1 sm:row-span-1 sm:row-start-2 sm:justify-self-stretch sm:text-xl">
-            <FitText align="right" className="sm:text-left sm:[&>span]:origin-left">
+            <FitText align="right" compact={i.compact} className="sm:text-left">
               {i.value}
             </FitText>
           </div>
