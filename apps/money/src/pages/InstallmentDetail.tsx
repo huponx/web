@@ -503,7 +503,7 @@ export function InstallmentDetail() {
           [t("installments.interestTotal"), plan.interestTotal],
           [t("installments.nextDue"), plan.nextDue],
         ].map(([label, v]) => (
-          <StatCard key={label as string} label={label as string}>
+          <StatCard key={label as string} label={label as string} compact={<Amount minor={v as number} currency={plan.currency} compact />}>
             <Amount minor={v as number} currency={plan.currency} />
           </StatCard>
         ))}

@@ -1,6 +1,6 @@
 import { useAuth, useRealtime } from "@huponx/auth-client";
 import type { Account, Category } from "@huponx/finance-client";
-import { categoryName, ErrorAlert, formatMoney, Loading, MoneyFormatProvider, thisMonth, todayIn, useLoad } from "@huponx/ui-kit";
+import { categoryName, ErrorAlert, formatCompactMoneyWithCurrency, formatMoney, Loading, MoneyFormatProvider, thisMonth, todayIn, useLoad } from "@huponx/ui-kit";
 import { workspaceApi } from "@huponx/workspace-client";
 import type { Member, Workspace } from "@huponx/workspace-client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -31,6 +31,8 @@ export interface BillContextValue {
   setMonth: (m: string) => void;
   lang: string;
   money: (minor: number, currency?: string) => string;
+  /** The same amount written short ("805,8N ₫"), for a figure in a tight cell. */
+  moneyCompact: (minor: number, currency?: string) => string;
   memberName: (userId: string) => string;
   categoryName: (id: string) => string;
   categoryOf: (id: string) => Category | undefined;
@@ -100,6 +102,7 @@ export function BillProvider({ workspace, children, api: given, members: givenMe
       setMonth,
       lang,
       money: (minor, cur) => formatMoney(minor, cur ?? currency, lang),
+      moneyCompact: (minor, cur) => formatCompactMoneyWithCurrency(minor, cur ?? currency, lang),
       memberName: (id) => {
         const m = members.find((x) => x.userId === id);
         return m ? m.displayName || m.email : id === user?.sub ? t("common.you") : t("common.someone");

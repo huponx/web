@@ -308,6 +308,20 @@ describe("money app", () => {
     expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy();
   });
 
+  it("writes a figure wider than its card short, and names it by the whole figure", async () => {
+    // jsdom has no layout: the cards are 80px wide and every figure is 200px
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 80 });
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: () => 200 });
+    try {
+      setup({ dashboard: { netWorth: [{ currency: "VND", amountMinor: "805825" }] } });
+      const short = await screen.findByRole("button", { name: "₫805,825" });
+      expect(short.textContent).toBe("₫805.8K");
+    } finally {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
+    }
+  });
+
   it("switching the workspace changes the URL and every number on the page, keeping the page", async () => {
     const { calls } = setup({ path: "/w/p1/accounts" });
     expect(await screen.findByText("Wallet")).toBeTruthy();

@@ -7,18 +7,7 @@ import { TypeToConfirmDialog } from "./type-to-confirm-dialog";
 function show(onConfirm = vi.fn(), extra: Partial<Parameters<typeof TypeToConfirmDialog>[0]> = {}) {
   render(
     <UiMessagesProvider value={{}}>
-      <TypeToConfirmDialog
-        open
-        onOpenChange={() => undefined}
-        title="Reset"
-        description="Cannot be undone"
-        phrase="RESET"
-        inputLabel="Type RESET"
-        confirmLabel="Reset now"
-        cancelLabel="Cancel"
-        onConfirm={onConfirm}
-        {...extra}
-      />
+      <TypeToConfirmDialog open onOpenChange={() => undefined} title="Reset" description="Cannot be undone" phrase="RESET" inputLabel="Type RESET" confirmLabel="Reset now" cancelLabel="Cancel" onConfirm={onConfirm} {...extra} />
     </UiMessagesProvider>,
   );
   return onConfirm;

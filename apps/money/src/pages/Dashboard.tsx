@@ -113,22 +113,57 @@ export function Dashboard() {
         </p>
       ) : null}
       <StatGrid columns={2} className="lg:grid-cols-4">
-        <StatCard label={family ? t("dashboard.familyAssets") : t("dashboard.assets")}>
+        <StatCard
+          label={family ? t("dashboard.familyAssets") : t("dashboard.assets")}
+          compact={
+            <Hidden>
+              <PerCurrency list={r.assets} compact />
+            </Hidden>
+          }
+        >
           <Hidden>
             <PerCurrency list={r.assets} />
           </Hidden>
         </StatCard>
-        <StatCard label={t("dashboard.liabilities")}>
+        <StatCard
+          label={t("dashboard.liabilities")}
+          compact={
+            <Hidden>
+              <PerCurrency list={r.liabilities} compact />
+            </Hidden>
+          }
+        >
           <Hidden>
             <PerCurrency list={r.liabilities} />
           </Hidden>
         </StatCard>
-        <StatCard label={t("dashboard.netWorth")}>
+        <StatCard
+          label={t("dashboard.netWorth")}
+          compact={
+            <Hidden>
+              <PerCurrency list={r.netWorth} compact />
+            </Hidden>
+          }
+        >
           <Hidden>
             <PerCurrency list={r.netWorth} />
           </Hidden>
         </StatCard>
-        <StatCard label={t("dashboard.receivablesPayables")}>
+        <StatCard
+          label={t("dashboard.receivablesPayables")}
+          compact={
+            <div className="flex flex-col">
+              <span className="text-xs font-normal text-muted-foreground sm:text-sm">{t("dashboard.receivables")}</span>
+              <Hidden>
+                <PerCurrency list={r.receivables} compact />
+              </Hidden>
+              <span className="mt-1.5 text-xs font-normal text-muted-foreground sm:text-sm">{t("dashboard.payables")}</span>
+              <Hidden>
+                <PerCurrency list={r.payables} compact />
+              </Hidden>
+            </div>
+          }
+        >
           {/* two figures under one name: each has a small name of its own, and the amount is the size of the figure of any other card */}
           <div className="flex flex-col">
             <span className="text-xs font-normal text-muted-foreground sm:text-sm">{t("dashboard.receivables")}</span>
@@ -189,8 +224,20 @@ export function Dashboard() {
       ) : null}
       <StatGroup
         items={[
-          { id: "income", label: family ? t("dashboard.familyIncome") : t("dashboard.income"), value: <Amount minor={cur(r.income)} kind="in" />, note: incDelta !== undefined ? t("dashboard.vsLast", { pct: incDelta }) : undefined },
-          { id: "expense", label: family ? t("dashboard.familyExpense") : t("dashboard.expense"), value: <Amount minor={cur(r.expense)} kind="out" />, note: expDelta !== undefined ? t("dashboard.vsLast", { pct: expDelta }) : undefined },
+          {
+            id: "income",
+            label: family ? t("dashboard.familyIncome") : t("dashboard.income"),
+            value: <Amount minor={cur(r.income)} kind="in" />,
+            compact: <Amount minor={cur(r.income)} kind="in" compact />,
+            note: incDelta !== undefined ? t("dashboard.vsLast", { pct: incDelta }) : undefined,
+          },
+          {
+            id: "expense",
+            label: family ? t("dashboard.familyExpense") : t("dashboard.expense"),
+            value: <Amount minor={cur(r.expense)} kind="out" />,
+            compact: <Amount minor={cur(r.expense)} kind="out" compact />,
+            note: expDelta !== undefined ? t("dashboard.vsLast", { pct: expDelta }) : undefined,
+          },
           { id: "net", label: t("dashboard.net"), value: <Amount minor={Math.abs(net)} kind={net >= 0 ? "in" : "out"} /> },
         ]}
       />

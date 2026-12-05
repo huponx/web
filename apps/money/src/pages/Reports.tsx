@@ -105,16 +105,16 @@ export function Reports() {
       {r.data ? (
         <>
           <StatGrid>
-            <StatCard label={t("dashboard.income")}>
+            <StatCard label={t("dashboard.income")} compact={<Amount minor={r.data.income} kind="in" compact />}>
               <Amount minor={r.data.income} kind="in" />
             </StatCard>
-            <StatCard label={t("dashboard.expense")}>
+            <StatCard label={t("dashboard.expense")} compact={<Amount minor={r.data.expense} kind="out" compact />}>
               <Amount minor={r.data.expense} kind="out" />
             </StatCard>
-            <StatCard label={t("dashboard.net")}>
+            <StatCard label={t("dashboard.net")} compact={<Amount minor={Math.abs(r.data.net)} kind={r.data.net >= 0 ? "in" : "out"} compact />}>
               <Amount minor={Math.abs(r.data.net)} kind={r.data.net >= 0 ? "in" : "out"} />
             </StatCard>
-            <StatCard label={t("reports.previous")}>
+            <StatCard label={t("reports.previous")} compact={<Amount minor={r.data.previousExpense} compact />}>
               <Amount minor={r.data.previousExpense} />
             </StatCard>
           </StatGrid>

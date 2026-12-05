@@ -178,7 +178,7 @@ function Analytics() {
         ))}
       </ToggleGroup>
       <StatGrid columns={2} className="lg:grid-cols-4">
-        <StatCard label={t("savings.analytics.allocated")}>
+        <StatCard label={t("savings.analytics.allocated")} compact={<PerCurrency list={r.allocated} compact />}>
           <PerCurrency list={r.allocated} />
         </StatCard>
         <StatCard label={t("savings.analytics.onTrack")}>{r.onTrack}</StatCard>
@@ -283,7 +283,7 @@ export function Savings() {
           {list.loading && !list.data ? <Loading /> : <ErrorAlert error={list.error} />}
           {list.data ? (
             <StatGrid columns={2}>
-              <StatCard label={t("savings.totalSaved")}>
+              <StatCard label={t("savings.totalSaved")} compact={<PerCurrency list={list.data.allocated} compact />}>
                 <PerCurrency list={list.data.allocated} />
               </StatCard>
             </StatGrid>

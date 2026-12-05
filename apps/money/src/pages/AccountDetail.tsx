@@ -343,7 +343,7 @@ export function AccountDetail() {
             <CardTitle className="text-sm font-medium text-muted-foreground">{a.liability ? (a.balance < 0 ? t("accounts.creditBalance") : t("accounts.amountOwed")) : t("accounts.balance")}</CardTitle>
           </CardHeader>
           <CardContent className="text-2xl font-semibold">
-            <FitText>
+            <FitText compact={<Amount minor={Math.abs(a.balance)} currency={a.currency} kind={a.liability && a.balance < 0 ? "in" : undefined} compact />}>
               <Amount minor={Math.abs(a.balance)} currency={a.currency} kind={a.liability && a.balance < 0 ? "in" : undefined} />
             </FitText>
             {a.liability && a.balance < 0 ? <p className="text-xs font-normal text-muted-foreground">{t("accounts.creditBalanceHint")}</p> : null}
@@ -363,7 +363,7 @@ export function AccountDetail() {
             <CardTitle className="text-sm font-medium text-muted-foreground">{t("accounts.openingBalance")}</CardTitle>
           </CardHeader>
           <CardContent className="text-xl font-semibold">
-            <FitText>
+            <FitText compact={<Amount minor={a.opening} currency={a.currency} compact />}>
               <Amount minor={a.opening} currency={a.currency} />
             </FitText>
           </CardContent>
@@ -424,22 +424,22 @@ export function AccountDetail() {
           <ErrorAlert error={sum.error} />
           {sum.data ? (
             <StatGrid columns={3}>
-              <StatCard label={t("dashboard.income")}>
+              <StatCard label={t("dashboard.income")} compact={<Amount minor={sum.data.income} currency={a.currency} kind="in" compact />}>
                 <Amount minor={sum.data.income} currency={a.currency} kind="in" />
               </StatCard>
-              <StatCard label={t("dashboard.expense")}>
+              <StatCard label={t("dashboard.expense")} compact={<Amount minor={sum.data.expense} currency={a.currency} kind="out" compact />}>
                 <Amount minor={sum.data.expense} currency={a.currency} kind="out" />
               </StatCard>
-              <StatCard label={t("dashboard.net")}>
+              <StatCard label={t("dashboard.net")} compact={<Amount minor={Math.abs(sum.data.net)} currency={a.currency} kind={sum.data.net >= 0 ? "in" : "out"} compact />}>
                 <Amount minor={Math.abs(sum.data.net)} currency={a.currency} kind={sum.data.net >= 0 ? "in" : "out"} />
               </StatCard>
-              <StatCard label={t("accounts.transfersIn")}>
+              <StatCard label={t("accounts.transfersIn")} compact={<Amount minor={sum.data.transfersIn} currency={a.currency} compact />}>
                 <Amount minor={sum.data.transfersIn} currency={a.currency} />
               </StatCard>
-              <StatCard label={t("accounts.transfersOut")}>
+              <StatCard label={t("accounts.transfersOut")} compact={<Amount minor={sum.data.transfersOut} currency={a.currency} compact />}>
                 <Amount minor={sum.data.transfersOut} currency={a.currency} />
               </StatCard>
-              <StatCard label={t("accounts.adjustments")}>
+              <StatCard label={t("accounts.adjustments")} compact={<Amount minor={Math.abs(sum.data.adjustments)} currency={a.currency} compact />}>
                 <Amount minor={Math.abs(sum.data.adjustments)} currency={a.currency} />
               </StatCard>
             </StatGrid>
