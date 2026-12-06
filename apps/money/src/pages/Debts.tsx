@@ -199,16 +199,62 @@ function NewDebt({ initialKind, onClose }: { initialKind: DebtKind; onClose: () 
   );
 }
 
+type DebtStatusFilter = "open" | "overdue" | "settled";
+
+function DebtCard({ d }: { d: Debt }) {
+  const { t, i18n } = useTranslation();
+  const { workspace, money } = useFinanceContext();
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <Link to={`/w/${workspace.id}/debts/${d.id}`} className="truncate font-medium hover:underline">
+            {d.counterparty}
+          </Link>
+          <Badge variant={statusVariant(d.status)}>{t(`debts.status.${d.status}`)}</Badge>
+        </div>
+        <div className="flex justify-between text-sm text-muted-foreground">
+          <span>{t("debts.original", { amount: money(d.principal + d.paidBefore, d.currency) })}</span>
+          <span className="font-medium text-foreground tabular-nums">{money(d.outstanding, d.currency)}</span>
+        </div>
+        <Progress value={d.principal + d.paidBefore ? ((d.principal + d.paidBefore - Math.min(d.principal + d.paidBefore, d.outstanding)) / (d.principal + d.paidBefore)) * 100 : 0} tone="success" aria-label={t("debts.paidShare")} className="h-1.5" />
+        {d.dueOn ? <span className="text-xs text-muted-foreground">{t("debts.dueOn", { date: formatDate(d.dueOn, i18n.resolvedLanguage) })}</span> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The debts of one status, newest first, a page at a time. */
+function DebtList({ kind, status, empty }: { kind: DebtKind; status: DebtStatusFilter; empty?: boolean }) {
+  const { t } = useTranslation();
+  const { api, tick } = useFinanceContext();
+  const paged = usePaged((tok) => api.debts(kind, tok, status), [api, kind, status, tick]);
+  return (
+    <>
+      {paged.loading ? <Loading /> : <ErrorAlert error={paged.error} />}
+      {empty && paged.items && paged.items.length === 0 ? <p className="text-sm text-muted-foreground">{t("debts.empty")}</p> : null}
+      {paged.items && paged.items.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          {paged.items.map((d) => (
+            <DebtCard key={d.id} d={d} />
+          ))}
+        </div>
+      ) : null}
+      <LoadMore paged={paged} />
+    </>
+  );
+}
+
 /** Money lent to and borrowed from people, with their payments. A bank loan is not here: a credit card is an account. */
 export function Debts() {
-  const { t, i18n } = useTranslation();
-  const { api, workspace, tick, money, canWrite } = useFinanceContext();
-  // the tab lives in the URL, so coming back from a debt (or after voiding it) lands on the same tab
+  const { t } = useTranslation();
+  const { api, tick, canWrite } = useFinanceContext();
+  // the tab and the switch live in the URL, so coming back from a debt (or after voiding it) lands on the same view
   const [params, setParams] = useSearchParams();
   const kind: DebtKind = params.get("kind") === "borrow" ? "borrow" : "lend";
-  const setKind = (k: DebtKind) => setParams({ kind: k }, { replace: true });
+  const showSettled = params.get("settled") === "1";
+  const setView = (k: DebtKind, settled: boolean) => setParams(settled ? { kind: k, settled: "1" } : { kind: k }, { replace: true });
   const [creating, setCreating] = useState(false);
-  const paged = usePaged((tok) => api.debts(kind, tok), [api, kind, tick]);
   // the totals of the service cover every open debt, the list only the pages loaded
   const all = useLoad(() => api.debts(kind, ""), [api, kind, tick]);
   const totals = all.data ? (kind === "lend" ? all.data.receivables : all.data.payables) : undefined;
@@ -230,7 +276,7 @@ export function Debts() {
         {t("nav.debts")}
       </PageTitle>
       {creating ? <NewDebt initialKind={kind} onClose={() => setCreating(false)} /> : null}
-      <Tabs value={kind} onValueChange={(v) => setKind(v as DebtKind)}>
+      <Tabs value={kind} onValueChange={(v) => setView(v as DebtKind, showSettled)}>
         <TabsList>
           <TabsTrigger value="lend">{t("debts.receivable")}</TabsTrigger>
           <TabsTrigger value="borrow">{t("debts.payable")}</TabsTrigger>
@@ -241,34 +287,12 @@ export function Debts() {
           {t("debts.outstanding")}: <PerCurrency list={totals} className="inline font-medium text-foreground" />
         </p>
       ) : null}
-      {paged.loading ? <Loading /> : <ErrorAlert error={paged.error} />}
-      {paged.items && paged.items.length === 0 ? <p className="text-sm text-muted-foreground">{t("debts.empty")}</p> : null}
-      <div className="flex flex-col gap-3">
-        {paged.items?.map((d) => (
-          <Card key={d.id}>
-            <CardContent className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <Link to={`/w/${workspace.id}/debts/${d.id}`} className="truncate font-medium hover:underline">
-                  {d.counterparty}
-                </Link>
-                <Badge variant={statusVariant(d.status)}>{t(`debts.status.${d.status}`)}</Badge>
-              </div>
-              <div className="flex justify-between text-sm text-muted-foreground">
-                <span>{t("debts.original", { amount: money(d.principal + d.paidBefore, d.currency) })}</span>
-                <span className="font-medium text-foreground tabular-nums">{money(d.outstanding, d.currency)}</span>
-              </div>
-              <Progress
-                value={d.principal + d.paidBefore ? ((d.principal + d.paidBefore - Math.min(d.principal + d.paidBefore, d.outstanding)) / (d.principal + d.paidBefore)) * 100 : 0}
-                tone="success"
-                aria-label={t("debts.paidShare")}
-                className="h-1.5"
-              />
-              {d.dueOn ? <span className="text-xs text-muted-foreground">{t("debts.dueOn", { date: formatDate(d.dueOn, i18n.resolvedLanguage) })}</span> : null}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      <LoadMore paged={paged} />
+      <SwitchRow label={t("debts.showSettled")} checked={showSettled} onChange={(v) => setView(kind, v)} />
+      {/* the ones still to settle come first (overdue before open), the settled ones, when asked for, after them */}
+      <DebtList key={`overdue-${kind}`} kind={kind} status="overdue" />
+      <DebtList key={`open-${kind}`} kind={kind} status="open" />
+      {showSettled ? <DebtList key={`settled-${kind}`} kind={kind} status="settled" /> : null}
+      {all.data && all.data.items.length === 0 ? <p className="text-sm text-muted-foreground">{t("debts.empty")}</p> : null}
     </>
   );
 }

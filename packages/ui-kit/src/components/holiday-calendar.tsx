@@ -2,6 +2,7 @@ import { CalendarPlus, Copy, Globe, Pencil, Trash2, Upload } from "lucide-react"
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { Calendar } from "./datetime/calendar";
 import { DatePicker } from "./datetime/pickers";
 import { InlineMessage } from "./inline-message";
 import { DataTable, SelectField, TextAreaField, TextField } from "./page-parts";
@@ -70,6 +71,18 @@ export interface HolidayLabels {
   /** Accessible name of the edit/delete button of a row. */
   editAria: (day: string) => string;
   deleteAria: (day: string) => string;
+  /** The two ways to enter days: the form (a dialog) or by choosing the days on a calendar. */
+  entryMode: string;
+  modeList: string;
+  modeCalendar: string;
+  /** What to do on the calendar. */
+  pickHint: string;
+  selectedCount: (n: number) => string;
+  clearSelection: string;
+  saveSelected: (n: number) => string;
+  deleteSelected: (n: number) => string;
+  previousMonth: string;
+  nextMonth: string;
 }
 
 export const defaultHolidayLabels: HolidayLabels = {
@@ -110,6 +123,16 @@ export const defaultHolidayLabels: HolidayLabels = {
   missing: (year) => `${year} has no days yet`,
   editAria: (day) => `Edit ${day}`,
   deleteAria: (day) => `Delete ${day}`,
+  entryMode: "Enter days",
+  modeList: "List",
+  modeCalendar: "Calendar",
+  pickHint: "Click the days to choose them (click again to leave one out), then set the type and the name and save. A day already entered shows its colour; choose it to change or delete it.",
+  selectedCount: (n) => (n === 1 ? "1 day chosen" : `${n} days chosen`),
+  clearSelection: "Clear the choice",
+  saveSelected: (n) => (n === 1 ? "Save the day" : `Save ${n} days`),
+  deleteSelected: (n) => (n === 1 ? "Delete the day" : `Delete ${n} days`),
+  previousMonth: "Previous month",
+  nextMonth: "Next month",
 };
 
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const; // Monday first
@@ -309,7 +332,7 @@ export function HolidayTable({ days, labels, locale, canWrite, onEdit, onDelete 
       columns={[
         { header: labels.date, cell: (d) => <span className="whitespace-nowrap">{fmt.format(new Date(`${d.day}T00:00:00Z`))}</span> },
         { header: labels.name, cell: (d) => d.name || "—" },
-        { header: labels.kind, cell: (d) => <Badge variant={d.kind === "workday" ? "warning" : "secondary"}>{d.kind === "workday" ? labels.workday : labels.holiday}</Badge> },
+        { header: labels.kind, cell: (d) => <Badge className={KIND_BADGE[d.kind]}>{d.kind === "workday" ? labels.workday : labels.holiday}</Badge> },
         ...(canWrite
           ? [
               {
@@ -332,6 +355,117 @@ export function HolidayTable({ days, labels, locale, canWrite, onEdit, onDelete 
           : []),
       ]}
     />
+  );
+}
+
+/** One colour per kind, in the list and on the calendar: a holiday is bright (amber), a make-up working day the opposite (a dull slate). */
+const KIND_BADGE = { holiday: "border-transparent bg-amber-400 text-amber-950", workday: "border-transparent bg-slate-500/20 text-slate-700 dark:text-slate-300" } as const;
+const KIND_CELL = {
+  holiday: "bg-amber-400/45 font-semibold text-amber-950 hover:bg-amber-400/60 dark:bg-amber-400/35 dark:text-amber-100",
+  workday: "bg-slate-500/15 text-slate-600 hover:bg-slate-500/25 dark:text-slate-400",
+} as const;
+
+// a day is a square of at most 4rem however wide the grid is (as in the calendar of the bill app)
+const DAY = "mx-auto w-full max-w-16 rounded-xl glass:rounded-xl";
+
+interface DayPickerProps {
+  labels: HolidayLabels;
+  locale?: string;
+  year: number;
+  onYearChange: (year: number) => void;
+  days: HolidayDay[];
+  busy: boolean;
+  onSave: (list: HolidayDay[]) => Promise<boolean>;
+  onDelete: (days: string[]) => Promise<boolean>;
+}
+
+/** Entering days by choosing them on a month grid: the chosen days get one type and one name at once; a day already entered shows its colour. */
+function HolidayDayPicker({ labels: l, locale, year, onYearChange, days, busy, onSave, onDelete }: DayPickerProps) {
+  const [monthNo, setMonthNo] = useState(() => (new Date().getFullYear() === year ? new Date().getMonth() + 1 : 1));
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [kind, setKind] = useState<HolidayKind>("holiday");
+  const [name, setName] = useState("");
+  const known = useMemo(() => new Map(days.map((d) => [d.day, d])), [days]);
+  const month = `${year}-${String(monthNo).padStart(2, "0")}`;
+  const inYear = chosen.filter((d) => d.startsWith(`${year}-`));
+  const existing = inYear.filter((d) => known.has(d));
+
+  function toggle(day: string) {
+    const next = chosen.includes(day) ? chosen.filter((d) => d !== day) : [...chosen, day].sort();
+    setChosen(next);
+    // a single day that is already entered is the one being edited: its type and name are the starting point
+    const only = next.length === 1 ? known.get(next[0]!) : undefined;
+    if (only) {
+      setKind(only.kind);
+      setName(only.name);
+    }
+  }
+  async function save() {
+    if (await onSave(inYear.map((day) => ({ day, kind, name: name.trim() })))) setChosen([]);
+  }
+  async function remove() {
+    if (await onDelete(existing)) setChosen([]);
+  }
+
+  return (
+    <div className="flex flex-col gap-4" data-testid="holiday-picker">
+      <p className="text-sm text-muted-foreground">{l.pickHint}</p>
+      <div className="flex flex-wrap items-center gap-3 text-xs">
+        <Badge className={KIND_BADGE.holiday}>{l.holiday}</Badge>
+        <Badge className={KIND_BADGE.workday}>{l.workday}</Badge>
+      </div>
+      <Calendar
+        value=""
+        onSelect={toggle}
+        month={month}
+        onMonthChange={(m) => {
+          const [y, mo] = m.split("-").map(Number) as [number, number];
+          if (y !== year) onYearChange(y);
+          setMonthNo(mo);
+        }}
+        min={`${year}-01-01`}
+        max={`${year}-12-31`}
+        locale={locale}
+        size="lg"
+        labels={{ previousMonth: l.previousMonth, nextMonth: l.nextMonth }}
+        dayLabel={(d) => {
+          const k = known.get(d);
+          return k ? `${k.kind === "workday" ? l.workday : l.holiday}${k.name ? `: ${k.name}` : ""}` : undefined;
+        }}
+        dayClassName={(d) => cn(DAY, known.has(d) && KIND_CELL[known.get(d)!.kind], chosen.includes(d) && "ring-2 ring-primary ring-offset-1 ring-offset-background")}
+      />
+      {inYear.length > 0 ? (
+        <div className="flex flex-col gap-3 rounded-lg border p-3" data-testid="holiday-selection">
+          <p className="text-sm font-medium">{l.selectedCount(inYear.length)}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SelectField
+              label={l.kind}
+              value={kind}
+              onValueChange={(v) => setKind(v as HolidayKind)}
+              options={[
+                { value: "holiday", label: l.holiday },
+                { value: "workday", label: l.workday },
+              ]}
+            />
+            <TextField label={l.name} value={name} maxLength={200} clearable={false} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={() => setChosen([])}>
+              {l.clearSelection}
+            </Button>
+            {existing.length > 0 ? (
+              <Button variant="destructive" busy={busy} onClick={() => void remove()}>
+                <Trash2 aria-hidden="true" />
+                {l.deleteSelected(existing.length)}
+              </Button>
+            ) : null}
+            <Button busy={busy} onClick={() => void save()}>
+              {l.saveSelected(inYear.length)}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -377,6 +511,7 @@ export function HolidayCalendar(props: HolidayCalendarProps) {
   const [editing, setEditing] = useState<HolidayDay & { isNew: boolean; to?: string }>();
   const [importing, setImporting] = useState(false);
   const [addingCountry, setAddingCountry] = useState(false);
+  const [mode, setMode] = useState<"list" | "calendar">("list");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const current = countries.find((c) => c.country === country);
@@ -503,7 +638,34 @@ export function HolidayCalendar(props: HolidayCalendarProps) {
       ) : null}
       {props.notice}
 
-      <HolidayTable days={days} labels={l} locale={props.locale} canWrite={canWrite} onEdit={(d) => setEditing({ ...d, isNew: false })} onDelete={(d) => void run(() => props.onDeleteDay(d.day))} />
+      {canWrite ? (
+        <div role="group" aria-label={l.entryMode} className="flex gap-1 self-start">
+          {(["list", "calendar"] as const).map((m) => (
+            <Button key={m} type="button" size="sm" variant={mode === m ? "default" : "outline"} aria-pressed={mode === m} onClick={() => setMode(m)}>
+              {m === "list" ? l.modeList : l.modeCalendar}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      {canWrite && mode === "calendar" ? (
+        <HolidayDayPicker
+          labels={l}
+          locale={props.locale}
+          year={year}
+          onYearChange={props.onYearChange}
+          days={days}
+          busy={busy}
+          onSave={(list) => run(() => (list.length === 1 ? props.onSaveDay(list[0]!) : props.onImport(list)))}
+          onDelete={(list) =>
+            run(async () => {
+              for (const d of list) await props.onDeleteDay(d);
+            })
+          }
+        />
+      ) : (
+        <HolidayTable days={days} labels={l} locale={props.locale} canWrite={canWrite} onEdit={(d) => setEditing({ ...d, isNew: false })} onDelete={(d) => void run(() => props.onDeleteDay(d.day))} />
+      )}
 
       <ResponsiveDialog open={editing !== undefined} onOpenChange={(o) => !o && setEditing(undefined)} title={editing?.isNew ? l.addDay : l.editDay}>
         {editing ? (

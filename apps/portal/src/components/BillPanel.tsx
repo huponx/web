@@ -6,6 +6,7 @@ import { useBill } from "../api";
 import type { BillSide, BillSummary } from "../api";
 import { ICONS } from "../lib/apps";
 import type { PortalApp } from "../lib/apps";
+import { withWorkspace } from "../lib/appLink";
 
 /** How many bills that are due next the panel lists. */
 const UPCOMING = 3;
@@ -67,7 +68,7 @@ export function BillPanel({ app, workspaceId }: { app: PortalApp; workspaceId: s
   return (
     <Card className="h-full" data-testid="bill-panel">
       <CardContent className="space-y-4">
-        <a href={app.url} aria-label={t("home.open", { name: app.name })} className="flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <a href={withWorkspace(app.url, workspaceId)} aria-label={t("home.open", { name: app.name })} className="flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
             <Icon className="size-6" />
           </span>

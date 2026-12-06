@@ -877,7 +877,7 @@
     "visibility": "Who sees it",
     "assignee": "Assigned to",
     "category": "Category",
-    "account": "Default Finance account",
+    "account": "Default payment account",
     "accountHint": "The payment form offers this account first for the bills this connection imports (the account the money leaves, or comes into for a bill to collect). You can still pick another one."
   },
   "maintenance": {

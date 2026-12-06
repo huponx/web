@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { UiMessagesProvider } from "@huponx/ui-kit";
 import { workspaceApi } from "./api";
 import { defaultLabels } from "./labels";
-import { defaultWorkspace, useWorkspace, WorkspaceProvider } from "./provider";
+import { defaultWorkspace, landingWorkspace, useWorkspace, WorkspaceProvider } from "./provider";
 import { CreateFamilyDialog, JoinWorkspace, WorkspaceSettings } from "./screens";
 import { WorkspacePage } from "./workspace-page";
 import { WorkspaceSidebarSwitch } from "./workspace-switch";
@@ -294,5 +294,21 @@ describe("WorkspacePage", () => {
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave workspace" }));
     await waitFor(() => expect(onGone).toHaveBeenCalledWith("p"));
     expect(window.localStorage.getItem("workspace:last:u1")).toBe("p");
+  });
+});
+
+describe("landingWorkspace", () => {
+  const list = [
+    { id: "p", kind: "personal" },
+    { id: "f", kind: "family" },
+  ] as unknown as Parameters<typeof landingWorkspace>[0];
+  it("opens the workspace the link names and remembers it", () => {
+    window.localStorage.clear();
+    expect(landingWorkspace(list, "u1", "?workspace=f")?.id).toBe("f");
+    expect(window.localStorage.getItem("workspace:last:u1")).toBe("f");
+  });
+  it("ignores a workspace that is not the user's", () => {
+    window.localStorage.clear();
+    expect(landingWorkspace(list, "u1", "?workspace=zzz")?.id).toBe("p");
   });
 });

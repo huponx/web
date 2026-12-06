@@ -10,6 +10,7 @@ import { DictPanel } from "../components/DictPanel";
 import { EvnPanel } from "../components/EvnPanel";
 import { FinancePanel } from "../components/FinancePanel";
 import { ICONS, parseApps, visibleApps } from "../lib/apps";
+import { withWorkspace } from "../lib/appLink";
 import { applyOrder } from "../lib/order";
 import { useHomeLayout } from "../lib/useHomeLayout";
 
@@ -118,7 +119,7 @@ export function Home() {
             return (
               <li key={a.url} className={hidden.includes(a.url) ? "opacity-50" : undefined}>
                 {customizing && toolbar(a.name, a.url, i)}
-                <a href={a.url} aria-label={t("home.open", { name: a.name })} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                <a href={withWorkspace(a.url, active?.id)} aria-label={t("home.open", { name: a.name })} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                   <Card className="h-full transition-colors hover:bg-accent">
                     <CardContent className="flex items-center gap-4">
                       <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg font-semibold text-primary-ink" aria-hidden="true">
