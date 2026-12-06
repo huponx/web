@@ -57,11 +57,11 @@ function renderShell(extra: { signOut?: () => void; banner?: string } = {}) {
 beforeEach(() => localStorage.clear());
 
 describe("AppShell", () => {
-  it("puts the banner above the header, and nothing when there is none", () => {
+  it("puts the banner below the header, so the header stays level with the sidebar brand, and nothing when there is none", () => {
     renderShell({ banner: "Maintenance soon" });
     const banner = screen.getByText("Maintenance soon");
     const header = screen.getByRole("navigation", { name: "Breadcrumb" }).closest("header")!;
-    expect(banner.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(header.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("shows the logo and brand, the menu with Settings at the bottom, the breadcrumb and the page", () => {

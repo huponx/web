@@ -1,5 +1,6 @@
 import { Can } from "@huponx/auth-client";
-import { Badge, Button, Card, CardContent, SelectField, TextField, useAction, usePaged } from "@huponx/ui-kit";
+import { Autocomplete, Badge, Button, Card, CardContent, SelectField, TextField, useAction, usePaged } from "@huponx/ui-kit";
+import type { AutocompleteOption } from "@huponx/ui-kit";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +8,7 @@ import { ActionLabel, Actions, DataTable, DoneAlert, ErrorAlert, Loading, LoadMo
 import { ROUTES } from "../authz";
 import { useCourier, when } from "../courier";
 import type { DeliveryFilter, DeliveryRecord, DeliveryStatus } from "../courier";
+import { useUserSearch } from "../lib/useSearch";
 
 const ANY = "any";
 const STATUSES = ["DELIVERY_STATUS_PENDING", "DELIVERY_STATUS_SENT", "DELIVERY_STATUS_FAILED", "DELIVERY_STATUS_DEAD", "DELIVERY_STATUS_SKIPPED"] as const;
@@ -24,7 +26,8 @@ const tone: Record<DeliveryStatus, "default" | "secondary" | "destructive"> = {
 export function Deliveries() {
   const { t, i18n } = useTranslation();
   const api = useCourier();
-  const [draft, setDraft] = useState({ status: ANY, channel: ANY, address: "", userId: "", notificationId: "" });
+  const searchUsers = useUserSearch();
+  const [draft, setDraft] = useState<{ status: string; channel: string; address: string; user: AutocompleteOption | null; notificationId: string }>({ status: ANY, channel: ANY, address: "", user: null, notificationId: "" });
   const [filter, setFilter] = useState<DeliveryFilter>({});
   const paged = usePaged((token) => api.deliveries(filter, token), [api, JSON.stringify(filter)]);
   const retry = useAction();
@@ -34,7 +37,7 @@ export function Deliveries() {
       status: draft.status === ANY ? "" : draft.status,
       channel: draft.channel === ANY ? "" : draft.channel,
       address: draft.address.trim(),
-      userId: draft.userId.trim(),
+      userId: draft.user?.value ?? "",
       notificationId: draft.notificationId.trim(),
     });
   }
@@ -71,7 +74,7 @@ export function Deliveries() {
                 options={[{ value: ANY, label: t("deliveries.filter.any") }, ...CHANNELS.map((c) => ({ value: c, label: t(`templates.channel.${c}`) }))]}
               />
               <TextField label={t("deliveries.filter.address")} value={draft.address} onChange={(e) => setDraft((d) => ({ ...d, address: e.target.value }))} onClear={() => setDraft((d) => ({ ...d, address: "" }))} />
-              <TextField label={t("deliveries.filter.user")} value={draft.userId} onChange={(e) => setDraft((d) => ({ ...d, userId: e.target.value }))} onClear={() => setDraft((d) => ({ ...d, userId: "" }))} />
+              <Autocomplete label={t("deliveries.filter.user")} placeholder={t("deliveries.filter.userPlaceholder")} value={draft.user} onChange={(user) => setDraft((d) => ({ ...d, user }))} search={searchUsers} />
               <TextField label={t("deliveries.filter.notification")} value={draft.notificationId} onChange={(e) => setDraft((d) => ({ ...d, notificationId: e.target.value }))} onClear={() => setDraft((d) => ({ ...d, notificationId: "" }))} />
             </div>
             <Actions>

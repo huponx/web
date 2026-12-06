@@ -101,7 +101,7 @@
     },
     "invite": {
       "title": "Mời thêm người",
-      "hint": "Với email, lời mời được gửi tới đó và chỉ tài khoản có email đó mới chấp nhận được. Không có email, bạn nhận một liên kết mà bất kỳ ai đã đăng nhập dùng được một lần.",
+      "hint": "Với email, lời mời được gửi tới đó và chỉ tài khoản có email đó mới chấp nhận được. Không có email, bạn nhận một liên kết mà bất kỳ ai đã đăng nhập điều dùng được (một lần).",
       "emailLabel": "Email (tùy chọn)",
       "emailHint": "Để trống để nhận liên kết tự chia sẻ.",
       "create": "Tạo lời mời",
@@ -756,7 +756,7 @@
     "saved": "Đã lưu múi giờ.",
     "managerOnly": "Bạn chỉ xem được múi giờ, không đổi được.",
     "notifications": "Thông báo",
-    "notificationsHint": "Những gì không gian này gửi đi. Mỗi người vẫn tắt được từng kênh trong cài đặt thông báo của mình.",
+    "notificationsHint": "Những gì workspace này gửi đi. Mỗi người vẫn tắt được từng kênh trong cài đặt thông báo của mình.",
     "notificationsManagerOnly": "Chỉ chủ sở hữu hoặc quản trị viên của không gian mới đổi được các mục này.",
     "due": "Nhắc đến hạn",
     "dueHint": "Hóa đơn sắp đến hạn, đến hạn hôm nay, quá hạn hoặc mới trả một phần.",
@@ -877,7 +877,7 @@
     "visibility": "Ai nhìn thấy",
     "assignee": "Người phụ trách",
     "category": "Danh mục",
-    "account": "Tài khoản Finance mặc định",
+    "account": "Tài khoản thanh toán mặc định",
     "accountHint": "Form thanh toán chọn sẵn tài khoản này cho các hóa đơn do kết nối này nhập vào (tài khoản tiền đi ra, hoặc tiền đi vào với hóa đơn cần thu). Bạn vẫn đổi được."
   },
   "maintenance": {

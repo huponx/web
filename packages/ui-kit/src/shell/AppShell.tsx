@@ -138,8 +138,9 @@ export function AppShell({ brand, logo, items, bottomItems, breadcrumbs, link, l
         </DialogPrimitive.Root>
 
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          {banner ? <div className="shrink-0 px-4 pt-3 md:px-6">{banner}</div> : null}
           <Header breadcrumbs={breadcrumbs} link={link} labels={labels} onOpenMobileMenu={() => setMobileOpen(true)} userMenu={userMenu} notifications={notifications} />
+          {/* below the header: above it, the banner would push the header lower than the one of the sidebar */}
+          {banner ? <div className="shrink-0 px-4 pt-3 md:px-6">{banner}</div> : null}
           <main
             ref={mainRef}
             onScroll={(e) => setScrolled(e.currentTarget.scrollTop > TOP_BUTTON_AFTER)}

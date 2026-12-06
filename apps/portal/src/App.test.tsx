@@ -217,7 +217,7 @@ describe("home Money panel", () => {
     expect(screen.getByText(/of .*1,000,000/)).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Budget used" })).toBeInTheDocument();
     expect(screen.queryByTestId("finance-overdue")).toBeNull();
-    expect(screen.getByRole("link", { name: "Open Money" })).toHaveAttribute("href", "https://money.example.com/");
+    expect(screen.getByRole("link", { name: "Open Money" })).toHaveAttribute("href", "https://money.example.com/?workspace=p1");
     expect(screen.getByRole("button", { name: "Add transaction" })).toBeInTheDocument();
     // the workspace is the one of the sidebar: the widget has no picker of its own
     expect(screen.getByRole("heading", { name: "Hello, Ann" }).parentElement).toHaveTextContent("Workspace: Personal");
@@ -1500,7 +1500,7 @@ describe("Electricity panel", () => {
     expect(screen.getByText("Home 3")).toBeInTheDocument();
     expect(screen.queryByText("Home 4")).toBeNull();
     expect(screen.getByTestId("evn-more")).toHaveTextContent("+1 more accounts");
-    expect(screen.getByTestId("evn-more")).toHaveAttribute("href", "https://evn.example.com/");
+    expect(screen.getByTestId("evn-more")).toHaveAttribute("href", "https://evn.example.com/?workspace=p1");
     expect(calls.filter((c) => RECORDS.test(c.url))).toHaveLength(3);
   });
 
@@ -1517,7 +1517,7 @@ describe("Electricity panel", () => {
     expect(await screen.findByTestId("evn-today")).toHaveTextContent("3 kWh");
     expect(screen.getByTestId("evn-yesterday")).toHaveTextContent("5.5 kWh");
     expect(screen.getByTestId("evn-month")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Electricity" })).toHaveAttribute("href", "https://evn.example.com/");
+    expect(screen.getByRole("link", { name: "Open Electricity" })).toHaveAttribute("href", "https://evn.example.com/?workspace=p1");
     const read = calls.find((c) => RECORDS.test(c.url))!;
     expect(read.url).toContain("kind=usage");
     expect(read.url).toContain("granularity=day");

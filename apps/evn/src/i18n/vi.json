@@ -99,7 +99,7 @@
     },
     "invite": {
       "title": "Mời thêm người",
-      "hint": "Với email, lời mời được gửi tới đó và chỉ tài khoản có email đó mới chấp nhận được. Không có email, bạn nhận một liên kết mà bất kỳ ai đã đăng nhập dùng được một lần.",
+      "hint": "Với email, lời mời được gửi tới đó và chỉ tài khoản có email đó mới chấp nhận được. Không có email, bạn nhận một liên kết mà bất kỳ ai đã đăng nhập điều dùng được (một lần).",
       "emailLabel": "Email (tùy chọn)",
       "emailHint": "Để trống để nhận liên kết tự chia sẻ.",
       "create": "Tạo lời mời",

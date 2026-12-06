@@ -1,6 +1,6 @@
 export { workspaceApi } from "./api";
 export type { Invite, InviteStatus, Kind, Member, Role, Workspace, WorkspaceApi } from "./api";
-export { defaultWorkspace, lastWorkspace, useOptionalWorkspace, useWorkspace, WorkspaceProvider } from "./provider";
+export { defaultWorkspace, landingWorkspace, lastWorkspace, rememberWorkspace, useOptionalWorkspace, useWorkspace, WorkspaceProvider } from "./provider";
 export type { WorkspaceContextValue, WorkspaceProviderProps } from "./provider";
 export { CreateFamilyDialog, JoinWorkspace, WorkspaceSettings } from "./screens";
 export type { CreateFamilyDialogProps, JoinWorkspaceProps, WorkspaceSettingsProps } from "./screens";
