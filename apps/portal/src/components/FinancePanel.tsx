@@ -7,6 +7,7 @@ import type { FinanceSummary } from "../api";
 import { ICONS } from "../lib/apps";
 import { QuickAddDialog } from "./QuickAddDialog";
 import type { PortalApp } from "../lib/apps";
+import { withWorkspace } from "../lib/appLink";
 
 /**
  * The card of Money on the home page: net worth, the month against the budget and a quick add. The workspace is the one chosen
@@ -126,7 +127,7 @@ export function FinancePanel({ app, workspaceId }: { app: PortalApp; workspaceId
   return (
     <Card className="h-full" data-testid="finance-panel">
       <CardContent className="space-y-4">
-        <a href={app.url} aria-label={t("home.open", { name: app.name })} className="flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <a href={withWorkspace(app.url, workspaceId)} aria-label={t("home.open", { name: app.name })} className="flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
             <Icon className="size-6" />
           </span>

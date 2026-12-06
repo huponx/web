@@ -1,5 +1,6 @@
 import { Can } from "@huponx/auth-client";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Label, SelectField, TextAreaField, TextField, useAction, useLoad, usePaged } from "@huponx/ui-kit";
+import { Autocomplete, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Label, MultiAutocomplete, SelectField, TextAreaField, TextField, useAction, useLoad, usePaged } from "@huponx/ui-kit";
+import type { AutocompleteOption } from "@huponx/ui-kit";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfirm } from "../components/ConfirmDialog";
@@ -7,7 +8,7 @@ import { DataTable, DoneAlert, ErrorAlert, LoadMore, Loading, PageTitle } from "
 import { ROUTES } from "../authz";
 import { useCourier, when } from "../courier";
 import type { Audience, Broadcast } from "../courier";
-import { words } from "../api";
+import { useRoleSearch, useUserSearch } from "../lib/useSearch";
 
 type Who = "all" | "role" | "users";
 
@@ -29,14 +30,16 @@ export function Announcements() {
   const [off, setOff] = useState<string[]>([]);
   const channels = available.filter((c) => !off.includes(c));
   const [who, setWho] = useState<Who>("all");
-  const [role, setRole] = useState("");
-  const [users, setUsers] = useState("");
+  const searchRoles = useRoleSearch();
+  const searchUsers = useUserSearch();
+  const [role, setRole] = useState<AutocompleteOption | null>(null);
+  const [users, setUsers] = useState<AutocompleteOption[]>([]);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [link, setLink] = useState("");
 
-  const audience: Audience = who === "all" ? { all: true } : who === "role" ? { role: role.trim() } : { userIds: words(users) };
-  const ready = channels.length > 0 && title.trim() !== "" && message.trim() !== "" && (who === "all" || (who === "role" ? role.trim() !== "" : words(users).length > 0));
+  const audience: Audience = who === "all" ? { all: true } : who === "role" ? { role: role?.value ?? "" } : { userIds: users.map((u) => u.value) };
+  const ready = channels.length > 0 && title.trim() !== "" && message.trim() !== "" && (who === "all" || (who === "role" ? role !== null : users.length > 0));
 
   async function send() {
     if (!(await confirm({ title: t("announcements.send"), message: t("announcements.confirm", { who: audienceText(audience) }), confirmLabel: t("announcements.send") }))) return;
@@ -72,8 +75,18 @@ export function Announcements() {
                 { value: "users", label: t("announcements.audience.users") },
               ]}
             />
-            {who === "role" ? <TextField label={t("announcements.role")} value={role} onChange={(e) => setRole(e.target.value)} clearable={false} /> : null}
-            {who === "users" ? <TextAreaField label={t("announcements.userIds")} hint={t("announcements.userIdsHint")} rows={3} value={users} onChange={(e) => setUsers(e.target.value)} /> : null}
+            {who === "role" ? <Autocomplete label={t("announcements.role")} placeholder={t("announcements.rolePlaceholder")} value={role} onChange={setRole} search={searchRoles} /> : null}
+            {who === "users" ? (
+              <MultiAutocomplete
+                label={t("announcements.userIds")}
+                hint={t("announcements.userIdsHint")}
+                placeholder={t("announcements.usersPlaceholder")}
+                value={users}
+                onChange={setUsers}
+                search={searchUsers}
+                removeLabel={(name) => t("announcements.removeUser", { name })}
+              />
+            ) : null}
             <fieldset className="flex flex-col gap-2" data-testid="announcement-channels">
               <legend className="mb-1 text-sm font-medium">{t("announcements.channels.title")}</legend>
               <div className="flex flex-wrap gap-4">

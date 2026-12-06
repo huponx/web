@@ -25,9 +25,23 @@ export const dueValid = (d: PaymentDue): boolean =>
 export function PaymentDueFields({ value, onChange }: { value: PaymentDue; onChange: (v: PaymentDue) => void }) {
   const { t } = useTranslation();
   const hasDue = value.day.trim() !== "";
+  // what is typed is judged at once, under the field (the same rules as `dueValid`)
+  const dayError = hasDue && !inRange(toNumber(value.day), 1, 31) ? t("accounts.dayInvalid") : undefined;
+  const statementError = value.statementDay.trim() !== "" && !inRange(toNumber(value.statementDay), 1, 31) ? t("accounts.dayInvalid") : undefined;
+  const offsetError = value.statementOffset.trim() !== "" && !inRange(toNumber(value.statementOffset), -7, 7) ? t("accounts.offsetInvalid") : undefined;
   return (
     <>
-      <TextField label={t("accounts.paymentDueDay")} type="number" min={1} max={31} value={value.day} onChange={(e) => onChange({ ...value, day: e.target.value })} hint={t("accounts.paymentDueDayHint")} data-testid="payment-due-day" />
+      <TextField
+        label={t("accounts.paymentDueDay")}
+        type="number"
+        min={1}
+        max={31}
+        value={value.day}
+        onChange={(e) => onChange({ ...value, day: e.target.value })}
+        hint={t("accounts.paymentDueDayHint")}
+        error={dayError}
+        data-testid="payment-due-day"
+      />
       {hasDue ? <SwitchRow label={t("installments.nextBusinessDay")} hint={t("accounts.paymentDueNextBusinessDayHint")} checked={value.nextBusinessDay} onChange={(v) => onChange({ ...value, nextBusinessDay: v })} /> : null}
       {hasDue ? (
         <TextField
@@ -38,6 +52,7 @@ export function PaymentDueFields({ value, onChange }: { value: PaymentDue; onCha
           value={value.statementDay}
           onChange={(e) => onChange({ ...value, statementDay: e.target.value })}
           hint={t("accounts.statementDayHint")}
+          error={statementError}
           data-testid="statement-day"
         />
       ) : null}
@@ -50,6 +65,7 @@ export function PaymentDueFields({ value, onChange }: { value: PaymentDue; onCha
           value={value.statementOffset}
           onChange={(e) => onChange({ ...value, statementOffset: e.target.value })}
           hint={t("accounts.statementOffsetHint")}
+          error={offsetError}
           data-testid="statement-offset"
         />
       ) : null}

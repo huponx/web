@@ -1,9 +1,9 @@
 import { useAuth, useMaintenance } from "@huponx/auth-client";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, useAction } from "@huponx/ui-kit";
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, DateTimePicker, useAction } from "@huponx/ui-kit";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfirm } from "../components/ConfirmDialog";
-import { DoneAlert, ErrorAlert, PageTitle, SelectField, TextAreaField, TextField } from "../components/common";
+import { DoneAlert, ErrorAlert, PageTitle, SelectField, TextAreaField } from "../components/common";
 
 type Mode = "off" | "announce" | "block";
 
@@ -94,7 +94,15 @@ export function Maintenance() {
           {mode !== "off" ? (
             <>
               <TextAreaField label={t("maintenancePage.message")} hint={t("maintenancePage.messageHint")} rows={3} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} />
-              {mode === "announce" ? <TextField label={t("maintenancePage.startsAt")} hint={t("maintenancePage.startsAtHint")} type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} clearable={false} /> : null}
+              {mode === "announce" ? (
+                <div className="flex flex-col gap-2">
+                  <span id="maintenance-starts-label" className="text-sm font-medium">
+                    {t("maintenancePage.startsAt")}
+                  </span>
+                  <DateTimePicker value={startsAt} onChange={setStartsAt} locale={i18n.resolvedLanguage} aria-labelledby="maintenance-starts-label" />
+                  <p className="text-xs text-muted-foreground">{t("maintenancePage.startsAtHint")}</p>
+                </div>
+              ) : null}
               <SelectField
                 label={t("maintenancePage.duration")}
                 hint={`${t("maintenancePage.durationHint")} ${t("maintenancePage.willEnd", { time: fmt(endsAt()) })}`}
