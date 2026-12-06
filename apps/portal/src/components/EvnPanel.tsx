@@ -8,6 +8,7 @@ import type { PortalApp } from "../lib/apps";
 import { EVN_TIME_ZONE, shiftMonth, summarize } from "../lib/evn";
 import type { EvnSummary } from "../lib/evn";
 import { Zap } from "lucide-react";
+import { withWorkspace } from "../lib/appLink";
 
 const PAGE = 500;
 /** A stop for a service that never ends its pages. */
@@ -82,7 +83,7 @@ export function EvnPanel({ app, workspaceId }: { app: PortalApp; workspaceId: st
   return (
     <Card className="h-full" data-testid="evn-panel">
       <CardContent className="space-y-4">
-        <a href={app.url} aria-label={t("home.open", { name: app.name })} className="flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <a href={withWorkspace(app.url, workspaceId)} aria-label={t("home.open", { name: app.name })} className="flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary" aria-hidden="true">
             <Icon className="size-6" />
           </span>
@@ -135,7 +136,7 @@ export function EvnPanel({ app, workspaceId }: { app: PortalApp; workspaceId: st
               );
             })}
             {ready.more > 0 ? (
-              <a href={app.url} className="block text-sm text-muted-foreground underline-offset-2 hover:underline" data-testid="evn-more">
+              <a href={withWorkspace(app.url, workspaceId)} className="block text-sm text-muted-foreground underline-offset-2 hover:underline" data-testid="evn-more">
                 {t("home.evn.more", { count: ready.more })}
               </a>
             ) : null}

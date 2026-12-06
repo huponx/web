@@ -1063,8 +1063,9 @@ export function financeApi(c: AuthClient, ws: string) {
     setCategoryBudget: (categoryId: string, amount: number, from: string) => send("PUT", `/budgets/categories/${enc(categoryId)}`, { amountMinor: String(amount), effectiveFrom: from }),
     clearBudget: (categoryId: string | undefined, from: string) => send("POST", "/budgets/clear", { categoryId: categoryId || undefined, effectiveFrom: from }),
 
-    debts: (kind: DebtKind | "", token: string) =>
-      get(`/debts${q({ kind: kind ? `DEBT_KIND_${kind.toUpperCase()}` : undefined, pageToken: token, pageSize: 30 })}`).then((r) => ({
+    /** `status` narrows the list (the service lists every one but the voided when it is empty). */
+    debts: (kind: DebtKind | "", token: string, status?: "open" | "overdue" | "settled") =>
+      get(`/debts${q({ kind: kind ? `DEBT_KIND_${kind.toUpperCase()}` : undefined, status: status ? `DEBT_STATUS_${status.toUpperCase()}` : undefined, pageToken: token, pageSize: 30 })}`).then((r) => ({
         items: (r.debts ?? []).map(debt) as Debt[],
         next: (r.nextPageToken ?? "") as string,
         receivables: money(r.receivables),

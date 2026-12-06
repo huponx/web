@@ -177,3 +177,42 @@ describe("HolidayCalendar", () => {
     expect(screen.queryByRole("button", { name: "Add a country" })).toBeNull();
   });
 });
+
+describe("HolidayCalendar entered on the calendar", () => {
+  const day = (d: string) => document.querySelector<HTMLButtonElement>(`[data-date="${d}"]`)!;
+  const withDays = { year: 2031, days: [{ day: "2031-01-05", kind: "holiday" as const, name: "Old" }] };
+
+  it("saves the chosen days at once with one type and name", async () => {
+    const p = setup(withDays);
+    await userEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    await userEvent.click(day("2031-01-10"));
+    await userEvent.click(day("2031-01-11"));
+    expect(screen.getByText("2 days chosen")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Trip");
+    await userEvent.click(screen.getByRole("button", { name: "Save 2 days" }));
+    await waitFor(() =>
+      expect(p.onImport).toHaveBeenCalledWith([
+        { day: "2031-01-10", kind: "holiday", name: "Trip" },
+        { day: "2031-01-11", kind: "holiday", name: "Trip" },
+      ]),
+    );
+    expect(screen.queryByTestId("holiday-selection")).toBeNull();
+  });
+
+  it("starts from an entered day, saves one day with onSaveDay and deletes", async () => {
+    const p = setup(withDays);
+    await userEvent.click(screen.getByRole("button", { name: "Calendar" }));
+    await userEvent.click(day("2031-01-05"));
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Old");
+    await userEvent.click(screen.getByRole("button", { name: "Save the day" }));
+    await waitFor(() => expect(p.onSaveDay).toHaveBeenCalledWith({ day: "2031-01-05", kind: "holiday", name: "Old" }));
+    await userEvent.click(day("2031-01-05"));
+    await userEvent.click(screen.getByRole("button", { name: "Delete the day" }));
+    await waitFor(() => expect(p.onDeleteDay).toHaveBeenCalledWith("2031-01-05"));
+  });
+
+  it("is not offered to someone who cannot write", () => {
+    setup({ ...withDays, canWrite: false });
+    expect(screen.queryByRole("button", { name: "Calendar" })).toBeNull();
+  });
+});

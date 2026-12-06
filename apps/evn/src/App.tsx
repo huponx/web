@@ -1,7 +1,7 @@
 import { AccountMenu, Can, HeaderNotifications, MaintenanceBanner, RequireAuth, useAuth } from "@huponx/auth-client";
 import { AppShell, BottomNav, Button, Loading, PageMessage, systemStyleOf, UiMessagesProvider, useSystemStyle } from "@huponx/ui-kit";
 import type { Crumb, NavItem, ShellLabels, ShellLink, SystemStyleReply } from "@huponx/ui-kit";
-import { defaultWorkspace, JoinWorkspace, lastWorkspace, useWorkspace, workspaceApi, WorkspacePage, WorkspaceProvider, WorkspaceSidebarSwitch } from "@huponx/workspace-client";
+import { JoinWorkspace, landingWorkspace, useWorkspace, workspaceApi, WorkspacePage, WorkspaceProvider, WorkspaceSidebarSwitch } from "@huponx/workspace-client";
 import { CalendarDays, Ellipsis, Gauge, Plug, Settings, TrendingUp, UsersRound } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -126,8 +126,10 @@ function WorkspaceRoute() {
 function Landing() {
   const { workspaces, loading } = useWorkspace();
   const { user } = useAuth();
+  // the portal opens an app with ?workspace=<id>: the workspace the user chose there
+  const { search } = useLocation();
   if (loading) return <Loading />;
-  const w = defaultWorkspace(workspaces, user?.sub ? lastWorkspace(user.sub) : undefined);
+  const w = landingWorkspace(workspaces, user?.sub, search);
   return w ? <Navigate to={`/w/${w.id}/overview`} replace /> : null;
 }
 

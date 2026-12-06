@@ -159,6 +159,8 @@ export { RankedBars } from "./components/ranked-bars";
 export type { RankedBar } from "./components/ranked-bars";
 export { StickyBar } from "./components/sticky-bar";
 export { ToastProvider, useToast } from "./components/toast";
+export { Autocomplete, MultiAutocomplete } from "./components/autocomplete";
+export type { AutocompleteOption } from "./components/autocomplete";
 export { Chooser } from "./components/chooser";
 export type { ChooserOption } from "./components/chooser";
 export { Amount, MoneyFormatProvider, PerCurrency } from "./components/money-text";
